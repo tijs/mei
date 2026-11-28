@@ -2,7 +2,7 @@
 
 All notable changes to Mei are documented here.
 
-## [0.20.0] - Unreleased
+## [0.20.0] - 2026-11-28
 
 - Accept inline image parts in chat requests to vision-enabled models. Image tokens count toward the request context in both buffered and streaming chat.
 - Auto context can use SSD storage for active attention on qualified model bundles on a 32 GiB M1 Max. The measured combined prompt and reply limits are 36,864 for original Inkling 2 Mini and Qwen3.6 text, 49,152 for Inkling vocabulary Q4, 28,672 for Qwen3.6 vision and Ornith, and 67,584 for Groot. Current RAM and SSD capacity still determine admission.
