@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [0.20.0] - Unreleased
+
+- Mei can use SSD storage for active attention KV on the qualified Inkling 2 Mini vocabulary-Q4 profile on a 32 GiB M1 Max. Auto context can admit up to 49,152 combined prompt and reply tokens, subject to current RAM and SSD capacity.
+- At 49,101 prompt tokens, Inkling recovered the early test value and generated 48 tokens at 1.61 tokens/s in the cold run. Prefix reuse restored 49,024 tokens and cut prefill from 8m 20s to 2.8s. Both runs returned identical output with no swap growth.
+
 ## [0.19.0] - 2026-11-27
 
 - Mei now chooses a context ceiling automatically. Chat and raw completions share the same total-token rule across models, including SenseNova. Set `--context-cap` to a number to choose an explicit ceiling.

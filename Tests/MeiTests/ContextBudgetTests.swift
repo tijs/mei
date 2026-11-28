@@ -6,6 +6,59 @@ final class ContextBudgetTests: XCTestCase {
                                          workspace: 100, fallback: 12)
     private let normal = ContextHeadroom(bytes: 1100, pressure: 1)
 
+    func testAutomaticSpillCeilingRespectsModelMaximum() {
+        let limits = SpillContextLimits(
+            configured: 100, automatic: true, resident: 100, qualified: 300, modelMaximum: 250)
+        XCTAssertEqual(limits.request, 250)
+        XCTAssertEqual(limits.resident, 100)
+        XCTAssertEqual(limits.spill, 250)
+    }
+
+    func testFixedCeilingAndSpillQualificationRemainIndependent() {
+        let fixed = SpillContextLimits(
+            configured: 200, automatic: false, resident: 100, qualified: 300, modelMaximum: nil)
+        XCTAssertEqual(fixed.request, 200)
+        XCTAssertEqual(fixed.resident, 100)
+        XCTAssertEqual(fixed.spill, 200)
+        let high = SpillContextLimits(
+            configured: 500, automatic: false, resident: 100, qualified: 300, modelMaximum: nil)
+        XCTAssertEqual(high.request, 500)
+        XCTAssertEqual(high.spill, 300)
+        let unqualified = SpillContextLimits(
+            configured: 100, automatic: true, resident: 100, qualified: nil, modelMaximum: 300)
+        XCTAssertEqual(unqualified.request, 100)
+        XCTAssertNil(unqualified.spill)
+    }
+
+    func testSpillReservationIsAtomicAndReleasedWithRequest() {
+        var budget = ContextReservations()
+        let ram = ContextHeadroom(bytes: 100, pressure: 0)
+        let first = UUID()
+        let second = UUID()
+        XCTAssertTrue(budget.reserveSpill(
+            id: first, residentBytes: 60, diskBytes: 70, headroom: ram, diskHeadroom: 100))
+        XCTAssertFalse(budget.reserveSpill(
+            id: second, residentBytes: 40, diskBytes: 31, headroom: ram, diskHeadroom: 100))
+        XCTAssertFalse(budget.reserveSpill(
+            id: second, residentBytes: 41, diskBytes: 30, headroom: ram, diskHeadroom: 100))
+        XCTAssertTrue(budget.reserveSpill(
+            id: second, residentBytes: 40, diskBytes: 30, headroom: ram, diskHeadroom: 100))
+        XCTAssertEqual(budget.reservedDisk, 100)
+        budget.release(first)
+        XCTAssertEqual(budget.reservedDisk, 30)
+        budget.release(second)
+        XCTAssertTrue(budget.isIdle)
+    }
+
+    func testSpillRequiresKnownSafeRAMHeadroom() {
+        var budget = ContextReservations()
+        for room in [ContextHeadroom(bytes: nil, pressure: 0), ContextHeadroom(bytes: 100, pressure: 2)] {
+            XCTAssertFalse(budget.reserveSpill(
+                id: UUID(), residentBytes: 1, diskBytes: 1, headroom: room, diskHeadroom: 100))
+        }
+        XCTAssertTrue(budget.isIdle)
+    }
+
     func testBoundariesAndClientAllowance() throws {
         var budget = ContextReservations()
         let id = UUID()

@@ -94,6 +94,20 @@ public enum InklingSupport {
         profile(directory: directory) != nil
     }
 
+    /// Resident visit snapshots have their own qualified window. A larger
+    /// configured context can only use the disk-backed active generation lane.
+    static func residentPrefixContextCap(_ contextCap: Int) -> Int {
+        min(contextCap, ServerConfig.defaultContextCap)
+    }
+
+    /// Select the kernel policy from the resident window when a larger spill window is allowed.
+    public static func runtimeContextCap(_ config: ServerConfig) -> Int {
+        if config.automaticContext || config.cacheMode == .memory {
+            return residentPrefixContextCap(config.contextCap)
+        }
+        return config.contextCap
+    }
+
     static func validateLoad(_ config: ServerConfig) throws -> Bool {
         guard let profile = profile(directory: config.modelDirectory) else {
             if config.enableInklingMini { throw ConfigError.invalidValue("--enable-inkling-mini requires an inkling2_loop bundle") }
@@ -110,7 +124,8 @@ public enum InklingSupport {
         }
         let alignedMemory = config.cacheMode == .memory
             && supportsQualifiedQ4(profile: profile, cpuBrand: cpuBrand,
-                                   memory: ProcessInfo.processInfo.physicalMemory, cap: config.contextCap)
+                                   memory: ProcessInfo.processInfo.physicalMemory,
+                                   cap: residentPrefixContextCap(config.contextCap))
         guard config.cacheMode == .off || alignedMemory, config.kvCacheDir.isEmpty,
               !config.kvCacheDirExplicit, alignedMemory || config.cacheReuseRequested != true,
               config.ssmAnchorBoundaryCount == 0 else {

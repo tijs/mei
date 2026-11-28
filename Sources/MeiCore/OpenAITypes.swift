@@ -718,6 +718,7 @@ public struct MeiStatusResponse: Sendable, Codable {
     public var contextCap: Int
     public var contextMode: String? = nil
     public var availableContextTokens: Int? = nil
+    public var activeKVSpill: MeiActiveKVSpillStatus? = nil
     public var prefillStepSize: Int
     public var greedyCompletionPrefillStepSize: Int? = nil
     public var maxTokens: Int
@@ -734,6 +735,14 @@ public struct MeiStatusResponse: Sendable, Codable {
     /// overload/cancellation counters of the bounded single-flight
     /// scheduler (see `docs/INFERENCE-SCHEDULING.md`).
     public var scheduler: MeiSchedulerStatus?
+}
+
+public struct MeiActiveKVSpillStatus: Sendable, Codable {
+    public var residentContextCap: Int
+    public var reservedDiskBytes: Int
+    public var lastBytesRead: UInt64?
+    public var lastBytesWritten: UInt64?
+    public var lastPrefillBytesRead: UInt64?
 }
 
 /// Admission/scheduling counters surfaced by /v1/mei/status (translated from

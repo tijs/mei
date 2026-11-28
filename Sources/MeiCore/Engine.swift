@@ -72,29 +72,126 @@ public enum StreamEvent: Sendable {
 public actor Engine {
     private nonisolated let reservations = OSAllocatedUnfairLock(initialState: ContextReservations())
     private let contextProfile: ContextProfile
+    private let spillGeometry: ActiveKVSpillGeometry?
+    private let spillContextCap: Int?
+    private let spillWorkspaceBytes: Int
+    private let spillPrefixCache: ActiveKVSpillPrefixCache?
+    private nonisolated let lastSpillUsage = OSAllocatedUnfairLock<ActiveKVSpillUsage?>(initialState: nil)
+    public nonisolated let contextCap: Int
+    private let residentContextCap: Int
 
-    public nonisolated func availableContextTokens() -> Int {
-        reservations.withLock { $0.available(cap: config.contextCap, profile: contextProfile, headroom: .sample(allocatorLimit: config.memoryLimitBytes)) }
+    private static var spillDirectory: URL { FileManager.default.temporaryDirectory }
+
+    private struct ContextPlacement {
+        let reply: Int
+        var spillBytes: Int? = nil
     }
 
-    private func reserve(_ id: UUID, prompt: Int, maxTokens: Int?) async throws -> Int {
-        let requested = maxTokens ?? config.maxTokensDefault
-        func attempt() throws -> Int {
-            try reservations.withLock { budget in
-                try budget.admit(id: id, cap: config.contextCap, prompt: prompt, requested: requested,
-                                 profile: contextProfile, headroom: .sample(allocatorLimit: config.memoryLimitBytes))
+    private static func diskHeadroom() -> Int {
+        guard let available = try? spillDirectory.resourceValues(
+            forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity else { return 0 }
+        // Leave room for the OS, other processes and the independent prefix cache.
+        return max(0, available - (4 << 30))
+    }
+
+    public nonisolated func availableContextTokens() -> Int {
+        let headroom = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes)
+        let disk = spillGeometry.map { _ in Self.diskHeadroom() } ?? 0
+        return reservations.withLock { budget in
+            let resident = budget.available(cap: residentContextCap, profile: contextProfile, headroom: headroom)
+            guard let spillGeometry, let spillContextCap else { return resident }
+            let spill = budget.availableSpill(
+                cap: spillContextCap, geometry: spillGeometry, workspace: spillWorkspaceBytes,
+                headroom: headroom, diskHeadroom: disk)
+            return max(resident, spill)
+        }
+    }
+
+    public nonisolated func activeKVSpillStatus() -> MeiActiveKVSpillStatus? {
+        guard spillGeometry != nil else { return nil }
+        let last = lastSpillUsage.withLock { $0 }
+        return MeiActiveKVSpillStatus(
+            residentContextCap: residentContextCap,
+            reservedDiskBytes: reservations.withLock { $0.reservedDisk },
+            lastBytesRead: last?.bytesRead, lastBytesWritten: last?.bytesWritten,
+            lastPrefillBytesRead: last?.prefillBytesRead)
+    }
+
+    private func reserve(_ id: UUID, prompt: Int, maxTokens: Int?) async throws -> ContextPlacement {
+        let reply = try ContextReservations.replyLimit(
+            prompt: prompt, requested: maxTokens ?? config.maxTokensDefault, cap: contextCap)
+        let total = prompt + reply
+        if total <= residentContextCap {
+            func attempt() throws -> Int {
+                try reservations.withLock { budget in
+                    try budget.admit(
+                        id: id, cap: residentContextCap, prompt: prompt, requested: reply,
+                        profile: contextProfile, headroom: .sample(allocatorLimit: config.memoryLimitBytes))
+                }
+            }
+            do {
+                let residentReply = try await admitAfterReclaim(attempt: attempt) { required, available in
+                    reservations.withLock { budget in
+                        let room = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes)
+                        guard budget.isIdle, room.pressure < 2,
+                              required - available <= Memory.cacheMemory / contextProfile.bytesPerToken else {
+                            return false
+                        }
+                        Memory.clearCache()
+                        return true
+                    }
+                }
+                return ContextPlacement(reply: residentReply)
+            } catch EngineError.memoryCapacity where spillContextCap.map({ total <= $0 }) == true {
+                // The same total may fit when active KV is disk-backed.
             }
         }
-        return try await admitAfterReclaim(attempt: attempt) { required, available in
-            reservations.withLock { budget in
-                let room = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes)
-                guard budget.isIdle, room.pressure < 2,
-                      required - available <= Memory.cacheMemory / contextProfile.bytesPerToken else { return false }
-                // Inactive allocator buffers can be reclaimed without evicting live prefix entries.
-                Memory.clearCache()
-                return true
+        if let spillGeometry, let spillContextCap, total <= spillContextCap,
+           let liveBytes = spillGeometry.residentBytes(forTokens: total),
+           let diskBytes = spillGeometry.diskBytes(forTokens: total) {
+            let (ramBytes, overflow) = liveBytes.addingReportingOverflow(spillWorkspaceBytes)
+            let diskRoom = Self.diskHeadroom()
+            if !overflow, reservations.withLock({ budget in
+                budget.reserveSpill(
+                    id: id, residentBytes: ramBytes, diskBytes: diskBytes,
+                    headroom: .sample(allocatorLimit: config.memoryLimitBytes), diskHeadroom: diskRoom)
+            }) {
+                return ContextPlacement(reply: reply, spillBytes: diskBytes)
             }
         }
+        throw EngineError.memoryCapacity(required: total, available: availableContextTokens())
+    }
+
+    private func spillCache(
+        for placement: ContextPlacement, model: any LanguageModel, parameters: inout GenerateParameters
+    ) throws -> [KVCache]? {
+        guard let bytes = placement.spillBytes else { return nil }
+        guard let model = model as? any ActiveKVSpillModel, let geometry = spillGeometry else {
+            throw EngineError.generationFailed("The loaded model cannot create an active SSD KV cache")
+        }
+        parameters.prefillStepSize = min(parameters.prefillStepSize, geometry.prefillStepSize)
+        parameters.maxKVSize = contextCap
+        do {
+            return try model.newSpillCache(
+                parameters: parameters, directory: Self.spillDirectory,
+                pageTokens: geometry.pageTokens, byteLimit: bytes)
+        } catch {
+            throw spillPreparationError(error, placement: placement)
+        }
+    }
+
+    private func spillPreparationError(_ error: any Error, placement: ContextPlacement) -> any Error {
+        guard placement.spillBytes != nil, !(error is CancellationError) else { return error }
+        spillPrefixCache?.discard()
+        return EngineError.generationFailed(error.localizedDescription)
+    }
+
+    private func recordSpillUsage(_ info: GenerateCompletionInfo?) {
+        let usage = info?.activeKVSpillUsage
+        lastSpillUsage.withLock { $0 = usage }
+        guard let usage else { return }
+        if info?.generationFailure != nil { spillPrefixCache?.discard() }
+        logger.info("live SSD KV read=\(usage.bytesRead) written=\(usage.bytesWritten)")
     }
 
     private let container: ModelContainer
@@ -126,8 +223,33 @@ public actor Engine {
     /// The grammar state itself is per request (a fresh processor).
     private var fragmentTableCache: (vocabularySize: Int, table: any TokenFragmentTable)?
 
-    public init(container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot? = nil) {
-        self.contextProfile = ContextProfile.resolve(directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
+    public init(
+        container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot? = nil,
+        spillGeometry: ActiveKVSpillGeometry? = nil
+    ) {
+        let profile = ContextProfile.resolve(
+            directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
+        self.contextProfile = profile
+        let qualifiedSpillCap = spillGeometry != nil && config.kvBits == nil && config.maxKVWindowSize == 0
+            ? SpillContextLimits.qualifiedCap(
+                directory: config.modelDirectory, cpuBrand: InklingSupport.cpuBrand,
+                memory: ProcessInfo.processInfo.physicalMemory)
+            : nil
+        let residentCap = config.isInklingMini && config.cacheMode == .memory
+            ? InklingSupport.residentPrefixContextCap(config.contextCap) : config.contextCap
+        let limits = SpillContextLimits(
+            configured: config.contextCap, automatic: config.automaticContext,
+            resident: residentCap, qualified: qualifiedSpillCap, modelMaximum: profile.maximum)
+        let supportedSpill = limits.spill == nil ? nil : spillGeometry
+        self.contextCap = limits.request
+        self.spillContextCap = limits.spill
+        self.residentContextCap = limits.resident
+        self.spillGeometry = supportedSpill
+        let prefixCapacity = supportedSpill != nil && config.cacheReuse ? config.prefixCacheLimitBytes : 0
+        self.spillPrefixCache = prefixCapacity > 0
+            ? ActiveKVSpillPrefixCache(maxResidentBytes: prefixCapacity) : nil
+        let (workspace, overflow) = profile.workspace.addingReportingOverflow(prefixCapacity)
+        self.spillWorkspaceBytes = overflow ? Int.max : workspace
         self.container = container
         self.config = config
         self.loadMemory = loadMemory
@@ -232,7 +354,12 @@ public actor Engine {
         // inference (otherwise the 35B at 24GB active would hang alloca on
         // the 22.4GB default).
         applyExplicitMemoryLimits(config)
-        return Engine(container: container, config: config, loadMemory: captureLoadMemorySnapshot())
+        let spillGeometry = await container.perform { context in
+            (context.model as? any ActiveKVSpillModel)?.activeKVSpillGeometry
+        }
+        return Engine(
+            container: container, config: config, loadMemory: captureLoadMemorySnapshot(),
+            spillGeometry: spillGeometry)
     }
 
     /// Preserve the actual load peak before starting the inference peak epoch.
@@ -374,10 +501,10 @@ public actor Engine {
             template: template, tools: request.tools,
             context: context, tokens: tokens)
         let reservation = UUID()
-        let reply = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
+        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
         let parameters = try await makeParameters(
-            reply: reply, tokens: tokens, request: request, templateCount: template.count,
+            reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
             context: context, anchorOffsets: anchors)
         let prefixCounts = await canonicalPrefixBoundaries(
             template: template, tools: request.tools, context: context,
@@ -389,6 +516,7 @@ public actor Engine {
         let run = try await generateLocked(
             tokens: tokens,
             parameters: parameters,
+            placement: placement,
             tools: request.tools,
             cachePrefixCounts: prefixCounts,
             structuredPlan: structuredPlan,
@@ -507,6 +635,7 @@ public actor Engine {
     private func generateLocked(
         tokens: [Int],
         parameters: GenerateParameters,
+        placement: ContextPlacement,
         tools: [MeiJSONValue]?,
         cachePrefixCounts: [Int]? = nil,
         structuredPlan: StructuredGeneration.Plan? = nil,
@@ -542,22 +671,31 @@ public actor Engine {
             MeiBox(context.model)
         }
         let model = modelBox.value
+        var parameters = parameters
+        let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
         let restoreBox = RestoreBox()
-            let logProgress = self.config.logRequests
+        let logProgress = self.config.logRequests
         let iterationStart = Date()
-        let iterator = try TokenIterator(
-            input: input,
-            model: model,
-            cache: model.newCache(parameters: parameters),
-            parameters: parameters,
-            cacheCoordinator: container.cacheCoordinator,
-            prefillProgressHandler: { progress in
-            if logProgress {
-                print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                fflush(stdout)
-            }
-            restoreBox.tracker.observe(progress) },
-            additionalProcessor: structuredPlan?.processor)
+        let iterator: TokenIterator
+        do {
+            iterator = try TokenIterator(
+                input: input,
+                model: model,
+                cache: spilledCache ?? model.newCache(parameters: parameters),
+                parameters: parameters,
+                cacheCoordinator: container.cacheCoordinator,
+                prefillProgressHandler: { progress in
+                    if logProgress {
+                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
+                        fflush(stdout)
+                    }
+                    restoreBox.tracker.observe(progress)
+                },
+                additionalProcessor: structuredPlan?.processor,
+                activeSpillPrefixCache: spillPrefixCache)
+        } catch {
+            throw spillPreparationError(error, placement: placement)
+        }
         let (stream, task) = MLXLMCommon.generateTask(
             promptTokenCount: tokens.count,
             modelConfiguration: await container.configuration,
@@ -602,6 +740,7 @@ public actor Engine {
             task.cancel()
         }
         await task.value
+        recordSpillUsage(info)
         let cancelled = Task.isCancelled
 
         // A captured constraint failure — or a stop that contradicts the
@@ -662,10 +801,10 @@ public actor Engine {
             template: template, tools: request.tools,
             context: context, tokens: tokens)
         let reservation = UUID()
-        let reply = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
+        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
-        let parameters = try await makeParameters(
-            reply: reply, tokens: tokens, request: request, templateCount: template.count,
+        var parameters = try await makeParameters(
+            reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
             context: context, anchorOffsets: anchors)
         // Batch-first `[1, T]` tokens like generateLocked and the raw path — see
         // the comment there; Gemma4's VLM prepare crashed on 1-D chat tokens.
@@ -685,22 +824,30 @@ public actor Engine {
             MeiBox(context.model)
         }
         let model = modelBox.value
+        let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
         let restoreBox = RestoreBox()
-            let logProgress = self.config.logRequests
+        let logProgress = self.config.logRequests
         let iterationStart = Date()
-        let iterator = try TokenIterator(
-            input: input,
-            model: model,
-            cache: model.newCache(parameters: parameters),
-            parameters: parameters,
-            cacheCoordinator: container.cacheCoordinator,
-            prefillProgressHandler: { progress in
-            if logProgress {
-                print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                fflush(stdout)
-            }
-            restoreBox.tracker.observe(progress) },
-            additionalProcessor: structuredPlan?.processor)
+        let iterator: TokenIterator
+        do {
+            iterator = try TokenIterator(
+                input: input,
+                model: model,
+                cache: spilledCache ?? model.newCache(parameters: parameters),
+                parameters: parameters,
+                cacheCoordinator: container.cacheCoordinator,
+                prefillProgressHandler: { progress in
+                    if logProgress {
+                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
+                        fflush(stdout)
+                    }
+                    restoreBox.tracker.observe(progress)
+                },
+                additionalProcessor: structuredPlan?.processor,
+                activeSpillPrefixCache: spillPrefixCache)
+        } catch {
+            throw spillPreparationError(error, placement: placement)
+        }
         let (stream, task) = MLXLMCommon.generateTask(
             promptTokenCount: tokens.count,
             modelConfiguration: await container.configuration,
@@ -806,6 +953,7 @@ public actor Engine {
             task.cancel()
         }
         await task.value
+        recordSpillUsage(info)
         if argumentStreamFailure {
             throw EngineError.generationFailed("streamed tool arguments did not match the validated invocation")
         }
@@ -881,9 +1029,9 @@ public actor Engine {
         let tokens = tokenizer.encode(text: request.prompt)
         guard !tokens.isEmpty else { throw EngineError.emptyPrompt }
         let reservation = UUID()
-        let reply = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
+        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
-        let parameters = try await makeCompletionParameters(reply: reply, tokens: tokens, request: request)
+        var parameters = try await makeCompletionParameters(reply: placement.reply, tokens: tokens, request: request)
 
         // Raw completions participate in the same paged prefix cache as chat:
         // any request whose token stream extends a stored prefix resumes from
@@ -909,8 +1057,11 @@ public actor Engine {
             MeiBox(context.model)
         }
         let model = modelBox.value
+        let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
         let cache: [any KVCache]
-        if config.greedyCompletionPrefillStepSize == 256,
+        if let spilledCache {
+            cache = spilledCache
+        } else if config.greedyCompletionPrefillStepSize == 256,
            parameters.prefillStepSize == 256,
            InklingSupport.useIndexedHistory(promptTokens: tokens.count, outputBudget: parameters.maxTokens ?? 0),
            let inkling = model as? Inkling2LoopModel {
@@ -922,20 +1073,27 @@ public actor Engine {
             cache = model.newCache(parameters: parameters)
         }
         let restoreBox = RestoreBox()
-            let logProgress = self.config.logRequests
+        let logProgress = self.config.logRequests
         let iterationStart = Date()
-        let iterator = try TokenIterator(
-            input: input,
-            model: model,
-            cache: cache,
-            parameters: parameters,
-            cacheCoordinator: container.cacheCoordinator,
-            prefillProgressHandler: { progress in
-            if logProgress {
-                print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                fflush(stdout)
-            }
-            restoreBox.tracker.observe(progress) })
+        let iterator: TokenIterator
+        do {
+            iterator = try TokenIterator(
+                input: input,
+                model: model,
+                cache: cache,
+                parameters: parameters,
+                cacheCoordinator: container.cacheCoordinator,
+                prefillProgressHandler: { progress in
+                    if logProgress {
+                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
+                        fflush(stdout)
+                    }
+                    restoreBox.tracker.observe(progress)
+                },
+                activeSpillPrefixCache: spillPrefixCache)
+        } catch {
+            throw spillPreparationError(error, placement: placement)
+        }
         let (stream, task) = MLXLMCommon.generateTask(
             promptTokenCount: tokens.count,
             modelConfiguration: await container.configuration,
@@ -974,6 +1132,7 @@ public actor Engine {
             task.cancel()
         }
         await task.value
+        recordSpillUsage(info)
         let cancelled = Task.isCancelled
         if !cancelled, let error = Self.terminalGenerationError(info) { throw error }
         Self.completeRunForClient(

@@ -310,7 +310,13 @@ def main() -> int:
     parser.add_argument("--timeout", type=float, default=1800)
     parser.add_argument("--skip-context", action="store_true")
     parser.add_argument("--skip-cache", action="store_true")
+    parser.add_argument(
+        "--require-active-kv-spill", action="store_true",
+        help="Require the exact-cap request to use and release active SSD KV storage.",
+    )
     args = parser.parse_args()
+    if args.require_active_kv_spill and (args.skip_context or args.tokenizer is None):
+        parser.error("--require-active-kv-spill requires the context probe and --tokenizer")
 
     result: dict[str, Any] = {
         "engine": "mei",
@@ -329,6 +335,7 @@ def main() -> int:
 
     chat_url = f"{args.base_url.rstrip('/')}/chat/completions"
     models_url = f"{args.base_url.rstrip('/')}/models"
+    status_url = f"{args.base_url.rstrip('/')}/mei/status"
     completions_url = f"{args.base_url.rstrip('/')}/completions"
 
     def identity() -> dict[str, Any]:
@@ -341,10 +348,17 @@ def main() -> int:
     record_probe("models_identity", result, identity)
 
     def status() -> dict[str, Any]:
-        response, elapsed = request_json(f"{args.base_url.rstrip('/')}/mei/status", timeout=30)
+        response, elapsed = request_json(status_url, timeout=30)
         if response.get("status") != "ok":
             raise AssertionError(f"unexpected mei status response: {response!r}")
-        return {
+        spill = response.get("activeKVSpill")
+        if args.require_active_kv_spill:
+            resident_cap = (spill or {}).get("residentContextCap")
+            if response.get("contextCap") != args.context_cap:
+                raise AssertionError(f"server context cap differs from --context-cap {args.context_cap}")
+            if type(resident_cap) is not int or resident_cap >= args.context_cap:
+                raise AssertionError(f"exact cap is outside the SSD-only window: {spill!r}")
+        evidence = {
             "memory": response.get("memory"),
             "device": (response.get("memory") or {}).get("device"),
             "context_cap": response.get("contextCap"),
@@ -352,6 +366,9 @@ def main() -> int:
             "generation_budget": normal_output_budget(response),
             "request_seconds": elapsed,
         }
+        if args.require_active_kv_spill:
+            evidence["active_kv_spill"] = spill
+        return evidence
 
     record_probe("mei_status", result, status)
     generation_budget = result["probes"]["mei_status"].get("generation_budget")
@@ -591,9 +608,19 @@ def main() -> int:
                 usage = response.get("usage") or {}
                 if int(usage.get("prompt_tokens", -1)) != args.context_cap - 1:
                     raise AssertionError(f"usage did not confirm {args.context_cap - 1} prompt tokens: {usage!r}")
-                if int(usage.get("completion_tokens", 0)) < 1:
-                    raise AssertionError(f"no completion at exact context cap: {usage!r}")
-                return {"usage": usage, "request_seconds": elapsed}
+                if int(usage.get("completion_tokens", 0)) != 1:
+                    raise AssertionError(f"exact context cap requires one completion token: {usage!r}")
+                evidence = {"usage": usage, "request_seconds": elapsed}
+                if args.require_active_kv_spill:
+                    current, _ = request_json(status_url, timeout=30)
+                    spill = current.get("activeKVSpill") or {}
+                    for field in ("lastBytesRead", "lastBytesWritten"):
+                        if type(spill.get(field)) is not int or spill[field] <= 0:
+                            raise AssertionError(f"exact-cap request did not report SSD I/O: {spill!r}")
+                    if spill.get("reservedDiskBytes") != 0:
+                        raise AssertionError(f"exact-cap request held an SSD reservation: {spill!r}")
+                    evidence["active_kv_spill"] = spill
+                return evidence
 
             record_probe("context_exact_cap", result, context_at_cap)
 

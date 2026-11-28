@@ -1,6 +1,8 @@
+import CryptoKit
 import Darwin
 import Foundation
 import MLX
+import MLXLMCommon
 import os
 
 /// The unit is one formatted prompt or generated token. Memory estimates include
@@ -74,6 +76,38 @@ struct ContextProfile: Sendable {
         let unmeasuredLimit = family == "sensenova_loop" ? 4096 : 8192
         return Self(maximum: maximum, autoLimit: ceiling, bytesPerToken: tokenCost,
                     workspace: 768 << 20, fallback: min(unmeasuredLimit, fallback, ceiling))
+    }
+}
+
+/// The resident window follows the existing startup policy. An independently
+/// measured SSD window can extend automatic context without overriding a
+/// client's numeric ceiling or the model's positional limit.
+struct SpillContextLimits: Equatable {
+    let request: Int
+    let resident: Int
+    let spill: Int?
+
+    init(configured: Int, automatic: Bool, resident: Int, qualified: Int?, modelMaximum: Int?) {
+        let measured = qualified.map { min($0, modelMaximum ?? $0) }
+        let requestCap = automatic ? max(configured, measured ?? 0) : configured
+        request = requestCap
+        self.resident = min(resident, requestCap)
+        spill = measured.map { min(requestCap, $0) }
+    }
+
+    static func qualifiedCap(directory: String, cpuBrand: String, memory: UInt64) -> Int? {
+        guard cpuBrand == "Apple M1 Max", memory >= 32 << 30,
+              let data = try? Data(contentsOf: URL(fileURLWithPath: directory)
+                .appendingPathComponent("config.json")) else { return nil }
+        let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        switch digest {
+        // Curated Inkling vocabulary Q4. Cold and restored output matched at
+        // 49,101 prompt plus 48 generated tokens on this reference hardware.
+        case "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76":
+            return 49_152
+        default:
+            return nil
+        }
     }
 }
 
@@ -153,14 +187,61 @@ struct ContextHeadroom {
 }
 
 struct ContextReservations {
-    private var outstanding: [UUID: Int] = [:]
+    private struct Reservation {
+        var resident: Int
+        var disk: Int
+    }
+    private var outstanding: [UUID: Reservation] = [:]
     var isIdle: Bool { outstanding.isEmpty }
 
     func available(cap: Int, profile: ContextProfile, headroom: ContextHeadroom) -> Int {
         guard headroom.pressure < 2 else { return 0 }
-        let reserved = outstanding.values.reduce(0, +)
         let bytes = headroom.bytes ?? (profile.workspace + profile.fallback * profile.bytesPerToken)
-        return min(cap, max(0, bytes - reserved - profile.workspace) / profile.bytesPerToken)
+        return min(cap, max(0, bytes - reservedResident - profile.workspace) / profile.bytesPerToken)
+    }
+
+    private var reservedResident: Int { outstanding.values.reduce(0) { $0 + $1.resident } }
+
+    var reservedDisk: Int { outstanding.values.reduce(0) { $0 + $1.disk } }
+
+    /// Reserve both resources for a spill plan under the same admission lock.
+    /// Callers include workspace in residentBytes and keep the lease until
+    /// generation and cancellation have drained.
+    mutating func reserveSpill(
+        id: UUID, residentBytes: Int, diskBytes: Int,
+        headroom: ContextHeadroom, diskHeadroom: Int
+    ) -> Bool {
+        guard outstanding[id] == nil, headroom.pressure < 2,
+              let availableRAM = headroom.bytes,
+              residentBytes > 0, diskBytes > 0,
+              residentBytes <= availableRAM - reservedResident,
+              diskBytes <= diskHeadroom - reservedDisk else { return false }
+        outstanding[id] = Reservation(resident: residentBytes, disk: diskBytes)
+        return true
+    }
+
+    func availableSpill(
+        cap: Int, geometry: ActiveKVSpillGeometry, workspace: Int,
+        headroom: ContextHeadroom, diskHeadroom: Int
+    ) -> Int {
+        guard headroom.pressure < 2, let ram = headroom.bytes else { return 0 }
+        let unreservedRAM = max(0, ram - reservedResident)
+        guard workspace <= unreservedRAM else { return 0 }
+        let availableRAM = unreservedRAM - workspace
+        let availableDisk = diskHeadroom - reservedDisk
+        var low = 0
+        var high = cap
+        while low < high {
+            let middle = low + (high - low) / 2 + 1
+            if let memory = geometry.residentBytes(forTokens: middle),
+               let disk = geometry.diskBytes(forTokens: middle),
+               memory <= availableRAM, disk <= availableDisk {
+                low = middle
+            } else {
+                high = middle - 1
+            }
+        }
+        return low
     }
 
     static func replyLimit(prompt: Int, requested: Int, cap: Int) throws -> Int {
@@ -175,7 +256,7 @@ struct ContextReservations {
         let total = prompt + reply
         let fits = available(cap: cap, profile: profile, headroom: headroom)
         guard total <= fits else { throw EngineError.memoryCapacity(required: total, available: fits) }
-        outstanding[id] = profile.workspace + total * profile.bytesPerToken
+        outstanding[id] = Reservation(resident: profile.workspace + total * profile.bytesPerToken, disk: 0)
         return reply
     }
 

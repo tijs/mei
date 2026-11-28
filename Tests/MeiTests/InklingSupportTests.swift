@@ -139,6 +139,23 @@ final class InklingSupportTests: XCTestCase {
         XCTAssertEqual(InklingSupport.profile(directory: fixture.modelDirectory), .original)
     }
 
+    func testSpillAndResidentPrefixCeilingsAreIndependent() throws {
+        let qualifiedResident = ServerConfig.defaultContextCap
+        XCTAssertEqual(InklingSupport.residentPrefixContextCap(8192), 8192)
+        XCTAssertEqual(InklingSupport.residentPrefixContextCap(49_152), qualifiedResident)
+        var fixture = try config()
+        fixture.contextCap = 49_152
+        fixture.automaticContext = false
+        fixture.cacheMode = .memory
+        XCTAssertEqual(InklingSupport.runtimeContextCap(fixture), qualifiedResident)
+        fixture.cacheMode = .off
+        XCTAssertEqual(InklingSupport.runtimeContextCap(fixture), 49_152)
+        fixture.automaticContext = true
+        XCTAssertEqual(InklingSupport.runtimeContextCap(fixture), qualifiedResident)
+        XCTAssertNil(SpillContextLimits.qualifiedCap(
+            directory: fixture.modelDirectory, cpuBrand: "Apple M1 Max", memory: 32 << 30))
+    }
+
     func testAdmissionAndUnsupportedModes() throws {
         let base = try config()
         XCTAssertTrue(try InklingSupport.validateLoad(base))

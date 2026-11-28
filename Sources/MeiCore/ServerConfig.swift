@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.19.0"
+    public static let version = "0.20.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -500,7 +500,7 @@ public extension ServerConfig {
                 config.prefillStepSize = 128
                 config.greedyCompletionPrefillStepSize = InklingSupport.greedyCompletionStep(
                     profile: inklingProfile, cpuBrand: InklingSupport.cpuBrand,
-                    memory: ProcessInfo.processInfo.physicalMemory, cap: config.contextCap)
+                    memory: ProcessInfo.processInfo.physicalMemory, cap: InklingSupport.runtimeContextCap(config))
             }
             if !config.maxTokensExplicit { config.maxTokensDefault = 4096 }
             if config.cacheMode == .auto { config.cacheMode = .off }

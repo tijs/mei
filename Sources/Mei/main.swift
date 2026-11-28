@@ -55,8 +55,7 @@ struct MeiMain {
         }
 
         if config.isInklingMini {
-            // Auto retains the released load-time kernel policy on qualified Macs.
-            let kernelCap = config.automaticContext ? min(config.contextCap, ServerConfig.defaultContextCap) : config.contextCap
+            let kernelCap = InklingSupport.runtimeContextCap(config)
             InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
             print("mei: Inkling 2 Mini text profile selected")
         }
@@ -171,7 +170,7 @@ struct MeiMain {
             FileHandle.standardError.write(Data("mei: failed to bind \(config.host):\(config.port): \(error.localizedDescription)\n".utf8))
             exit(1)
         }
-        print("mei: listening on http://\(config.host):\(config.port) (context cap \(config.contextCap), prefill step \(config.prefillStepSize), max-tokens \(config.maxTokensDefault), kv-bits \(config.kvBits.map(String.init) ?? "none"))")
+        print("mei: listening on http://\(config.host):\(config.port) (context cap \(engine.contextCap), prefill step \(config.prefillStepSize), max-tokens \(config.maxTokensDefault), kv-bits \(config.kvBits.map(String.init) ?? "none"))")
         let queueWait = config.queueWaitTimeoutMilliseconds == 0
             ? "unlimited"
             : "\(config.queueWaitTimeoutMilliseconds) ms"
