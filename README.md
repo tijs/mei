@@ -123,6 +123,12 @@ Use the same name with `mei pull <model>` and `mei --model <model>`. Mei
 recognizes the downloaded bundle and selects its runtime settings automatically; startup logs show what was selected. Explicit
 flags override those settings.
 
+For the Qwen vision bundle, send images to `POST /v1/chat/completions` as
+`image_url` parts in a user message's `content` array. Set `image_url.url`
+to an inline base64 PNG, JPEG, or WebP data URL. Text and image parts can be
+interleaved. The request limit is 24 megapixels across all images. Both
+buffered and streaming chat count the expanded image tokens toward context.
+
 You can also point Mei at an existing compatible MLX model directory containing
 its configuration, tokenizer, chat template, and safetensors weights. Support is
 specific to the architecture and weight format. Check [the model guide](docs/MODELS.md)

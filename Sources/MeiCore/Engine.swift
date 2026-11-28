@@ -490,25 +490,28 @@ public actor Engine {
         // BEFORE any tokenization work, and force thinking off (the grammar
         // constrains the first sampled token to start a JSON value).
         let structuredPlan = try await makeStructuredPlan(for: request)
-        let (template, tokens, context) = try await renderChatTemplate(
-            messages: request.messages,
+        let (template, tokens, context, preparedInput) = try await prepareChatInput(
+            messages: request.messages, containsUnknownContent: request.containsUnknownContent,
             tools: request.tools,
             enableThinking: requestEnableThinking(request),
             reasoningEffort: request.reasoningEffort,
             toolChoice: request.toolChoice,
             structured: structuredPlan != nil)
-        let anchors = try await ssmAnchorOffsets(
-            template: template, tools: request.tools,
-            context: context, tokens: tokens)
+        let anchors = preparedInput == nil
+            ? try await ssmAnchorOffsets(
+                template: template, tools: request.tools, context: context, tokens: tokens)
+            : []
         let reservation = UUID()
         let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
         let parameters = try await makeParameters(
             reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
             context: context, anchorOffsets: anchors)
-        let prefixCounts = await canonicalPrefixBoundaries(
-            template: template, tools: request.tools, context: context,
-            tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
+        let prefixCounts = preparedInput == nil
+            ? await canonicalPrefixBoundaries(
+                template: template, tools: request.tools, context: context,
+                tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
+            : nil
         if config.logRequests {
             print("mei: chat request tokens \(tokens.count)")
             fflush(stdout)
@@ -519,6 +522,7 @@ public actor Engine {
             placement: placement,
             tools: request.tools,
             cachePrefixCounts: prefixCounts,
+            preparedInput: preparedInput,
             structuredPlan: structuredPlan,
             grant: grant)
         return run
@@ -609,14 +613,18 @@ public actor Engine {
         return nil
     }
 
-    private func renderChatTemplate(
-        messages: [APIMessage],
+    private func prepareChatInput(
+        messages: [APIMessage], containsUnknownContent: Bool,
         tools: [MeiJSONValue]?,
         enableThinking: Bool?,
         reasoningEffort: String?,
         toolChoice: MeiJSONValue?,
         structured: Bool = false
-    ) async throws -> (template: [[String: any Sendable]], tokens: [Int], context: [String: any Sendable]?) {
+    ) async throws -> (template: [[String: any Sendable]], tokens: [Int],
+                       context: [String: any Sendable]?, input: LMInput?) {
+        guard !containsUnknownContent else {
+            throw RequestFieldError.invalidMessageContent("unsupported message content part")
+        }
         let template = messages.map { MessageMapping.templateDictionary(from: $0) }
         let templateTools = MessageMapping.templateTools(tools)
         let context = MessageMapping.additionalContext(
@@ -626,10 +634,17 @@ public actor Engine {
             // from, including the operator's server-side default.
             reasoningEffort: structured ? nil : (reasoningEffort ?? config.reasoningEffort),
             toolChoice: toolChoice)
+        if messages.contains(where: { $0.contentParts.containsImage }) {
+            let input = try await VisionChatInput.prepare(
+                messages: messages, template: template, tools: templateTools,
+                context: context, container: container)
+            let tokens = input.text.tokenIds ?? input.text.tokens.asArray(Int.self)
+            return (template, tokens, context, input)
+        }
         let tokenizer = await container.tokenizer
         let tokens = try tokenizer.applyChatTemplate(
             messages: template, tools: templateTools, additionalContext: context)
-        return (template, tokens, context)
+        return (template, tokens, context, nil)
     }
 
     private func generateLocked(
@@ -638,6 +653,7 @@ public actor Engine {
         placement: ContextPlacement,
         tools: [MeiJSONValue]?,
         cachePrefixCounts: [Int]? = nil,
+        preparedInput: LMInput? = nil,
         structuredPlan: StructuredGeneration.Plan? = nil,
         grant: SlotGrant
     ) async throws -> GenerationRun {
@@ -660,7 +676,7 @@ public actor Engine {
         // re-prefilled the whole shared prefix: the only stored boundary was
         // the generation-stripped one, which already contains this turn's own
         // user tokens, so its key never matched another conversation.
-        let input = LMInput(
+        let input = preparedInput ?? LMInput(
             tokens: MLXArray(tokens).expandedDimensions(axis: 0),
             tokenIds: tokens,
             cachePrefixTokenCounts: cachePrefixCounts ?? parameters.ssmAnchorBoundaries,
@@ -790,16 +806,17 @@ public actor Engine {
         try InklingSupport.validateInput(request, enabled: config.isInklingMini)
         // Structured requests: same pre-generation plan as the buffered path.
         let structuredPlan = try await makeStructuredPlan(for: request)
-        let (template, tokens, context) = try await renderChatTemplate(
-            messages: request.messages,
+        let (template, tokens, context, preparedInput) = try await prepareChatInput(
+            messages: request.messages, containsUnknownContent: request.containsUnknownContent,
             tools: request.tools,
             enableThinking: requestEnableThinking(request),
             reasoningEffort: request.reasoningEffort,
             toolChoice: request.toolChoice,
             structured: structuredPlan != nil)
-        let anchors = try await ssmAnchorOffsets(
-            template: template, tools: request.tools,
-            context: context, tokens: tokens)
+        let anchors = preparedInput == nil
+            ? try await ssmAnchorOffsets(
+                template: template, tools: request.tools, context: context, tokens: tokens)
+            : []
         let reservation = UUID()
         let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
@@ -810,10 +827,12 @@ public actor Engine {
         // the comment there; Gemma4's VLM prepare crashed on 1-D chat tokens.
         // See the note in generateLocked: these two fields are what let the
         // shared system+tools prefix be stored for other conversations.
-        let streamPrefixCounts = await canonicalPrefixBoundaries(
-            template: template, tools: request.tools, context: context,
-            tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
-        let input = LMInput(
+        let streamPrefixCounts = preparedInput == nil
+            ? await canonicalPrefixBoundaries(
+                template: template, tools: request.tools, context: context,
+                tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
+            : []
+        let input = preparedInput ?? LMInput(
             tokens: MLXArray(tokens).expandedDimensions(axis: 0),
             tokenIds: tokens,
             cachePrefixTokenCounts: streamPrefixCounts,

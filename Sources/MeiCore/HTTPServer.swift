@@ -175,6 +175,18 @@ public final class MeiHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
             requestHead = head
             requestBody = context.channel.allocator.buffer(capacity: 0)
         case .body(var part):
+            guard let buffered = requestBody?.readableBytes else { return }
+            guard part.readableBytes <= HTTPRequestLimiter.maxBodyBytes - buffered else {
+                requestHead = nil
+                requestBody = nil
+                let writer = ResponseWriter(channel: context.channel, router: router)
+                let error = HTTPRequestLimiter.LimitError.bodyTooLarge(buffered + part.readableBytes)
+                writer.jsonResponse(
+                    status: .payloadTooLarge, contentType: "application/json",
+                    body: router.serializer.errorPayload(error.localizedDescription, code: "payload_too_large"))
+                writer.close()
+                return
+            }
             requestBody?.writeBuffer(&part)
         case .end:
             guard let head = requestHead, let body = requestBody else { return }

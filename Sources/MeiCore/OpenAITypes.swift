@@ -104,6 +104,7 @@ extension MeiJSONValue: Decodable {
 
 public struct ChatRequest: Sendable {
     public var containsUnsupportedContent: Bool = false
+    var containsUnknownContent = false
     public var model: String
     public var messages: [APIMessage]
     public var temperature: Double?
@@ -141,6 +142,7 @@ public struct APIMessage: Sendable {
     /// Parsed tool_calls entries: id, name, arguments (JSON object string).
     public var toolCalls: [APIToolCall]?
     public var reasoningContent: String?
+    var contentParts: [APIContentPart] = []
 
     public struct APIToolCall: Sendable {
         public var id: String?
@@ -170,35 +172,55 @@ public struct CompletionRequest: Sendable {
 
 // MARK: - Decoding
 
+enum APIContentPart: Sendable, Equatable, Decodable {
+    case text(String)
+    case imageURL(String)
+    case unsupported
+
+    init(from decoder: Decoder) throws {
+        guard let part = try? decoder.container(keyedBy: CodingKeys.self) else {
+            self = .unsupported
+            return
+        }
+        let type = try? part.decode(String.self, forKey: .type)
+        if (!part.contains(.type) || type == "text"),
+           let text = try? part.decode(String.self, forKey: .text) {
+            self = .text(text)
+        } else if type == "image_url",
+                  let image = try? part.decode(ImageURL.self, forKey: .imageURL) {
+            self = .imageURL(image.url)
+        } else {
+            self = .unsupported
+        }
+    }
+
+    private struct ImageURL: Decodable { let url: String }
+    private enum CodingKeys: String, CodingKey {
+        case text, type
+        case imageURL = "image_url"
+    }
+}
+
 private struct FlexibleString: Decodable {
     let value: String?
-    let unsupported: Bool
+    let parts: [APIContentPart]
+    var unsupported: Bool { parts.contains(.unsupported) }
+
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if let string = try? container.decode(String.self) {
             value = string
-            unsupported = false
-        } else if let array = try? container.decode([ContentPart].self) {
-            value = array.compactMap { $0.text }.joined(separator: "\n")
-            unsupported = array.contains(where: \.unsupported)
+            parts = []
+        } else if let array = try? container.decode([APIContentPart].self) {
+            value = array.compactMap {
+                if case .text(let text) = $0 { return text }
+                return nil
+            }.joined(separator: "\n")
+            parts = array
         } else {
             value = nil
-            unsupported = !container.decodeNil()
+            parts = container.decodeNil() ? [] : [.unsupported]
         }
-    }
-}
-
-private struct ContentPart: Decodable {
-    let text: String?
-    let unsupported: Bool
-    init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        text = try? container.decode(String.self, forKey: .text)
-        let type = try? container.decode(String.self, forKey: .type)
-        unsupported = text == nil || (container.contains(.type) && type != "text")
-    }
-    private enum CodingKeys: String, CodingKey {
-        case text, type
     }
 }
 
@@ -243,9 +265,11 @@ private extension KeyedDecodingContainer {
 public enum RequestFieldError: LocalizedError, Sendable, Equatable {
     /// `mei_priority` was present but not one of the supported classes.
     case invalidPriority(String)
+    case invalidMessageContent(String)
 
     public var errorDescription: String? {
         switch self {
+        case .invalidMessageContent(let message): message
         case .invalidPriority(let raw):
             "invalid value for 'mei_priority': \(raw); expected \"interactive\" or \"background\""
         }
@@ -255,6 +279,7 @@ public enum RequestFieldError: LocalizedError, Sendable, Equatable {
     public var param: String {
         switch self {
         case .invalidPriority: "mei_priority"
+        case .invalidMessageContent: "messages"
         }
     }
 
@@ -262,6 +287,7 @@ public enum RequestFieldError: LocalizedError, Sendable, Equatable {
     public var code: String {
         switch self {
         case .invalidPriority: "invalid_priority"
+        case .invalidMessageContent: "invalid_message_content"
         }
     }
 }
@@ -353,7 +379,10 @@ extension ChatRequest {
         }
 
         let raw = try decoder.decode(Raw.self, from: json)
-        self.containsUnsupportedContent = raw.messages.contains { $0.content?.unsupported == true }
+        self.containsUnknownContent = raw.messages.contains { $0.content?.unsupported == true }
+        self.containsUnsupportedContent = containsUnknownContent || raw.messages.contains { message in
+            message.content?.parts.containsImage == true
+        }
         self.model = raw.model
         self.messages = raw.messages.map { message in
             let toolCalls = message.toolCalls?.compactMap { call -> APIMessage.APIToolCall? in
@@ -369,7 +398,8 @@ extension ChatRequest {
                 content: message.content?.value,
                 toolCallID: message.toolCallID,
                 toolCalls: (toolCalls?.isEmpty == false) ? toolCalls : nil,
-                reasoningContent: message.reasoningContent
+                reasoningContent: message.reasoningContent,
+                contentParts: message.content?.parts ?? []
             )
         }
         self.temperature = raw.temperature
