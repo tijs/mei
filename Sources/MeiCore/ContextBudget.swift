@@ -110,6 +110,8 @@ struct SpillContextLimits: Equatable {
             break
         }
         switch ModelTuningIdentity.detect(modelDirectory: directory)?.name {
+        case "groot-19b-a3b-text":
+            return 67_584
         case "qwen3.6-35b-a3b-text":
             return 36_864
         case "qwen3.6-35b-a3b", "ornith-1.5-35b-a3b":

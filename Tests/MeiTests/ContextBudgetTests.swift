@@ -11,7 +11,7 @@ final class ContextBudgetTests: XCTestCase {
             .appendingPathComponent("Fixtures/AutomaticModelSettings")
         let expected: [(String, Int?)] = [
             ("qwen3.6-35b-a3b-text", 36_864), ("qwen3.6-35b-a3b", 28_672),
-            ("ornith-1.5-35b-a3b", 28_672), ("groot-19b-a3b-text", nil),
+            ("ornith-1.5-35b-a3b", 28_672), ("groot-19b-a3b-text", 67_584),
         ]
         for (profile, cap) in expected {
             let directory = fixtures.appendingPathComponent(profile).path
