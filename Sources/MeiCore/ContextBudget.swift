@@ -101,10 +101,19 @@ struct SpillContextLimits: Equatable {
                 .appendingPathComponent("config.json")) else { return nil }
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         switch digest {
-        // Curated Inkling vocabulary Q4. Cold and restored output matched at
-        // 49,101 prompt plus 48 generated tokens on this reference hardware.
+        // Total prompt and reply tokens observed through automatic SSD admission.
         case "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76":
             return 49_152
+        case "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487":
+            return 36_864
+        default:
+            break
+        }
+        switch ModelTuningIdentity.detect(modelDirectory: directory)?.name {
+        case "qwen3.6-35b-a3b-text":
+            return 36_864
+        case "qwen3.6-35b-a3b", "ornith-1.5-35b-a3b":
+            return 28_672
         default:
             return nil
         }

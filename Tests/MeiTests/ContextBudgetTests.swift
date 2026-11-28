@@ -6,6 +6,22 @@ final class ContextBudgetTests: XCTestCase {
                                          workspace: 100, fallback: 12)
     private let normal = ContextHeadroom(bytes: 1100, pressure: 1)
 
+    func testMeasuredSpillCeilingsRequireCuratedIdentityAndReferenceHardware() {
+        let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("Fixtures/AutomaticModelSettings")
+        let expected: [(String, Int?)] = [
+            ("qwen3.6-35b-a3b-text", 36_864), ("qwen3.6-35b-a3b", 28_672),
+            ("ornith-1.5-35b-a3b", 28_672), ("groot-19b-a3b-text", nil),
+        ]
+        for (profile, cap) in expected {
+            let directory = fixtures.appendingPathComponent(profile).path
+            XCTAssertEqual(SpillContextLimits.qualifiedCap(
+                directory: directory, cpuBrand: "Apple M1 Max", memory: 32 << 30), cap)
+            XCTAssertNil(SpillContextLimits.qualifiedCap(
+                directory: directory, cpuBrand: "Apple M1", memory: 32 << 30))
+        }
+    }
+
     func testAutomaticSpillCeilingRespectsModelMaximum() {
         let limits = SpillContextLimits(
             configured: 100, automatic: true, resident: 100, qualified: 300, modelMaximum: 250)
