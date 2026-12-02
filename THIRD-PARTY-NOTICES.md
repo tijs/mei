@@ -65,18 +65,25 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Retained Rapid-MLX kernel adaptations (Mei 0.11.2)
+## Retained Rapid-MLX kernel adaptations
 
-The original notice and license filenames mentioned below are reproduced as
-sections in this document, which ships in the binary bundle. They are separate
-files in the pinned dependency source.
+The pinned vmlx-swift dependency retains selected gated kernels adapted from
+[Rapid-MLX commit 7d2b20c](https://github.com/raullenchai/Rapid-MLX/tree/7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725),
+under Apache-2.0.
 
-Retained default-off kernels derive from Rapid-MLX commit 7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725 (Apache-2.0), which credits oMLX for blocked prefill. The fused GDN Metal reduction/precision structure credits mlx-vlm #2105, Copyright 2025 Prince Canuma (MIT). Stock recurrence follows vmlx-swift e280bd2b (MIT, ml-explore). Full notices are LICENSE-RAPID-MLX, LICENSE-MLX-VLM-MIT and LICENSE-VMLX-MIT. Existing upstream notices remain in each source.
+- `ExperimentalBlockedGDN.swift` adapts Rapid-MLX’s [GDN prefill](https://github.com/raullenchai/Rapid-MLX/blob/7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725/rapid_mlx/gdn_prefill.py) and credits oMLX for the blocked-prefill design.
+- `ExperimentalFusedGDN.swift` adapts Rapid-MLX’s [fused GDN decode](https://github.com/raullenchai/Rapid-MLX/blob/7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725/rapid_mlx/kernels/qwen4_fused_gdn_decode.py). Its reduction order and precision handling also credit
+  [mlx-vlm PR #2105](https://github.com/Neywa-Labs/mlx-vlm/pull/2105),
+  Copyright 2025 Prince Canuma, MIT.
+- `ExperimentalRouterTail.swift` adapts Rapid-MLX’s [Qwen MoE router](https://github.com/raullenchai/Rapid-MLX/blob/7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725/rapid_mlx/qwen35_moe_router.py).
 
-
-Retained Rapid-MLX-derived kernel subset
-
-This fork retains selected precise router/GDN and stock-order blocked-prefill kernels derived from Rapid-MLX commit7d2b20c7f7fe4707f0690d3dd720be0b7b4f7725. See THIRD-PARTY-RAPID-NOTICES.md for exact retained-file provenance and LICENSE-RAPID-MLX, LICENSE-MLX-VLM-MIT and LICENSE-VMLX-MIT for full license terms. Existing upstream notices in each file are preserved. Other Rapid subsystems are not incorporated.
+The blocked recurrence follows vmlx-swift's MIT-licensed `GatedDelta.swift`
+(commit `e280bd2b`), whose source comment identifies the MIT-licensed
+[mlx-lm gated-delta implementation](https://github.com/ml-explore/mlx-lm/blob/3f9d179fd1c917d4b5bc6ed98a95780bb769a40a/mlx_lm/models/gated_delta.py)
+as its reference. This is a historical source link, not a claim that it is the
+exact port revision. Source notices are retained in the dependency; the full
+Rapid-MLX Apache-2.0 and applicable MIT license texts appear below. This
+subset does not incorporate other Rapid-MLX subsystems.
 
 
 ### LICENSE-RAPID-MLX
@@ -355,20 +362,123 @@ SOFTWARE.
 
 ## SenseNova Loop architecture reference
 
-The experimental Swift Loop implementation in the Mei-maintained vMLX fork
-adapts the fixed shared-weight recurrence and mHC routing described by the
-SenseNova authors in [modeling_sensenova_loop.py](https://huggingface.co/sensenova/SenseNova-Loop-9B/blob/329a65f701ba8c48b73c30d0cbaa6f0449733673/modeling_sensenova_loop.py).
-The port adds an MLX implementation, separate state for each layer visit,
-and an opt-in fused Metal router. The upstream project's
-[Apache License 2.0](https://github.com/OpenSenseNova/SenseNova-Loop/blob/7e5f7cd97fc975fef27e9696be9128e386c0dff3/LICENSE)
-is reproduced in the Apache License section above. Mei distributes no model
-weights in its binary archive.
+The Mei-pinned `vmlx-swift` dependency contains an experimental Swift/MLX
+SenseNova Loop adapter based on OpenSenseNova's
+[`modeling_sensenova_loop.py`](https://huggingface.co/sensenova/SenseNova-Loop-9B/blob/329a65f701ba8c48b73c30d0cbaa6f0449733673/modeling_sensenova_loop.py)
+(Apache-2.0). The adapter
+and Mei's model admission gate are distinct work; no checkpoint weights are
+included. The project's [Apache-2.0 license](https://github.com/OpenSenseNova/SenseNova-Loop/blob/7e5f7cd97fc975fef27e9696be9128e386c0dff3/LICENSE)
+applies to the referenced source.
 
 ## Inkling 2 Mini text port
 
-The vMLX implementation adapts Apache-2.0 Inkling source from the Hugging Face
-Team and the MLX-VLM reference. It follows the public Mini loop conversion
-patch by nativ-community. The mixed-storage vocabulary projection follows the
-reduction layout of Apple's MLX GEMV kernel. See the
-[vMLX Inkling source notes](https://github.com/tijs/vmlx-swift/blob/23fa28dd26aad9222ec2efe9bfdb19c3b75cb5d3/docs/INKLING2_SOURCE.md)
-for exact revisions and attribution. The Apache License 2.0 is reproduced above.
+The vmlx-swift dependency includes the Inkling 2 Mini Swift text port. Its provenance
+notes credit the Hugging Face Team (Copyright 2026) for the Apache-2.0 [MLX-VLM Inkling2 source at
+`392052b`](https://github.com/Blaizzy/mlx-vlm/tree/392052b4439cf027ab42674d9977f62bb3dfa056/mlx_vlm/models/inkling2)
+and the published Apache-2.0 [nativ-community Mini conversion patch at
+`26f71ee`](https://huggingface.co/nativ-community/Inkling-2-Mini-nvfp4/blob/26f71eef259a1dd7fc476778d67020351e0dfb8c/runtime/inkling2-mini.patch).
+The dependency's [pinned source notes](https://github.com/tijs/vmlx-swift/blob/7dbbd1e79b6a36b50ea77c1a0df8e7ba7f1fcb64/docs/INKLING2_SOURCE.md)
+record additional implementation boundaries and fixtures. Its mixed-storage
+vocabulary projection follows the reduction layout of Apple's MIT-licensed MLX GEMV kernel, which carries
+Copyright © 2023–2024 Apple Inc. See the [pinned kernel](https://github.com/osaurus-ai/mlx/blob/b06cc4dc5af50e281b1b6309b2f7b79719fa9427/mlx/backend/metal/kernels/gemv.h)
+and [MLX license](https://github.com/osaurus-ai/mlx/blob/b06cc4dc5af50e281b1b6309b2f7b79719fa9427/LICENSE). Model weights remain separately
+licensed by their publisher and are not distributed here.
+
+## Bonsai 2 Prism-Hadamard portability
+
+The dependency's `PrismBonsaiHadamard.swift` implements a clean-room
+Swift/MLX portability layer for the artifact contract documented by the
+[Bonsai 2 model pack](https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-mlx-2bit/tree/3f926b415992eaa2ae9dd7b573706494d6bbf787),
+whose [license](https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-mlx-2bit/blob/3f926b415992eaa2ae9dd7b573706494d6bbf787/LICENSE)
+and [notice](https://huggingface.co/prism-ml/Ternary-Bonsai-2-27B-mlx-2bit/blob/3f926b415992eaa2ae9dd7b573706494d6bbf787/NOTICE.txt)
+identify Apache-2.0 terms. The Swift implementation
+credits the pack's Python `runtime/runtime.py` and `runtime/artifact.py` as
+behavioral references and states that it copies no Python runtime source. This
+feature remains gated off by default; the cited artifact is a format/runtime
+reference, not included model weights.
+
+## Research and prototype references
+
+The following projects informed Mei experiments and design studies.
+
+- Mei’s Qwen vision attention experiment follows MLX-VLM’s approach of padding
+  72-feature heads to 80 lanes while retaining the trained attention scale.
+  The oMLX comparison used MLX-VLM 0.8.1 at `36494b4`, distributed under the MIT
+  License, copyright © 2025 Prince Canuma. [Attention helper](https://github.com/Neywa-Labs/mlx-vlm/blob/36494b42c7676081aa3c14878b3175b90c2fedf4/mlx_vlm/models/base.py#L635-L646)
+  · [Qwen vision call site](https://github.com/Neywa-Labs/mlx-vlm/blob/36494b42c7676081aa3c14878b3175b90c2fedf4/mlx_vlm/models/qwen3_vl/vision.py#L144-L155).
+- Mei's [GGUF benchmark harness](tools/llama_ceiling.py) uses
+  [llama.cpp](https://github.com/ggml-org/llama.cpp) as an independent inference
+  baseline and records the version of `llama-server` used for each measurement.
+- An Inkling 2 expert-decode prototype adapts oMLX 0.8.4's Apache-2.0
+  [`verify_experts.py`](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/inkling2/verify_experts.py),
+  with an M1/M2 decode table and an NVFP4 scale adjustment.
+  The expert-order benchmark uses the stable pair ranking function in
+  [oMLX’s MoE verifier](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/moe_verify_gather.py).
+  The attention and verifier prototypes also adapt oMLX’s
+  [Inkling kernels](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/inkling2/kernels.py)
+  and [row-exact GEMV](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/row_exact_gemv.py).
+  An experimental attention benchmark adapts oMLX's two-pass verifier to
+  accumulate the zero-value sink at Mei's ordinary decode position.
+  [Upstream verifier source](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/inkling2/verify_attention.py).
+  The compact convolution-history experiment follows oMLX’s observation that
+  retaining a slice can keep an entire prefill chunk in memory. Mei gathers or
+  converts only the retained rows. The same oMLX implementation inspired Mei’s
+  experiment submitting each verifier layer to the GPU while the CPU prepares
+  the next layer. Its separate compiled traces for row-exact verification also
+  inspired Mei’s experiment compiling the router’s per-token projections and
+  expert selection together. [oMLX Inkling model](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/inkling2/model.py).
+  The short-history experiment adapts the single-pass reduction in Apple’s
+  MIT-licensed MLX `sdpa_vector.h` to share key and value storage across
+  verifier rows. [Apple MLX](https://github.com/ml-explore/mlx).
+  The experimental Inkling message-gate projection shares weights across two
+  verifier tokens and follows Apple MLX’s eight-SIMD-group accumulation order.
+  [GEMV implementation](https://github.com/osaurus-ai/mlx/blob/b06cc4dc5af50e281b1b6309b2f7b79719fa9427/mlx/backend/metal/kernels/gemv.h)
+  and [dispatch selection](https://github.com/osaurus-ai/mlx/blob/b06cc4dc5af50e281b1b6309b2f7b79719fa9427/mlx/backend/metal/matmul.cpp).
+- Qwen 3.5 routed gate/up and down prototypes adapt the accumulation and
+  dispatch approach described in oMLX 0.8.4's
+  [`qwen35_moe_routed_decode.py`](https://github.com/jundot/omlx/blob/v0.8.4/omlx/patches/qwen35_moe_routed_decode.py)
+  and Apple's MLX `qmv_fast` kernel. A staged Gated Delta prefill prototype
+  cites oMLX's Apache-2.0
+  [`gated_delta.py`](https://github.com/jundot/omlx/blob/v0.8.4/omlx/custom_kernels/attention/gated_delta.py).
+  The applicable oMLX license is [Apache-2.0](https://github.com/jundot/omlx/blob/v0.8.4/LICENSE).
+- Mei's Inkling throughput research also reviewed oMLX's per-request KV rollback
+  for batched speculative decoding. Its authors measured simultaneous requests
+  that accept different numbers of draft tokens. [oMLX PR 5680](https://github.com/jundot/omlx/pull/5680)
+- oMLX's short-call FP4 routing work inspired an Inkling benchmark prototype.
+  Mei pairs routes that select the same expert and reuses that pairing across
+  the gate, up and down projections. [oMLX implementation](https://github.com/jundot/omlx/commit/6852f0180559a29e6dcaf2393b16a1beb9751d3d)
+- The cache and context research reviewed Meta's
+  [Context Language Models](https://github.com/facebookresearch/context-language-models/tree/18dc11115f50f261233c5bba7937834491e307e8),
+  including suffix-cache reuse, and DeepSeek's papers on
+  [V4](https://arxiv.org/abs/2606.19348) and
+  [V4.1-Flash](https://arxiv.org/abs/2609.19969). These informed design
+  review of model-managed context, disk-backed KV, and bounded replay; they are
+  research references, not copied Mei code or shipped features.
+- Strata's [design notes](https://github.com/Niko1221/Strata/blob/main/docs/DETAILS.md)
+  informed evaluation of K8V4 compression, cache recovery, and prompt lookup.
+  K8V4 and prompt lookup were not retained as Mei serving features; the cache
+  recovery work remained an incomplete prototype without an integrated guard.
+- Chris Patil’s Inkling 2 Mini experiments on Strata v0.2.21 informed Mei’s
+  local-attention tiles, sliding-window correctness checks, and experiments
+  grouping prompt tokens by expert before the gate and up projections.
+  [Patch series and measurements](https://github.com/chrispatil/inkling-2-mini-metal-kernel-tuning/tree/66456c826f2dd7ee8d237f7c736068d414622bb3)
+  The [Q8_ROW output-head check](https://github.com/chrispatil/inkling-2-mini-metal-kernel-tuning/tree/161ded64575d2f27b19c2cee0cc7e6880bbecceb/tools/strata-q8row-check)
+  also prompted a review of stored and exposed vocabulary sizes in both Mei Inkling checkpoints.
+  Patil’s [v1.1.0 measurements](https://github.com/chrispatil/inkling-2-mini-metal-kernel-tuning/blob/27edc16b6fed38147d68ac89902a5a6176597158/docs/measurement.md) informed the long-context and expert-routing checks planned for Mei.
+- The Groot and Inkling prefill experiments explored scheduling work across the GPU and Apple Neural Engine using
+  [Anemll's hybrid ANE/GPU prefill report](https://huggingface.co/blog/anemll/hybrid-ane-gpu-m6),
+  its [published measurements](https://github.com/Anemll/anemll-forge/blob/v8-gpu-ane-prefill/research/v8_prefill/results/19nov/splash170_cool/sec14_tables.md),
+  and Apple's [Core ML performance analysis guide](https://developer.apple.com/documentation/coreml/analyzing-a-core-ml-model-s-performance-in-xcode).
+  Mei’s Inkling experiment compared grouped GPU loop-message calculations with a hybrid implementation.
+- [ErisInky](https://github.com/Eriskii/erisinky) and
+  [inky](https://github.com/robotgamedevelopers/inky) were consulted as
+  references for single-stream dispatch and multi-lane execution. The first review
+  used [inky v1.0.1](https://github.com/robotgamedevelopers/inky/blob/v1.0.1/docs/PERFORMANCE.md).
+  The [v2.0.0 follow-up](https://github.com/robotgamedevelopers/inky/blob/v2.0.0/docs/releases/v2.0.0.md)
+  covered four-bit KV storage, sparse attention and reuse of precomputed KV spans.
+  The expert-grid experiment in the local benchmark backend draws on the
+  row-first scheduling described in the [inky v2.0.4 release notes](https://github.com/robotgamedevelopers/inky/blob/v2.0.4/docs/releases/v2.0.4.md).
+  Mei’s verifier experiments also drew on inky’s work on
+  [small-batch Metal 3 projections](https://github.com/robotgamedevelopers/inky/commit/3d33885ef05a1b6289c2d3c811a42da830666328) and
+  [specialized expert groups and vocabulary reads](https://github.com/robotgamedevelopers/inky/commit/9dd9aeb915889345d814128df80e072a687eb6ec).
+  Both projects publish their source under GPL-3.0.

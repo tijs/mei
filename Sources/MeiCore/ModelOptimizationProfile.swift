@@ -55,12 +55,12 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
     /// a low-memory device — the numbers in it are easy to get backwards, and
     /// no machine this project owns can reach the branch that emits it.
     public static func prefillClampMessage(from original: Int, to clamped: Int) -> String {
-        """
+        let estimate = clamped == 512 ? " Expect roughly 8% slower prefill." : ""
+        return """
         mei: WARNING prefill step reduced \(original) -> \(clamped). This \
         device reports a recommended working set below \
         \(prefill1024MinimumWorkingSetBytes) bytes, so the \(original)-token \
-        step this model profile was measured at does not fit. Expect roughly \
-        8% slower prefill. Note also that chunked prefill is not \
+        step this model profile was measured at does not fit.\(estimate) Note also that chunked prefill is not \
         answer-invariant on this architecture, so generated output may differ \
         from the profile's measurements. Pass --prefill-step-size \(original) \
         to override.

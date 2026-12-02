@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.21.0] - 2026-12-02
+
+- Recognize qualified Qwen3.6 text and Ornith checkpoints and select routed expert kernels automatically on a 32 GiB M1 Max. See the [release measurements and settings](docs/RELEASE-0.21.0.md).
+- Use a larger prefill chunk for Groot when memory permits.
+- Include the resolved dependency licenses and lockfile in the binary distribution.
+
 ## [0.20.0] - 2026-11-28
 
 - Accept inline image parts in chat requests to vision-enabled models. Image tokens count toward the request context in both buffered and streaming chat.

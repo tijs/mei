@@ -4,7 +4,7 @@
 # Produces a downloadable CLI/runtime bundle in dist/ that Homebrew and manual
 # installers consume:
 #   dist/mei-<VERSION>-macos-arm64/
-#     LICENSE NOTICE.md CHANGELOG.md README.md
+#     LICENSE NOTICE.md THIRD-PARTY-NOTICES.md Package.resolved CHANGELOG.md README.md
 #     bin/mei  bin/mlx.metallib  bin/default.metallib  bin/mlx.metallib.provenance
 #     docs/INSTALL.md  docs/RELEASE-<VERSION>.md  docs/INFERENCE-SCHEDULING.md  docs/VMLX-FORK.md
 #   dist/mei-<VERSION>-macos-arm64.tar.gz
@@ -133,7 +133,9 @@ cp -p "$BINARY" "$BUNDLE_DIR/bin/mei"
 chmod 755 "$BUNDLE_DIR/bin/mei"
 
 # reader-facing metadata
-for f in LICENSE NOTICE.md THIRD-PARTY-NOTICES.md CHANGELOG.md README.md; do
+cp -p "$REPO/THIRD-PARTY-NOTICES.md" "$REPO/Package.resolved" "$BUNDLE_DIR/"
+python3 "$REPO/scripts/package_notices.py" "$REPO" "${MEI_PACKAGE_CHECKOUTS:-$REPO/.build/checkouts}" "$BUNDLE_DIR/NOTICE.md"
+for f in LICENSE CHANGELOG.md README.md; do
   [[ -f "$REPO/$f" ]] && cp -p "$REPO/$f" "$BUNDLE_DIR/$f"
 done
 for f in INSTALL.md RELEASE-${VERSION}.md INFERENCE-SCHEDULING.md VMLX-FORK.md RUNTIME-POLICIES.md MODELS.md INKLING.md FLINT.md FLINT-JANGH2.md; do

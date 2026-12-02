@@ -1156,7 +1156,7 @@ public actor Engine {
         if !cancelled, let error = Self.terminalGenerationError(info) { throw error }
         Self.completeRunForClient(
             &run, info: info, fallbackPromptTokens: tokens.count,
-            restoreTracker: restoreTracker, iterationStart: iterationStart)
+            restoreTracker: restoreTracker, iterationStart: iterationStart, preserveTextWhitespace: true)
         run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
         if cancelled {
             run.finishReason = "cancelled"
@@ -1491,7 +1491,8 @@ public actor Engine {
         info: GenerateCompletionInfo?,
         fallbackPromptTokens: Int,
         restoreTracker: CacheRestoreTracker,
-        iterationStart: Date
+        iterationStart: Date,
+        preserveTextWhitespace: Bool = false
     ) {
         if let info {
             run.promptTokenCount = info.promptTokenCount
@@ -1508,7 +1509,9 @@ public actor Engine {
         run.cachedTokenCount = restoreTracker.restoredTokens
         run.cacheHit = restoreTracker.isCacheHit
         if run.prefillMilliseconds == 0 { run.prefillMilliseconds = Date().timeIntervalSince(iterationStart) * 1000 }
-        run.text = run.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !preserveTextWhitespace {
+            run.text = run.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
     }
 
     public static func mapStopReason(_ reason: GenerateStopReason, toolCallCount: Int) -> String {

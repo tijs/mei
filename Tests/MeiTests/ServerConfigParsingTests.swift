@@ -73,7 +73,7 @@ final class ServerConfigParsingTests: XCTestCase {
     func testGrootProfileKeepsMeasuredSettingsAndExplicitOverrides() throws {
         let configured = try parse(["--model-profile", "groot-19b-a3b-text"])
         XCTAssertEqual(configured.optimizationProfile, .qwen35MoE)
-        XCTAssertEqual(configured.prefillStepSize, 256)
+        XCTAssertEqual(configured.prefillStepSize, 1024)
         XCTAssertEqual(configured.ssmAnchorBoundaryCount, 0)
         XCTAssertEqual(configured.maxTokensDefault, 8192)
         let explicit = try parse(["--model-profile", "groot-19b-a3b-text",

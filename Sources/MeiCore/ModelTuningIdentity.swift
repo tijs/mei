@@ -44,8 +44,21 @@ enum ModelTuningIdentity {
             ]),
     ]
 
+    // NexVeridian/Qwen3.6-35B-A3B-3bit at 15a9d12545a10cd1483e1f6d1bc6275d9893a283.
+    // This local bundle has no catalog/download entry.
+    static let qwen3BitHashes = [
+        "config.json": "2403200ee42a11a5eda153524fca5886aab87f77a38aa53d5d893ba2f42f119f",
+        "generation_config.json": generationHash,
+        "tokenizer_config.json": "95c557768e6b88a7128befc7bfd3c7de50e5d51af9b8b33a9f4dee0e04f99679",
+    ]
+
     static func detect(modelDirectory: String,
                        candidates: [Fingerprint] = fingerprints) -> ModelTuning? {
+        guard let hashes = metadataHashes(modelDirectory: modelDirectory) else { return nil }
+        return detect(hashes: hashes, candidates: candidates)
+    }
+
+    static func metadataHashes(modelDirectory: String) -> [String: String]? {
         var hashes = [String: String]()
         for name in files {
             let url = URL(fileURLWithPath: modelDirectory).appendingPathComponent(name)
@@ -57,6 +70,10 @@ enum ModelTuningIdentity {
             else { return nil }
             hashes[name] = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         }
+        return hashes
+    }
+
+    static func detect(hashes: [String: String], candidates: [Fingerprint] = fingerprints) -> ModelTuning? {
         let matches = candidates.compactMap { candidate -> ModelTuning? in
             guard candidate.hashes == hashes,
                   let tuning = ModelTuningRegistry.named(candidate.profile),
@@ -106,5 +123,61 @@ extension ModelTuning {
             "MEI_EXPERIMENTAL_GDN": "0",
             "MEI_EXPERIMENTAL_BLOCKED_GDN": "1",
         ]
+    }
+}
+
+extension ServerConfig {
+    static let routedTextPresets: Set<String> = ["qwen3.6-35b-a3b-text", "ornith-1.5-35b-a3b"]
+    static let routedTextSwitches = [
+        "VMLX_QWEN35_TEXT_LOGIT_ROUTER",
+        "VMLX_QWEN35_PREFILL_COMBINE",
+        "VMLX_SCATTER_INVERSE_EXPERT_ORDER",
+        "VMLX_QWEN35_RESIDENT_GATE_UP",
+        "VMLX_QWEN35_ROUTED_GATE_UP",
+        "VMLX_QWEN35_ROUTED_DOWN"
+    ]
+
+    static let qwen3BitEnvironment = [
+        "VMLX_QWEN35_RESIDENT_GATE_UP": "1",
+        "MEI_EXPERIMENTAL_ROUTER_TAIL": "1",
+        "VMLX_QWEN35_FUSED_COMBINE": "1",
+        "VMLX_QWEN35_TEXT_LOGIT_ROUTER": "1",
+        "VMLX_SCATTER_INVERSE_EXPERT_ORDER": "1",
+        "VMLX_QWEN35_PREFILL_COMBINE": "1",
+        "VMLX_QWEN35_TEXT_DECODE_PREWORK": "0",
+        "VMLX_QWEN35_Q3_ROUTED_GATE_UP": "1",
+        "VMLX_QWEN35_Q3_ROUTED_DOWN": "1",
+    ]
+
+    func canSelectQwen3Bit(environment: [String: String], cpuBrand: String, memory: UInt64) -> Bool {
+        requestedOptimizationProfile == .auto && optimizationProfile.isQwen35MoE
+            && !enableCompiledDecode && maxActiveGenerations == 1 && cacheMode == .off
+            && contextCap <= 8192 && cpuBrand == "Apple M1 Max" && memory == 32 << 30
+            && Self.qwen3BitEnvironment.keys.allSatisfy { environment[$0] == nil }
+            && Self.routedTextSwitches.allSatisfy { environment[$0] == nil }
+            && ModelOptimizationProfile.compiledRoutedMoEDecodeOptOutSwitches.keys.allSatisfy {
+                environment[$0] == nil || environment[$0] == "0"
+            }
+    }
+
+    public func routedTextEnvironment(environment: [String: String]) -> [String: String] {
+        routedTextEnvironment(environment: environment, cpuBrand: InklingSupport.cpuBrand,
+                              memory: ProcessInfo.processInfo.physicalMemory)
+    }
+
+    func routedTextEnvironment(environment: [String: String], cpuBrand: String, memory: UInt64) -> [String: String] {
+        if selectedQwen3BitPreset, prefillStepSize == 2048,
+           canSelectQwen3Bit(environment: environment, cpuBrand: cpuBrand, memory: memory) {
+            return Self.qwen3BitEnvironment
+        }
+        guard let tuning = modelTuning, Self.routedTextPresets.contains(tuning.name),
+              modelTuningWasDetected || ModelTuningIdentity.detect(modelDirectory: modelDirectory) == tuning,
+              optimizationProfile.isQwen35MoE, prefillStepSize == 1024, !enableCompiledDecode,
+              maxActiveGenerations == 1, cpuBrand == "Apple M1 Max", memory == 32 << 30,
+              Self.routedTextSwitches.allSatisfy({ environment[$0] == nil }),
+              ModelOptimizationProfile.compiledRoutedMoEDecodeOptOutSwitches.keys.allSatisfy({
+                  environment[$0] == nil || environment[$0] == "0"
+              }) else { return [:] }
+        return Dictionary(uniqueKeysWithValues: Self.routedTextSwitches.map { ($0, "1") })
     }
 }

@@ -23,6 +23,8 @@ public struct ModelTuning: Sendable, Equatable {
     public let model: String
     /// Chunked-prefill step. Different optimum per model; see `provenance`.
     public let prefillStepSize: Int?
+    /// Prefill step for devices below the working-set threshold.
+    public let constrainedPrefillStepSize: Int
     /// Cross-conversation anchor boundaries. 0 disables.
     public let ssmAnchorBoundaries: Int?
     /// Server-side generation cap when a request sends none.
@@ -42,7 +44,7 @@ public struct ModelTuning: Sendable, Equatable {
 
     public init(name: String, model: String,
                 optimizationProfile: ModelOptimizationProfile,
-                prefillStepSize: Int?,
+                prefillStepSize: Int?, constrainedPrefillStepSize: Int = 512,
                 ssmAnchorBoundaries: Int?, maxTokens: Int?, provenance: String,
                 repo: String, revision: String,
                 requiresAlignedWeights: Bool = false) {
@@ -50,6 +52,7 @@ public struct ModelTuning: Sendable, Equatable {
         self.model = model
         self.optimizationProfile = optimizationProfile
         self.prefillStepSize = prefillStepSize
+        self.constrainedPrefillStepSize = constrainedPrefillStepSize
         self.ssmAnchorBoundaries = ssmAnchorBoundaries
         self.maxTokens = maxTokens
         self.provenance = provenance
@@ -139,11 +142,17 @@ public enum ModelTuningRegistry {
             name: "groot-19b-a3b-text",
             model: "Groot 19B/A3B (RCO role 4.5 bpw, text-only)",
             optimizationProfile: .qwen35MoE,
-            prefillStepSize: 256,
+            prefillStepSize: 1024, constrainedPrefillStepSize: 256,
             ssmAnchorBoundaries: 0,
             maxTokens: 8192,
             provenance: """
-                Prepared text-only artifact: retained language tensor payloads                 are unchanged, vision/MTP removed and supported mixed-precision                 metadata normalized. The pinned source files and public upload                 hashes were verified. local-model-bench v9 recorded 12/12                 household workflows and 3/3 isolated Python tasks on an M1 Max                 32 GiB at prefill 256, anchors OFF and server cap 8192; task                 requests used their own 4096-token budgets. This is a measured                 serving profile, not a claim of optimal speed, universal                 reliability, full-window usability or Peixinho app acceptance.
+                The text-only export retains the language tensor payloads and \
+                normalizes mixed-precision metadata. On a 32 GiB M1 Max, \
+                prefill 1024 completed the 2K-prompt, 512-output-token test in \
+                12.07 s versus 12.57 s at 256 on the same released binary. \
+                Both settings passed 13 of 15 tool, coding and sampled cases. \
+                The 256 setting also passed 12 household and 3 isolated Python \
+                tasks in local-model-bench v9 with anchors off and an 8192-token cap.
                 """,
             repo: "Tostibrown/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly",
             revision: "53f52e0eb8d67d2941010688b2a6b8807d9a3bea"),

@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.20.0"
+    public static let version = "0.21.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -36,6 +36,7 @@ public struct ServerConfig: Sendable {
     /// Measured settings, selected explicitly or recognized from exact curated
     /// metadata. Unknown artifacts retain architecture defaults.
     public private(set) var modelTuning: ModelTuning?
+    public private(set) var selectedQwen3BitPreset = false
     public private(set) var modelTuningWasDetected: Bool = false
     public var prefillStepSize: Int = 64
     public internal(set) var greedyCompletionPrefillStepSize: Int?
@@ -447,8 +448,8 @@ public extension ServerConfig {
         // Exact curated artifact metadata can select the same profile as an
         // explicit name. Unknown exports and an explicit opt-out do not
         // inherit guessed per-model settings.
-        if !modelProfileExplicit,
-           let tuning = ModelTuningIdentity.detect(modelDirectory: modelDirectory) {
+        let hashes = modelProfileExplicit ? nil : ModelTuningIdentity.metadataHashes(modelDirectory: modelDirectory)
+        if let hashes, let tuning = ModelTuningIdentity.detect(hashes: hashes) {
             config.modelTuning = tuning
             config.modelTuningWasDetected = true
         }
@@ -471,7 +472,7 @@ public extension ServerConfig {
                    !ModelOptimizationProfile.canAffordPrefill1024(
                        recommendedWorkingSetBytes: recommendedWorkingSetBytes()) {
                     config.prefillStepClampedFrom = step
-                    config.prefillStepSize = 512
+                    config.prefillStepSize = tuning.constrainedPrefillStepSize
                 } else {
                     config.prefillStepSize = step
                 }
@@ -527,6 +528,15 @@ public extension ServerConfig {
                 modelDirectory: config.modelDirectory,
                 profile: config.optimizationProfile,
                 recommendedWorkingSetBytes: recommendedWorkingSetBytes())
+        }
+
+        if hashes == ModelTuningIdentity.qwen3BitHashes,
+           (!prefillStepSizeExplicit || config.prefillStepSize == 2048),
+           config.canSelectQwen3Bit(environment: environment, cpuBrand: InklingSupport.cpuBrand,
+                                   memory: ProcessInfo.processInfo.physicalMemory),
+           ModelOptimizationProfile.canAffordPrefill1024(recommendedWorkingSetBytes: recommendedWorkingSetBytes()) {
+            config.prefillStepSize = 2048
+            config.selectedQwen3BitPreset = true
         }
 
         // Architecture-validated generation cap. An explicit --max-tokens

@@ -7,15 +7,16 @@ import XCTest
 @testable import MeiCore
 
 private struct ProbeTokenizer: Tokenizer {
+    var piece: String? = nil
     let bosToken: String? = nil
     let eosToken: String? = nil
     let unknownToken: String? = nil
     func encode(text: String, addSpecialTokens: Bool) -> [Int] { [1] }
     func decode(tokenIds: [Int], skipSpecialTokens: Bool) -> String {
-        tokenIds.map { _ in String(repeating: "a", count: 300) }.joined()
+        tokenIds.map { _ in piece ?? String(repeating: "a", count: 300) }.joined()
     }
     func convertTokenToId(_ token: String) -> Int? { nil }
-    func convertIdToToken(_ id: Int) -> String? { "answer " }
+    func convertIdToToken(_ id: Int) -> String? { piece ?? "answer " }
     func applyChatTemplate(
         messages: [[String: any Sendable]], tools: [[String: any Sendable]]?,
         additionalContext: [String: any Sendable]?
@@ -48,11 +49,11 @@ private final class ProbeModel: Module, LanguageModel {
 }
 
 final class EngineRuntimeFailureTests: XCTestCase {
-    private func engine(invalidAt: Int?) -> Engine {
+    private func engine(invalidAt: Int?, piece: String? = nil) -> Engine {
         let model = ProbeModel(invalidAt: invalidAt)
         let context = ModelContext(
             configuration: ModelConfiguration(id: "test/fake"), model: model,
-            processor: ProbeProcessor(), tokenizer: ProbeTokenizer())
+            processor: ProbeProcessor(), tokenizer: ProbeTokenizer(piece: piece))
         var config = ServerConfig(modelDirectory: "/nonexistent", servedModelID: "test/fake")
         config.temperature = 0
         config.cacheReuse = false
@@ -64,6 +65,15 @@ final class EngineRuntimeFailureTests: XCTestCase {
             json: Data(
                 #"{"model":"test/fake","messages":[{"role":"user","content":"hello"}],"max_tokens":4,"temperature":0}"#
                     .utf8))
+    }
+
+    func testRawCompletionPreservesCodeIndentationAndNewline() async throws {
+        let piece = "    return 42\n"
+        let engine = engine(invalidAt: nil, piece: piece)
+        let request = try CompletionRequest(json: Data(
+            #"{"model":"test/fake","prompt":"def f():\n","max_tokens":1,"temperature":0}"#.utf8))
+        let response = try await engine.completionRun(request: request)
+        XCTAssertEqual(response.text, piece)
     }
 
     func testBufferedChatAndCompletionSurfaceDecodeFailure() async throws {

@@ -12,6 +12,8 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
+[Mei 0.21.0 release notes](docs/RELEASE-0.21.0.md) cover the automatic text presets and their measured performance.
+
 ## What you need
 
 - An **Apple Silicon Mac** running **macOS 15 or later**.
