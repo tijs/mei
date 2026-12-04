@@ -768,12 +768,19 @@ public struct MeiStatusResponse: Sendable, Codable {
 }
 
 public struct MeiActiveKVSpillStatus: Sendable, Codable {
+    public enum DecodeMode: String, Sendable, Codable {
+        case fullHistory
+        case selectedColdPages
+    }
+
     public var residentContextCap: Int
     public var reservedDiskBytes: Int
     public var lastBytesRead: UInt64?
     public var lastBytesWritten: UInt64?
     public var lastPrefillBytesRead: UInt64?
     public var directory: String? = nil
+    public var decodeMode: DecodeMode? = nil
+    public var coldPageBudget: Int? = nil
 }
 
 /// Admission/scheduling counters surfaced by /v1/mei/status (translated from

@@ -74,6 +74,7 @@ public actor Engine {
     private let contextProfile: ContextProfile
     private let spillGeometry: ActiveKVSpillGeometry?
     private let spillContextCap: Int?
+    private nonisolated let spillColdPageBudget: Int
     private let spillWorkspaceBytes: Int
     private let spillPrefixCache: ActiveKVSpillPrefixCache?
     private nonisolated let lastSpillUsage = OSAllocatedUnfairLock<ActiveKVSpillUsage?>(initialState: nil)
@@ -114,7 +115,9 @@ public actor Engine {
             residentContextCap: residentContextCap,
             reservedDiskBytes: reservations.withLock { $0.reservedDisk },
             lastBytesRead: last?.bytesRead, lastBytesWritten: last?.bytesWritten,
-            lastPrefillBytesRead: last?.prefillBytesRead, directory: spillDirectory.path)
+            lastPrefillBytesRead: last?.prefillBytesRead, directory: spillDirectory.path,
+            decodeMode: spillColdPageBudget > 0 ? .selectedColdPages : .fullHistory,
+            coldPageBudget: spillColdPageBudget)
     }
 
     private func reserve(_ id: UUID, prompt: Int, maxTokens: Int?) async throws -> ContextPlacement {
@@ -225,7 +228,7 @@ public actor Engine {
 
     public init(
         container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot? = nil,
-        spillGeometry: ActiveKVSpillGeometry? = nil
+        spillGeometry: ActiveKVSpillGeometry? = nil, spillColdPageBudget: Int = 0
     ) {
         let profile = ContextProfile.resolve(
             directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
@@ -245,6 +248,7 @@ public actor Engine {
         self.spillContextCap = limits.spill
         self.residentContextCap = limits.resident
         self.spillGeometry = supportedSpill
+        self.spillColdPageBudget = spillColdPageBudget
         self.spillDirectory = config.resolvedActiveKVSpillDirectory
         let prefixCapacity = supportedSpill != nil && config.cacheReuse ? config.prefixCacheLimitBytes : 0
         self.spillPrefixCache = prefixCapacity > 0
@@ -284,6 +288,8 @@ public actor Engine {
                 reasoningParserName: "inkling2")
         }
         try config.applyFlintGenerationDefaults()
+        let verifiedInklingBundle = InklingSpillQualification.verifiedBundle(
+            config, cpuBrand: InklingSupport.cpuBrand, memory: ProcessInfo.processInfo.physicalMemory)
         print("mei: cache mode \(config.effectiveCacheMode.rawValue) (requested \(config.cacheMode.rawValue); \(config.cacheDecision))")
         print("mei: weight storage owned; bounded model residency requested=\(config.keepModelInMemory)")
         // A reported memory limit below the model's working set makes MLX
@@ -356,12 +362,21 @@ public actor Engine {
         // inference (otherwise the 35B at 24GB active would hang alloca on
         // the 22.4GB default).
         applyExplicitMemoryLimits(config)
-        let spillGeometry = await container.perform { context in
-            (context.model as? any ActiveKVSpillModel)?.activeKVSpillGeometry
+        let useQualifiedInklingSpill = verifiedInklingBundle?.isCurrent == true
+        let (spillGeometry, spillColdPageBudget) = await container.perform { context in
+            let inkling = context.model as? Inkling2LoopModel
+            if useQualifiedInklingSpill {
+                inkling?.setDefaultActiveKVSpillColdPageBudget(InklingSpillQualification.qualifiedColdPageBudget)
+            }
+            return ((context.model as? any ActiveKVSpillModel)?.activeKVSpillGeometry,
+                    inkling?.activeKVSpillColdPageBudget ?? 0)
+        }
+        if spillColdPageBudget > 0 {
+            print("mei: Inkling SSD decode will consider up to \(spillColdPageBudget) optional cold pages")
         }
         return Engine(
             container: container, config: config, loadMemory: captureLoadMemorySnapshot(),
-            spillGeometry: spillGeometry)
+            spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget)
     }
 
     /// Preserve the actual load peak before starting the inference peak epoch.
