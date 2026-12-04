@@ -86,25 +86,7 @@ final class HTTPStreamingProgressTests: XCTestCase {
         XCTAssertEqual(error["param"], "stream")
     }
 
-    func testInvisibleProgressBeforeErrorDoesNotCommitSuccessStatus() async throws {
-        let config = ServerConfig(modelDirectory: "/nonexistent", servedModelID: "test/fake")
-        let context = ModelContext(configuration: ModelConfiguration(id: "test/fake"), model: NoopModel(),
-                                   processor: NoopProcessor(), tokenizer: NoopTokenizer())
-        let engine = Engine(container: ModelContainer(context: context), config: config)
-        let channel = EmbeddedChannel()
-        let writer = ResponseWriter(channel: channel, router: Router(engine: engine, config: config))
-        let request = try ChatRequest(json: Data(#"{"model":"test/fake","messages":[{"role":"user","content":"hello"}],"stream":true}"#.utf8))
-        let stream = AsyncThrowingStream<StreamEvent, Error> { continuation in
-            continuation.yield(.prefill(completed: 1, total: 2))
-            continuation.finish(throwing: EngineError.generationFailed("fixture failure"))
-        }
-        await writer.streamSSE(stream: stream, request: request, config: config)
-        channel.embeddedEventLoop.run()
-        guard case .head(let head)? = try channel.readOutbound(as: HTTPServerResponsePart.self) else {
-            return XCTFail("expected an HTTP response head")
-        }
-        XCTAssertEqual(head.status, .internalServerError)
-    }
+
 }
 
 private extension Engine {

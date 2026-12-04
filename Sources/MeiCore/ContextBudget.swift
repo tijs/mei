@@ -125,15 +125,18 @@ struct SpillContextLimits: Equatable {
 /// Swap counters cover the life of the host. Only recent growth is evidence
 /// that a new generation would compete with paging.
 struct SwapActivity: Sendable {
-    private var last: (pages: UInt64, at: TimeInterval)?
+    private var baseline: (pages: UInt64, at: TimeInterval)?
     private var busyUntil: TimeInterval = 0
 
     mutating func isBusy(pages: UInt64, pageSize: Int, now: TimeInterval) -> Bool {
-        if let last, now - last.at <= 30, pages > last.pages,
-           pages - last.pages >= UInt64((32 << 20) / max(1, pageSize)) {
-            busyUntil = now + 10
+        if let baseline, now - baseline.at <= 30, pages >= baseline.pages {
+            if pages - baseline.pages >= UInt64((32 << 20) / max(1, pageSize)) {
+                busyUntil = now + 10
+                self.baseline = (pages, now)
+            }
+        } else {
+            baseline = (pages, now)
         }
-        last = (pages, now)
         return now < busyUntil
     }
 }
@@ -144,7 +147,7 @@ struct ContextHeadroom {
     let bytes: Int?
     let pressure: Int32
 
-    static func sample(allocatorLimit: Int) -> Self {
+    static func sample(allocatorLimit: Int, observingOnly: Bool = false) -> Self {
         let physical = Int(ProcessInfo.processInfo.physicalMemory)
         var stats = vm_statistics64()
         var count = mach_msg_type_number_t(MemoryLayout.size(ofValue: stats) / MemoryLayout<integer_t>.size)
@@ -172,7 +175,12 @@ struct ContextHeadroom {
         let free = max(0, Int(stats.free_count) - Int(stats.speculative_count))
         let available = (free + Int(stats.external_page_count)) * Int(pageSize)
         let swapping = swapActivity.withLock { [pages = stats.swapouts, bytes = Int(pageSize)] in
-            $0.isBusy(pages: pages, pageSize: bytes, now: ProcessInfo.processInfo.systemUptime)
+            let now = ProcessInfo.processInfo.systemUptime
+            if observingOnly {
+                var snapshot = $0
+                return snapshot.isBusy(pages: pages, pageSize: bytes, now: now)
+            }
+            return $0.isBusy(pages: pages, pageSize: bytes, now: now)
         }
         let mlx = Memory.snapshot()
         let bytes = admissibleBytes(physical: physical, reclaimable: available,

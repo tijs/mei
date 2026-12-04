@@ -127,7 +127,8 @@ public struct ChatRequest: Sendable {
     /// honored is decided by the model-free compiler before generation and by
     /// token-level constrained decoding in the engine
     /// (`StructuredGeneration`, `JSONGrammarLogitProcessor`).
-    public var responseFormat: ResponseFormat
+    public var responseFormat: ResponseFormat { didSet { compiledFormat = nil } }
+    var compiledFormat: CompiledResponseFormat?
     /// Mei-local scheduling extension (absent in the OpenAI reference):
     /// generic queue class for this request, decoded from the `mei_priority`
     /// request field (namespaced so the standard `priority` field used by

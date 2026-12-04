@@ -95,7 +95,7 @@ public actor Engine {
     }
 
     public nonisolated func availableContextTokens() -> Int {
-        let headroom = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes)
+        let headroom = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes, observingOnly: true)
         let disk = spillGeometry.map { _ in diskHeadroom() } ?? 0
         return reservations.withLock { budget in
             let resident = budget.available(cap: residentContextCap, profile: contextProfile, headroom: headroom)
@@ -195,7 +195,7 @@ public actor Engine {
     }
 
     private let container: ModelContainer
-    public let config: ServerConfig
+    public nonisolated let config: ServerConfig
     private let logger = Logger(subsystem: "mei.engine", category: "engine")
 
     /// Bounded admission in front of the execution slot(s).
@@ -221,7 +221,7 @@ public actor Engine {
     /// entry) and reused for the process lifetime: the table depends only on
     /// the tokenizer and the declared vocabulary size, never on a request.
     /// The grammar state itself is per request (a fresh processor).
-    private var fragmentTableCache: (vocabularySize: Int, table: any TokenFragmentTable)?
+    private var fragmentTableCache: (any TokenFragmentTable)?
 
     public init(
         container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot? = nil,
@@ -263,13 +263,15 @@ public actor Engine {
     /// Load a model from a local directory (config.json + safetensors +
     /// tokenizer files), using the pinned vmlx-swift stack.
     public static func load(config: ServerConfig) async throws -> Engine {
-        var config = config
+        try await load(plan: ResolvedServingPlan(requested: config))
+    }
+
+    public static func load(plan: ResolvedServingPlan) async throws -> Engine {
+        let config = plan.config
         let directory = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
         guard FileManager.default.fileExists(atPath: directory.path) else {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
         }
-        try config.resolveRuntimePolicies()
-        try config.validateActiveKVSpillDirectory()
         var modelConfiguration = try await FlintSupport.prepare(
             directory: directory, enabled: config.enableFlint, janghEnabled: config.enableFlintJANGH)
         if config.isSenseNovaLoop {
@@ -283,7 +285,7 @@ public actor Engine {
             modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .inkling2,
                 reasoningParserName: "inkling2")
         }
-        try config.applyFlintGenerationDefaults()
+        plan.applyRuntimeEnvironment()
         print("mei: cache mode \(config.effectiveCacheMode.rawValue) (requested \(config.cacheMode.rawValue); \(config.cacheDecision))")
         print("mei: weight storage owned; bounded model residency requested=\(config.keepModelInMemory)")
         // A reported memory limit below the model's working set makes MLX
@@ -321,7 +323,7 @@ public actor Engine {
                 maxCacheBytes: config.prefixCacheLimitBytes,
                 diskCacheDir: diskCacheDir,
                 enableSSMReDerive: config.enableSSMReDerive,
-                modelKey: "\(config.servedModelID)-total-\(config.contextCap)")
+                modelKey: PrefixCacheNamespace.key(for: config))
             cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
             await container.enableCachingAsync(config: cacheConfig)
             let topology = await container.cacheTopologySnapshot()
@@ -461,30 +463,40 @@ public actor Engine {
     // MARK: - Chat completion
 
     public func chatRun(request: ChatRequest) async throws -> GenerationRun {
-        try await scheduler.submit(priority: request.priority) { grant in
-            try await withContextPressureGuard {
-                try await self.chatRunLocked(request: request, grant: grant)
-            }
+        try await admitted(priority: request.priority) { grant in
+            try await self.chatRunLocked(request: request, grant: grant, emit: nil)
+        }
+    }
+
+    public typealias EventSink = @Sendable (StreamEvent) throws -> Void
+
+    // HTTP supplies a bounded wire sink directly. The public stream remains
+    // available for clients that own their own buffering and cancellation.
+    public func deliverChat(request: ChatRequest, emit: @escaping EventSink) async throws {
+        _ = try await admitted(priority: request.priority) { grant in
+            try await self.chatRunLocked(request: request, grant: grant, emit: emit)
         }
     }
 
     public func chatRunStreaming(request: ChatRequest) -> AsyncThrowingStream<StreamEvent, Error> {
-        // The producer task is cancelled when the stream's consuming task is
-        // cancelled (a client disconnect). That cancellation reaches the
-        // generation through `runStreamingLocked`, which stops the vmlx
-        // producer and suppresses the success finish frame for a cancelled
-        // run.
         makeCancellableStream { continuation in
-            try await self.scheduler.submit(priority: request.priority) { grant in
-                try await withContextPressureGuard {
-                    try await self.runStreamingLocked(
-                        request: request, grant: grant, continuation: continuation)
-                }
+            try await self.deliverChat(request: request) { event in
+                if case .terminated = continuation.yield(event) { throw CancellationError() }
+                if case .finish = event { continuation.finish() }
             }
         }
     }
 
-    private func chatRunLocked(request: ChatRequest, grant: SlotGrant) async throws -> GenerationRun {
+    private func admitted<T: Sendable>(priority: RequestPriority,
+        operation: @escaping @Sendable (SlotGrant) async throws -> T) async throws -> T {
+        defer { RequestTimeline.current?.mark(.released) }
+        return try await scheduler.submit(priority: priority) { grant in
+            RequestTimeline.current?.mark(.granted)
+            return try await withContextPressureGuard { try await operation(grant) }
+        }
+    }
+
+    private func chatRunLocked(request: ChatRequest, grant: SlotGrant, emit: EventSink?) async throws -> GenerationRun {
         try Task.checkCancellation()
         try SenseNovaSupport.validateInput(request, textOnly: config.isSenseNovaLoop)
         try InklingSupport.validateInput(request, enabled: config.isInklingMini)
@@ -499,13 +511,13 @@ public actor Engine {
             reasoningEffort: request.reasoningEffort,
             toolChoice: request.toolChoice,
             structured: structuredPlan != nil)
+        let reservation = UUID()
+        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
+        defer { reservations.withLock { $0.release(reservation) } }
         let anchors = preparedInput == nil
             ? try await ssmAnchorOffsets(
                 template: template, tools: request.tools, context: context, tokens: tokens)
             : []
-        let reservation = UUID()
-        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
-        defer { reservations.withLock { $0.release(reservation) } }
         let parameters = try await makeParameters(
             reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
             context: context, anchorOffsets: anchors)
@@ -518,16 +530,13 @@ public actor Engine {
             print("mei: chat request tokens \(tokens.count)")
             fflush(stdout)
         }
-        let run = try await generateLocked(
-            tokens: tokens,
-            parameters: parameters,
-            placement: placement,
-            tools: request.tools,
-            cachePrefixCounts: prefixCounts,
-            preparedInput: preparedInput,
-            structuredPlan: structuredPlan,
-            grant: grant)
-        return run
+        let input = preparedInput ?? LMInput(
+            tokens: MLXArray(tokens).expandedDimensions(axis: 0), tokenIds: tokens,
+            cachePrefixTokenCounts: prefixCounts ?? parameters.ssmAnchorBoundaries,
+            cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
+            toolSchemas: MessageMapping.templateTools(request.tools))
+        return try await generate(input: input, tokens: tokens, parameters: parameters, placement: placement,
+            tools: request.tools, structuredPlan: structuredPlan, grant: grant, raw: false, emit: emit)
     }
 
     private func requestEnableThinking(_ request: ChatRequest) -> Bool? {
@@ -553,19 +562,16 @@ public actor Engine {
             // engine keeps the fail-closed check for direct callers.
             throw ResponseFormatError.structuredToolsUnsupported
         }
-        let vocabularySize = try StructuredGeneration.modelVocabularySize(
-            modelDirectory: config.modelDirectory)
+        let format = try request.compiledFormat ?? JSONSchemaCompiler.compile(request.responseFormat)
         let table: any TokenFragmentTable
-        if let cached = fragmentTableCache, cached.vocabularySize == vocabularySize {
-            table = cached.table
-        } else {
-            table = try TokenizerFragmentTable(
-                tokenizer: await container.tokenizer,
-                vocabularySize: vocabularySize,
+        if let cached = fragmentTableCache { table = cached }
+        else {
+            let vocabularySize = try StructuredGeneration.modelVocabularySize(modelDirectory: config.modelDirectory)
+            table = try TokenizerFragmentTable(tokenizer: await container.tokenizer, vocabularySize: vocabularySize,
                 additionalEndOfSequenceTokenIds: await container.configuration.eosTokenIds)
-            fragmentTableCache = (vocabularySize, table)
+            fragmentTableCache = table
         }
-        return try StructuredGeneration.plan(for: request.responseFormat, table: table)
+        return try StructuredGeneration.Plan(format: format, processor: JSONGrammarLogitProcessor(format: format, table: table))
     }
 
 
@@ -649,431 +655,14 @@ public actor Engine {
         return (template, tokens, context, nil)
     }
 
-    private func generateLocked(
-        tokens: [Int],
-        parameters: GenerateParameters,
-        placement: ContextPlacement,
-        tools: [MeiJSONValue]?,
-        cachePrefixCounts: [Int]? = nil,
-        preparedInput: LMInput? = nil,
-        structuredPlan: StructuredGeneration.Plan? = nil,
-        grant: SlotGrant
-    ) async throws -> GenerationRun {
-        // Emit the token array as `[1, T]` (batch-first), matching the raw
-        // completions path and the vmlx cache-restore rebuild. A multimodal
-        // bundle routed through the loader's VLM-first registry (Gemma4 with a
-        // bundled vision tower, Qwen3.5/3.8 with vision_config) runs its VLM
-        // `prepare`, which embeds `tokens` directly; a 1-D array yields a 2-D
-        // embedding whose `dim(1)` is the hidden size and chunked prefill then
-        // slices out of rank -> precondition crash (Gemma4.prepare measured
-        // 2026-09-03, 19-token chat prompt). Text-only models take the
-        // rank-safe LLM default prepare, which flattens [1, T] and only
-        // rejects batch > 1, so [1, T] is safe for every model class.
-        // SSM anchor offsets are the stable system+tools prefix boundaries
-        // (see ssmAnchorOffsets). vmlx's post-answer boundary store loop
-        // iterates `cachePrefixTokenCounts`, and for a hybrid cache it stores
-        // ONLY boundaries also listed in `cacheStablePrefixTokenCounts` — the
-        // field documented as "deliberately persisted for reuse by unrelated
-        // new chat sessions". Passing neither is why every new conversation
-        // re-prefilled the whole shared prefix: the only stored boundary was
-        // the generation-stripped one, which already contains this turn's own
-        // user tokens, so its key never matched another conversation.
-        let input = preparedInput ?? LMInput(
-            tokens: MLXArray(tokens).expandedDimensions(axis: 0),
-            tokenIds: tokens,
-            cachePrefixTokenCounts: cachePrefixCounts ?? parameters.ssmAnchorBoundaries,
-            cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
-            toolSchemas: MessageMapping.templateTools(tools))
-
-        let modelBox: MeiBox<any LanguageModel> = await container.perform { context in
-            MeiBox(context.model)
-        }
-        let model = modelBox.value
-        var parameters = parameters
-        let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
-        let restoreBox = RestoreBox()
-        let logProgress = self.config.logRequests
-        let iterationStart = Date()
-        let iterator: TokenIterator
-        do {
-            iterator = try TokenIterator(
-                input: input,
-                model: model,
-                cache: spilledCache ?? model.newCache(parameters: parameters),
-                parameters: parameters,
-                cacheCoordinator: container.cacheCoordinator,
-                prefillProgressHandler: { progress in
-                    if logProgress {
-                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                        fflush(stdout)
-                    }
-                    restoreBox.tracker.observe(progress)
-                },
-                additionalProcessor: structuredPlan?.processor,
-                activeSpillPrefixCache: spillPrefixCache)
-        } catch {
-            throw spillPreparationError(error, placement: placement)
-        }
-        let (stream, task) = MLXLMCommon.generateTask(
-            promptTokenCount: tokens.count,
-            modelConfiguration: await container.configuration,
-            tokenizer: await container.tokenizer,
-            iterator: iterator,
-            extraStopStrings: parameters.extraStopStrings,
-            toolSchemas: MessageMapping.templateTools(tools))
-
-        var run = GenerationRun()
-        run.priority = grant.priority.rawValue
-        run.queueWaitMilliseconds = grant.queueWaitMilliseconds
-        var restoreTracker = restoreBox.tracker
-        var info: GenerateCompletionInfo?
-        // Cancellation reaches the engine through the caller's task. Stop
-        // vmlx's producer task: its decode loop checks `Task.isCancelled`
-        // between tokens (and the chunked prefill between chunks) and still
-        // runs its post-answer drain and cache store before the stream ends,
-        // so the execution slot is not released until that cleanup is done.
-        await withTaskCancellationHandler {
-            for await item in stream {
-                switch item {
-                case .chunk(let chunk):
-                    run.text += chunk
-                case .reasoning(let reason):
-                    run.reasoning += reason
-                case .toolCall(let call):
-                    run.toolCalls.append(.init(
-                        id: call.id ?? "call_\(UUID().uuidString.lowercased().prefix(12))",
-                        name: call.function.name,
-                        argumentsJSON: Self.toolArgumentsJSON(call, tools: tools)))
-                case .toolCallProgress:
-                    break  // assembled into .toolCall on envelope close
-                case .prefillProgress(let progress):
-                    if config.logRequests {
-                        logger.info("prefill \(progress.stage.rawValue, privacy: .public) \(progress.completedUnitCount)/\(progress.totalUnitCount)")
-                    }
-                case .info(let completionInfo):
-                    info = completionInfo
-                }
-            }
-        } onCancel: {
-            task.cancel()
-        }
-        await task.value
-        recordSpillUsage(info)
-        let cancelled = Task.isCancelled
-
-        // A captured constraint failure — or a stop that contradicts the
-        // constraint (no complete root value while the response would report
-        // `stop`) — means the answer cannot be trusted to satisfy the
-        // request: fail it instead of returning an unconstrained answer.
-        // A cancelled run is exempt: the client is gone, stopping the
-        // generation leaves an incomplete root by design, and the run is
-        // recorded once as `cancelled` below — never as a structured-output
-        // failure.
-        if !cancelled, let error = Self.terminalGenerationError(
-            info, structuredPlan: structuredPlan, toolCallCount: run.toolCalls.count) {
-            throw error
-        }
-
-        Self.completeRunForClient(
-            &run, info: info, fallbackPromptTokens: tokens.count,
-            restoreTracker: restoreTracker, iterationStart: iterationStart)
-        run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
-        if cancelled {
-            // The client went away: this run is not an answer. The request
-            // log records it as `cancelled` (the one place a cancelled run
-            // is recorded) and the request fails instead of reporting
-            // success to a caller that is no longer listening.
-            run.finishReason = "cancelled"
-        }
-        captureRunMemory(&run)
-        RequestLog.record(run, kind: "chat")
-        if cancelled {
-            throw CancellationError()
-        }
-
-        if config.logRequests {
-            print("mei: run tokens \(run.promptTokenCount) cached \(run.cachedTokenCount) decode \(String(format: "%.1f", run.decodeTokensPerSecond)) tok/s")
-            fflush(stdout)
-        }
-        return run
-    }
-
-    private func runStreamingLocked(
-        request: ChatRequest,
-        grant: SlotGrant,
-        continuation: AsyncThrowingStream<StreamEvent, Error>.Continuation
-    ) async throws {
-        try Task.checkCancellation()
-        try SenseNovaSupport.validateInput(request, textOnly: config.isSenseNovaLoop)
-        try InklingSupport.validateInput(request, enabled: config.isInklingMini)
-        // Structured requests: same pre-generation plan as the buffered path.
-        let structuredPlan = try await makeStructuredPlan(for: request)
-        let (template, tokens, context, preparedInput) = try await prepareChatInput(
-            messages: request.messages, containsUnknownContent: request.containsUnknownContent,
-            tools: request.tools,
-            enableThinking: requestEnableThinking(request),
-            reasoningEffort: request.reasoningEffort,
-            toolChoice: request.toolChoice,
-            structured: structuredPlan != nil)
-        let anchors = preparedInput == nil
-            ? try await ssmAnchorOffsets(
-                template: template, tools: request.tools, context: context, tokens: tokens)
-            : []
-        let reservation = UUID()
-        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
-        defer { reservations.withLock { $0.release(reservation) } }
-        var parameters = try await makeParameters(
-            reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
-            context: context, anchorOffsets: anchors)
-        // Batch-first `[1, T]` tokens like generateLocked and the raw path — see
-        // the comment there; Gemma4's VLM prepare crashed on 1-D chat tokens.
-        // See the note in generateLocked: these two fields are what let the
-        // shared system+tools prefix be stored for other conversations.
-        let streamPrefixCounts = preparedInput == nil
-            ? await canonicalPrefixBoundaries(
-                template: template, tools: request.tools, context: context,
-                tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
-            : []
-        let input = preparedInput ?? LMInput(
-            tokens: MLXArray(tokens).expandedDimensions(axis: 0),
-            tokenIds: tokens,
-            cachePrefixTokenCounts: streamPrefixCounts,
-            cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
-            toolSchemas: MessageMapping.templateTools(request.tools))
-
-        let modelBox: MeiBox<any LanguageModel> = await container.perform { context in
-            MeiBox(context.model)
-        }
-        let model = modelBox.value
-        let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
-        let restoreBox = RestoreBox()
-        let logProgress = self.config.logRequests
-        let iterationStart = Date()
-        let iterator: TokenIterator
-        do {
-            iterator = try TokenIterator(
-                input: input,
-                model: model,
-                cache: spilledCache ?? model.newCache(parameters: parameters),
-                parameters: parameters,
-                cacheCoordinator: container.cacheCoordinator,
-                prefillProgressHandler: { progress in
-                    if logProgress {
-                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                        fflush(stdout)
-                    }
-                    restoreBox.tracker.observe(progress)
-                },
-                additionalProcessor: structuredPlan?.processor,
-                activeSpillPrefixCache: spillPrefixCache)
-        } catch {
-            throw spillPreparationError(error, placement: placement)
-        }
-        let (stream, task) = MLXLMCommon.generateTask(
-            promptTokenCount: tokens.count,
-            modelConfiguration: await container.configuration,
-            tokenizer: await container.tokenizer,
-            iterator: iterator,
-            extraStopStrings: parameters.extraStopStrings,
-            toolSchemas: MessageMapping.templateTools(request.tools))
-
-        var run = GenerationRun()
-        run.priority = grant.priority.rawValue
-        run.queueWaitMilliseconds = grant.queueWaitMilliseconds
-        // Set when vmlx's `.info` lands; the producer keeps working after it.
-        var infoObservedAt: Date?
-        var finished = false
-        var argumentStream = InklingToolArgumentStream(tools: config.isInklingMini ? request.tools : nil)
-        var argumentStreamFailure = false
-        var restoreTracker = restoreBox.tracker
-        var info: GenerateCompletionInfo?
-        // True when the terminal frame was withheld because the request was
-        // cancelled (client disconnect): a cancelled run must never look like
-        // a completed one, in the stream or in the request log.
-        var terminalCancelled = false
-        // Cancellation reaches the engine through the producer task. Stop
-        // vmlx's producer: its decode loop checks `Task.isCancelled` between
-        // tokens (and the chunked prefill between chunks) and still runs its
-        // post-answer drain and cache store before the stream ends, so the
-        // execution slot is not released until that cleanup is done.
-        await withTaskCancellationHandler {
-            streamLoop: for await item in stream {
-                switch item {
-                case .chunk(let chunk):
-                    run.text += chunk
-                    continuation.yield(.chunk(chunk))
-                case .reasoning(let reason):
-                    run.reasoning += reason
-                    continuation.yield(.reasoning(reason))
-                case .toolCall(let call):
-                    var emitting = GenerationRun.ToolCallEmitting(
-                        id: call.id ?? "call_\(UUID().uuidString.lowercased().prefix(12))",
-                        name: call.function.name,
-                        argumentsJSON: Self.toolArgumentsJSON(call, tools: request.tools))
-                    let streamedID: String?
-                    do {
-                        streamedID = try argumentStream.finish(
-                            name: emitting.name, argumentsJSON: emitting.argumentsJSON)
-                    } catch {
-                        argumentStreamFailure = true
-                        task.cancel()
-                        break streamLoop
-                    }
-                    if let streamedID { emitting.id = streamedID }
-                    // Distinct tool calls must stream under distinct OpenAI indexes;
-                    // clients merge deltas keyed by index, so two calls at index 0
-                    // would otherwise concatenate name/arguments.
-                    let index = run.toolCalls.count
-                    run.toolCalls.append(emitting)
-                    if streamedID == nil { continuation.yield(.toolCall(index: index, call: emitting)) }
-                case .toolCallProgress(let text):
-                    if let delta = argumentStream.feed(text, index: run.toolCalls.count) {
-                        continuation.yield(.toolCallDelta(delta))
-                    }
-                case .prefillProgress(let progress):
-                    if config.logRequests {
-                        logger.info("prefill \(progress.stage.rawValue, privacy: .public) \(progress.completedUnitCount)/\(progress.totalUnitCount)")
-                    }
-                    continuation.yield(.prefill(completed: progress.completedUnitCount, total: progress.totalUnitCount))
-                case .info(let completionInfo):
-                    // The constraint already failed, or the stop contradicts it
-                    // (no complete root value while the finish would say `stop`):
-                    // never emit a success finish frame. Stop consuming; the
-                    // check after `task.value` fails the stream instead.
-                    info = completionInfo
-                    if Self.terminalGenerationError(
-                        completionInfo, structuredPlan: structuredPlan,
-                        toolCallCount: run.toolCalls.count) != nil {
-                        break streamLoop
-                    }
-                    // vmlx yields `.info` as soon as generation is complete and
-                    // BEFORE the post-answer GPU drain, cache store and advisor
-                    // drain; only the STREAM END covers those. Its generate loop
-                    // states the contract explicitly: "Safety is preserved by the
-                    // STREAM END, not by `.info` ordering ... Consumers acting on
-                    // `.info` alone get exactly the intended early spinner-off;
-                    // they cannot reach the model without the lease." Mei's lease
-                    // is the scheduler slot held by this function, so handing
-                    // the client its finish frame and usage here is safe: the
-                    // slot is still held until `task.value` returns
-                    // below, and the cache store still cannot race the next
-                    // request.
-                    infoObservedAt = Date()
-                    Self.completeRunForClient(
-                        &run, info: completionInfo, fallbackPromptTokens: tokens.count,
-                        restoreTracker: restoreTracker, iterationStart: iterationStart)
-                    terminalCancelled = Task.isCancelled
-                    if !terminalCancelled {
-                        continuation.yield(.finish(run))
-                        continuation.finish()
-                    }
-                    finished = true
-                }
-            }
-        } onCancel: {
-            task.cancel()
-        }
-        await task.value
-        recordSpillUsage(info)
-        if argumentStreamFailure {
-            throw EngineError.generationFailed("streamed tool arguments did not match the validated invocation")
-        }
-        // A captured constraint failure — or a stop that contradicts the
-        // constraint (no complete root value while the finish would say
-        // `stop`) — fails the stream (the SSE handler turns the thrown error
-        // into a stream error frame): the client never receives a finish
-        // frame for an unconstrained answer. A cancelled run is exempt: the
-        // client is gone, stopping the generation leaves an incomplete root
-        // by design, and the run is recorded once as `cancelled` below —
-        // never as a structured-output failure or success.
-        let cancelled = Task.isCancelled
-        if !cancelled, let error = Self.terminalGenerationError(
-            info, structuredPlan: structuredPlan, toolCallCount: run.toolCalls.count) {
-            throw error
-        }
-        if !finished {
-            Self.completeRunForClient(
-                &run, info: info, fallbackPromptTokens: tokens.count,
-                restoreTracker: restoreTracker, iterationStart: iterationStart)
-            terminalCancelled = Task.isCancelled
-            if !terminalCancelled {
-                // No `.info` at all and not cancelled (failed producer): the
-                // client still needs a terminal frame, so finish here exactly
-                // as before.
-                continuation.yield(.finish(run))
-                continuation.finish()
-            }
-        }
-
-        // Logged after the producer ends: `wall_ms` still covers the whole run,
-        // and `finalize_ms` is the post-token tail (drain + cache store +
-        // advisor) the client no longer waits for before its finish frame.
-        run.finalizeMilliseconds = infoObservedAt.map { Date().timeIntervalSince($0) * 1000 } ?? 0
-        run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
-        if terminalCancelled {
-            run.finishReason = "cancelled"
-        }
-        captureRunMemory(&run)
-        RequestLog.record(run, kind: "chat_stream")
-        // Let the outer pressure guard distinguish a critical interruption
-        // from a disconnect before the producer closes the HTTP stream.
-        try Task.checkCancellation()
-    }
-
-    private static func terminalGenerationError(
-        _ info: GenerateCompletionInfo?, structuredPlan: StructuredGeneration.Plan? = nil,
-        toolCallCount: Int = 0
-    ) -> EngineError? {
-        if let failure = structuredPlan?.runRecord.failure {
-            return StructuredGeneration.generationFailure(failure)
-        }
-        if let failure = info?.generationFailure {
-            return .generationFailed(failure.cause)
-        }
-        return StructuredGeneration.postGenerationError(
-            plan: structuredPlan, stopReason: info?.stopReason, toolCallCount: toolCallCount)
-    }
-
-    // MARK: - Text completion (/v1/completions)
-
-    public func completionRun(request: CompletionRequest) async throws -> GenerationRun {
-        try await scheduler.submit(priority: request.priority) { grant in
-            try await withContextPressureGuard {
-                try await self.completionRunLocked(request: request, grant: grant)
-            }
-        }
-    }
-
-    private func completionRunLocked(request: CompletionRequest, grant: SlotGrant) async throws -> GenerationRun {
-        try Task.checkCancellation()
-        let tokenizer = await container.tokenizer
-        let tokens = tokenizer.encode(text: request.prompt)
-        guard !tokens.isEmpty else { throw EngineError.emptyPrompt }
-        let reservation = UUID()
-        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
-        defer { reservations.withLock { $0.release(reservation) } }
-        var parameters = try await makeCompletionParameters(reply: placement.reply, tokens: tokens, request: request)
-
-        // Raw completions participate in the same paged prefix cache as chat:
-        // any request whose token stream extends a stored prefix resumes from
-        // the coordinator's KV and only the new tokens are prefilled.
-        //
-        // Emit the token array as `[1, T]` (batch-first), matching the shape
-        // the cache-restore path already rebuilds for VLM-routed bundles
-        // (vmlx Evaluate.swift "Rebuild inputForPrepare with tokens shaped as
-        // [1, T]"). A multimodal bundle such as mlx-community/Qwen3.8-27B-4bit
-        // (vision_config + processor files) routes to MLXVLM.Qwen35 through
-        // the loader's VLM-first factory registry, and its `prepare` reads
-        // `tokens.dim(1)` unconditionally — a 1-D token array dies there with
-        // `Fatal error: SmallVector out of range` (mlx/c/array.cpp:335) at ANY
-        // prompt length (measured 11/60/30k/65k tokens). Text-only bundles
-        // (Mei-produced 5-bit) load the rank-safe MLXLLM default prepare,
-        // which flattens and only rejects batch > 1, so [1, T] is safe for
-        // both model classes.
-        let input = LMInput(
-            tokens: MLXArray(tokens).expandedDimensions(axis: 0),
-            tokenIds: tokens)
-
+    /// The caller holds its scheduler slot and reservation across this entire
+    /// method. A successful answer can be delivered at .info; the backend
+    /// task must always drain, including after cancellation or delivery error.
+    private func generate(input: LMInput, tokens: [Int], parameters original: GenerateParameters,
+        placement: ContextPlacement, tools: [MeiJSONValue]?, structuredPlan: StructuredGeneration.Plan?,
+        grant: SlotGrant, raw: Bool, emit: EventSink?) async throws -> GenerationRun {
+        RequestTimeline.current?.mark(.prepared)
+        var parameters = original
         let modelBox: MeiBox<any LanguageModel> = await container.perform { context in
             MeiBox(context.model)
         }
@@ -1082,7 +671,7 @@ public actor Engine {
         let cache: [any KVCache]
         if let spilledCache {
             cache = spilledCache
-        } else if config.greedyCompletionPrefillStepSize == 256,
+        } else if raw, config.greedyCompletionPrefillStepSize == 256,
            parameters.prefillStepSize == 256,
            InklingSupport.useIndexedHistory(promptTokens: tokens.count, outputBudget: parameters.maxTokens ?? 0),
            let inkling = model as? Inkling2LoopModel {
@@ -1109,8 +698,9 @@ public actor Engine {
                         print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
                         fflush(stdout)
                     }
-                    restoreBox.tracker.observe(progress)
+                    restoreBox.observe(progress)
                 },
+                additionalProcessor: structuredPlan?.processor,
                 activeSpillPrefixCache: spillPrefixCache)
         } catch {
             throw spillPreparationError(error, placement: placement)
@@ -1120,55 +710,142 @@ public actor Engine {
             modelConfiguration: await container.configuration,
             tokenizer: await container.tokenizer,
             iterator: iterator,
-            extraStopStrings: request.stop ?? [],
-            toolSchemas: nil,
-            parseChatMarkup: false)
+            extraStopStrings: parameters.extraStopStrings,
+            toolSchemas: MessageMapping.templateTools(tools),
+            parseChatMarkup: !raw)
 
         var run = GenerationRun()
         run.priority = grant.priority.rawValue
         run.queueWaitMilliseconds = grant.queueWaitMilliseconds
-        var restoreTracker = restoreBox.tracker
+        var arguments = InklingToolArgumentStream(tools: emit != nil && config.isInklingMini ? tools : nil)
         var info: GenerateCompletionInfo?
-        // Same cancellation contract as generateLocked: stop vmlx's producer
-        // task and wait for its drain/cache-store cleanup before the slot is
-        // released; a cancelled run is never reported as a success.
+        var answerAt: Date?
+        var deliveryError: Error?
         await withTaskCancellationHandler {
-            for await item in stream {
-                switch item {
-                case .chunk(let chunk): run.text += chunk
-                case .toolCall(let call):
-                    run.toolCalls.append(.init(
-                        id: call.id ?? "call_\(UUID().uuidString.lowercased().prefix(12))",
-                        name: call.function.name,
-                        argumentsJSON: Self.toolArgumentsJSON(call, tools: nil)))
-                case .prefillProgress(let progress):
-                    if config.logRequests {
-                        logger.info("prefill \(progress.stage.rawValue, privacy: .public) \(progress.completedUnitCount)/\(progress.totalUnitCount)")
+            do {
+                for await item in stream {
+                    switch item {
+                    case .chunk(let text):
+                        run.text += text
+                        try emit?(.chunk(text))
+                    case .reasoning(let text):
+                        run.reasoning += text
+                        try emit?(.reasoning(text))
+                    case .toolCallProgress(let text):
+                        if emit != nil, let delta = arguments.feed(text, index: run.toolCalls.count) {
+                            try emit?(.toolCallDelta(delta))
+                        }
+                    case .toolCall(let call):
+                        var result = GenerationRun.ToolCallEmitting(
+                            id: call.id ?? "call_\(UUID().uuidString.lowercased().prefix(12))",
+                            name: call.function.name, argumentsJSON: Self.toolArgumentsJSON(call, tools: tools))
+                        let index = run.toolCalls.count
+                        if let emit {
+                            do {
+                                if let id = try arguments.finish(name: result.name, argumentsJSON: result.argumentsJSON) {
+                                    result.id = id
+                                } else { try emit(.toolCall(index: index, call: result)) }
+                            } catch is InklingToolArgumentStream.StreamError {
+                                throw EngineError.generationFailed("streamed tool arguments did not match the validated invocation")
+                            }
+                        }
+                        run.toolCalls.append(result)
+                    case .prefillProgress(let progress):
+                        try emit?(.prefill(completed: progress.completedUnitCount, total: progress.totalUnitCount))
+                    case .info(let terminal):
+                        info = terminal
+                        try Task.checkCancellation()
+                        if let error = Self.terminalGenerationError(terminal, structuredPlan: structuredPlan,
+                                                                  toolCallCount: run.toolCalls.count) { throw error }
+                        Self.completeRunForClient(&run, info: terminal,
+                            restoreTracker: restoreBox.tracker, iterationStart: iterationStart)
+                        if let emit {
+                            answerAt = Date()
+                            try emit(.finish(run))
+                        }
                     }
-                case .info(let completionInfo): info = completionInfo
-                default: break
                 }
+            } catch {
+                deliveryError = error
+                // .info is followed by cache persistence; do not interrupt it
+                // for a validation failure after the backend finished decoding.
+                if info == nil { task.cancel() }
             }
-        } onCancel: {
-            task.cancel()
-        }
+        } onCancel: { task.cancel() }
         await task.value
         recordSpillUsage(info)
-        let cancelled = Task.isCancelled
-        if !cancelled, let error = Self.terminalGenerationError(info) { throw error }
-        Self.completeRunForClient(
-            &run, info: info, fallbackPromptTokens: tokens.count,
-            restoreTracker: restoreTracker, iterationStart: iterationStart)
-        run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
-        if cancelled {
+        if Task.isCancelled {
+            run.promptTokenCount = info?.promptTokenCount ?? tokens.count
+            run.completionTokenCount = info?.generationTokenCount ?? 0
             run.finishReason = "cancelled"
+        } else if let deliveryError {
+            throw deliveryError
+        } else if info == nil {
+            throw EngineError.generationFailed("backend ended without completion information")
         }
+        run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
+        run.finalizeMilliseconds = answerAt.map { Date().timeIntervalSince($0) * 1000 } ?? 0
         captureRunMemory(&run)
-        RequestLog.record(run, kind: "completion")
-        if cancelled {
-            throw CancellationError()
-        }
+        RequestLog.record(run, kind: raw ? "completion" : (emit == nil ? "chat" : "chat_stream"))
+        try Task.checkCancellation()
         return run
+    }
+
+    static func terminalGenerationError(
+        _ info: GenerateCompletionInfo?, structuredPlan: StructuredGeneration.Plan? = nil,
+        toolCallCount: Int = 0
+    ) -> EngineError? {
+        if let failure = structuredPlan?.runRecord.failure {
+            return StructuredGeneration.generationFailure(failure)
+        }
+        guard let info else { return .generationFailed("backend ended without completion information") }
+        if let failure = info.generationFailure { return .generationFailed(failure.cause) }
+        if info.toolCallProtocolFailure != nil { return .generationFailed("model emitted a malformed tool-call envelope") }
+        if info.stopReason == .cancelled { return .generationFailed("backend interrupted generation") }
+        return StructuredGeneration.postGenerationError(
+            plan: structuredPlan, stopReason: info.stopReason, toolCallCount: toolCallCount)
+    }
+
+    // MARK: - Text completion (/v1/completions)
+
+    public func completionRun(request: CompletionRequest) async throws -> GenerationRun {
+        try await admitted(priority: request.priority) { grant in
+            try await self.completionRunLocked(request: request, grant: grant)
+        }
+    }
+
+    private func completionRunLocked(request: CompletionRequest, grant: SlotGrant) async throws -> GenerationRun {
+        try Task.checkCancellation()
+        let tokenizer = await container.tokenizer
+        let tokens = tokenizer.encode(text: request.prompt)
+        guard !tokens.isEmpty else { throw EngineError.emptyPrompt }
+        let reservation = UUID()
+        let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
+        defer { reservations.withLock { $0.release(reservation) } }
+        let parameters = try await makeCompletionParameters(reply: placement.reply, tokens: tokens, request: request)
+
+        // Raw completions participate in the same paged prefix cache as chat:
+        // any request whose token stream extends a stored prefix resumes from
+        // the coordinator's KV and only the new tokens are prefilled.
+        //
+        // Emit the token array as `[1, T]` (batch-first), matching the shape
+        // the cache-restore path already rebuilds for VLM-routed bundles
+        // (vmlx Evaluate.swift "Rebuild inputForPrepare with tokens shaped as
+        // [1, T]"). A multimodal bundle such as mlx-community/Qwen3.8-27B-4bit
+        // (vision_config + processor files) routes to MLXVLM.Qwen35 through
+        // the loader's VLM-first factory registry, and its `prepare` reads
+        // `tokens.dim(1)` unconditionally — a 1-D token array dies there with
+        // `Fatal error: SmallVector out of range` (mlx/c/array.cpp:335) at ANY
+        // prompt length (measured 11/60/30k/65k tokens). Text-only bundles
+        // (Mei-produced 5-bit) load the rank-safe MLXLLM default prepare,
+        // which flattens and only rejects batch > 1, so [1, T] is safe for
+        // both model classes.
+        let input = LMInput(
+            tokens: MLXArray(tokens).expandedDimensions(axis: 0),
+            tokenIds: tokens)
+
+        return try await generate(input: input, tokens: tokens, parameters: parameters, placement: placement,
+            tools: nil, structuredPlan: nil, grant: grant, raw: true, emit: nil)
     }
 
     // MARK: - Parameters
@@ -1484,29 +1161,18 @@ public actor Engine {
         run.memoryPeakBytes = snapshot.peakMemory
     }
 
-    /// Applies vmlx's completion info plus the cache-restore counters, leaving
-    /// a run ready to answer a client. The streaming path calls this the moment
-    /// `.info` lands (to answer early) and again on its no-`.info` fallback, so
-    /// both derive the emitted usage and the logged metrics identically.
+    /// One authoritative usage record for buffered and streaming clients.
     private static func completeRunForClient(
-        _ run: inout GenerationRun,
-        info: GenerateCompletionInfo?,
-        fallbackPromptTokens: Int,
-        restoreTracker: CacheRestoreTracker,
-        iterationStart: Date
+        _ run: inout GenerationRun, info: GenerateCompletionInfo,
+        restoreTracker: CacheRestoreTracker, iterationStart: Date
     ) {
-        if let info {
-            run.promptTokenCount = info.promptTokenCount
-            run.completionTokenCount = info.generationTokenCount
-            run.decodeTokensPerSecond = info.tokensPerSecond
-            run.promptTokensPerSecond = info.promptTokensPerSecond
-            run.prefillMilliseconds = info.promptTime * 1000
-            run.generateMilliseconds = info.generateTime * 1000
-            run.finishReason = Self.mapStopReason(info.stopReason, toolCallCount: run.toolCalls.count)
-        } else {
-            run.promptTokenCount = fallbackPromptTokens
-            run.completionTokenCount = run.text.isEmpty ? 0 : 1
-        }
+        run.promptTokenCount = info.promptTokenCount
+        run.completionTokenCount = info.generationTokenCount
+        run.decodeTokensPerSecond = info.tokensPerSecond
+        run.promptTokensPerSecond = info.promptTokensPerSecond
+        run.prefillMilliseconds = info.promptTime * 1000
+        run.generateMilliseconds = info.generateTime * 1000
+        run.finishReason = Self.mapStopReason(info.stopReason, toolCallCount: run.toolCalls.count)
         run.cachedTokenCount = restoreTracker.restoredTokens
         run.cacheHit = restoreTracker.isCacheHit
         if run.prefillMilliseconds == 0 { run.prefillMilliseconds = Date().timeIntervalSince(iterationStart) * 1000 }
@@ -1526,8 +1192,10 @@ public actor Engine {
 /// Thread-safe box for the per-request cache-restore tracker, driven by
 /// `TokenIterator`'s prefillProgressHandler (the solo generate path emits
 /// no `.prefillProgress` stream events; the handler receives them directly).
-final class RestoreBox: @unchecked Sendable {
-    var tracker = CacheRestoreTracker()
+final class RestoreBox: Sendable {
+    private let state = OSAllocatedUnfairLock(initialState: CacheRestoreTracker())
+    var tracker: CacheRestoreTracker { state.withLock { $0 } }
+    func observe(_ progress: PrefillProgress) { state.withLock { $0.observe(progress) } }
 }
 
 /// Tracks how many prompt tokens were restored from the coordinator's prefix

@@ -181,14 +181,14 @@ public struct JSONGrammarProcessor: Sendable {
         guard vocabularySize == table.vocabularySize else {
             throw JSONGrammarError.vocabularyMismatch(expected: table.vocabularySize, actual: vocabularySize)
         }
-        var allowed = [Bool](repeating: false, count: vocabularySize)
+        var allowed = [UInt8](repeating: 0, count: vocabularySize)
         var anyAllowed = false
         for tokenId in 0..<vocabularySize where isAllowed(tokenId: tokenId) {
-            allowed[tokenId] = true
+            allowed[tokenId] = 1
             anyAllowed = true
         }
         guard anyAllowed else { throw JSONGrammarError.noLegalContinuation }
-        let condition = MLXArray(allowed.map { Int32($0 ? 1 : 0) }).asType(.bool)
+        let condition = MLXArray(allowed).asType(.bool)
         return MLX.where(condition, logits, MLXArray(-Float.infinity, dtype: logits.dtype))
     }
 

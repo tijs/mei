@@ -87,7 +87,7 @@ prefill tax at 45K.
 
 ## Admission and scheduling
 
-Mei executes generations strictly single-flight: one generation at a time,
+By default Mei executes generations strictly single-flight: one generation at a time,
 with the slot released only after the generation's post-answer GPU drain and
 cache store. In front of that slot sits a bounded admission queue
 (`RequestScheduler`): requests wait in a queue bounded by
@@ -100,9 +100,9 @@ OpenAI-compatible servers is ignored) selects
 the class. A cancelled request — client disconnect — is removed from the
 queue, or has its generation cancelled and cleaned up, without ever emitting
 a success finish; `GET /v1/mei/status` exposes the queue, counters, and
-cancellation-to-slot-release timing. Overlapping generation is deliberately
-not enabled: more than one active sequence stays behind the correctness,
-memory, and latency gates of the scheduling plan. Full contract:
+cancellation-to-slot-release timing. Bounded overlap is an explicit experiment for supported configurations,
+not the default. Keep correctness, memory and latency gates separate from
+the ordinary single-flight contract. Full contract:
 [`docs/INFERENCE-SCHEDULING.md`](INFERENCE-SCHEDULING.md).
 
 ## KV / prefix reuse
@@ -177,3 +177,33 @@ Mei targets a compact machine: an M1 Mac with 32 GB of unified memory, with
 the primary goal of >=30 decode tok/s, correct tool-calling, and no
 long-context collapse on the Ornith primary model. This narrow scope (one
 model per process, a single API surface) is deliberate.
+
+## Generation ownership
+
+One HTTP/1 connection serves one request; responses advertise `Connection: close`.
+The channel owns cancellation until the answer is committed. Chat, streamed chat
+and raw completions use the same backend event loop. A valid completion record
+is the client-visible finish. Missing completion information, a malformed tool
+envelope or a backend failure is not success: return an HTTP error before any
+SSE frame, or an in-band error without `[DONE]` after visible output. The slot
+and RAM/disk reservation remain owned until the backend producer drains.
+
+The HTTP event sink reserves serialized frame bytes before submitting NIO writes
+and refunds them on write completion. If one connection would queue more than
+4 MiB (including a single oversized frame), terminate that response rather than
+silently dropping deltas or stalling the generation slot on a slow client.
+
+Only an intentionally persistent disk prefix cache hashes the flat checkpoint's
+weight shards and metadata at startup. This adds a full sequential weight read
+on these launches. Changing the checkpoint, context or KV geometry starts a new
+namespace; old alias-only entries are not reused. Unrecognized or unreadable
+layouts get an instance-only key. Do not modify a bundle while it is loaded.
+
+With `--request-log PATH`, `PATH.lifecycle.jsonl` supplements the existing run
+metrics. Join on `request_id`. Each HTTP inference row reports millisecond
+offsets from receipt of the request head, using a monotonic clock: `granted`,
+`prepared`, `firstBodyFlushed`, `responseFlushed`, and `released` (return from
+scheduler submission after slot release). Missing phases were not observed;
+a server-side flush is not a client acknowledgement. Streaming response flush
+and slot release can occur in either order. `wall_ms` retains its existing
+iterator-to-drain meaning.

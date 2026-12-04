@@ -6,11 +6,17 @@ import Foundation
 /// invocation before the engine can emit its successful terminal frame.
 struct InklingToolArgumentStream {
     private let eligibleNames: Set<String>
-    private var buffer = ""
-    private var emittedBytes = 0
+    private enum Phase { case marker, name, header, object, keyStart, key, colon, value, skipString, comma, args, done, ignored }
+    private static let marker = Array("<|message_model|>".utf8)
+    private static let header = Array("<|content_invoke_tool_json|>".utf8)
+    private var phase = Phase.marker
+    private var offset = 0
+    private var scratch: [UInt8] = []
+    private var escaped = false, inString = false, isArgs = false
+    private var depth = 0
+    private var recipient = ""
     private var streamedID: String?
-    private var recipient: String?
-    private var argumentJSON = ""
+    private var argumentBytes: [UInt8] = []
 
     init(tools: [MeiJSONValue]?) {
         eligibleNames = Set((tools ?? []).compactMap { tool in
@@ -30,104 +36,74 @@ struct InklingToolArgumentStream {
     }
 
     mutating func feed(_ text: String, index: Int) -> SSEChatChunk.DeltaToolCall? {
-        let marker = "<|message_model|>"
-        if buffer.isEmpty && !text.hasPrefix(marker) && !marker.hasPrefix(text) { return nil }
-        buffer += text
-        guard buffer.hasPrefix(marker) || marker.hasPrefix(buffer) else {
-            buffer = ""
-            return nil
+        guard !eligibleNames.isEmpty, phase != .done, phase != .ignored else { return nil }
+        let start = argumentBytes.count
+        for byte in text.utf8 {
+            switch phase {
+            case .marker, .header:
+                let expected = phase == .marker ? Self.marker : Self.header
+                guard expected[offset] == byte else { phase = .ignored; break }
+                offset += 1
+                if offset == expected.count { phase = phase == .marker ? .name : .object; offset = 0 }
+            case .name:
+                if byte == 60 { // '<' begins the header
+                    recipient = String(decoding: scratch, as: UTF8.self); scratch.removeAll()
+                    phase = eligibleNames.contains(recipient) ? .header : .ignored; offset = 1
+                } else { scratch.append(byte) }
+            case .object, .keyStart, .colon, .value, .comma:
+                if byte == 32 || byte == 10 || byte == 13 || byte == 9 { continue }
+                switch (phase, byte) {
+                case (.object, 123): phase = .keyStart
+                case (.keyStart, 34): scratch = [34]; escaped = false; phase = .key
+                case (.colon, 58): phase = .value
+                case (.value, 123) where isArgs:
+                    argumentBytes.append(byte); depth = 1; inString = false; escaped = false; phase = .args
+                case (.value, 34) where !isArgs: escaped = false; phase = .skipString
+                case (.comma, 44): phase = .keyStart
+                default: phase = .ignored
+                }
+            case .key, .skipString:
+                if phase == .key { scratch.append(byte) }
+                if escaped { escaped = false }
+                else if byte == 92 { escaped = true }
+                else if byte == 34 {
+                    if phase == .key {
+                        isArgs = (try? JSONDecoder().decode(String.self, from: Data(scratch))) == "args"
+                        scratch.removeAll(); phase = .colon
+                    } else { phase = .comma }
+                }
+            case .args:
+                argumentBytes.append(byte)
+                if inString {
+                    if escaped { escaped = false }
+                    else if byte == 92 { escaped = true }
+                    else if byte == 34 { inString = false }
+                } else if byte == 34 { inString = true }
+                else if byte == 123 { depth += 1 }
+                else if byte == 125 { depth -= 1; if depth == 0 { phase = .done } }
+            case .done, .ignored: break
+            }
         }
-        guard let header = buffer.range(of: "<|content_invoke_tool_json|>"),
-            buffer.hasPrefix(marker)
-        else { return nil }
-        let name = String(buffer[buffer.index(buffer.startIndex, offsetBy: marker.count)..<header.lowerBound])
-        guard eligibleNames.contains(name) else { return nil }
-        let body = Array(buffer[header.upperBound...].utf8)
-        guard let range = Self.argumentsRange(body) else { return nil }
-        let bytes = Array(body[range])
-        guard bytes.count > emittedBytes else { return nil }
+        guard argumentBytes.count > start else { return nil }
         let first = streamedID == nil
         if first { streamedID = "call_" + UUID().uuidString.lowercased() }
-        recipient = name
-        argumentJSON = String(decoding: bytes, as: UTF8.self)
-        let delta = String(decoding: bytes.dropFirst(emittedBytes), as: UTF8.self)
-        emittedBytes = bytes.count
-        return .init(index: index, id: first ? streamedID : nil,
-                     type: first ? "function" : nil,
-                     function: .init(name: first ? name : nil, arguments: delta))
+        return .init(index: index, id: first ? streamedID : nil, type: first ? "function" : nil,
+                     function: .init(name: first ? recipient : nil,
+                                     arguments: String(decoding: argumentBytes[start...], as: UTF8.self)))
     }
 
     enum StreamError: Error { case completedCallMismatch }
 
-    /// Returns the ID already sent to the client, or nil for a buffered call.
     mutating func finish(name: String, argumentsJSON: String) throws -> String? {
         defer {
-            buffer = ""; emittedBytes = 0; streamedID = nil
-            recipient = nil; argumentJSON = ""
+            phase = .marker; offset = 0; scratch.removeAll(); argumentBytes.removeAll()
+            recipient = ""; streamedID = nil
         }
         guard let streamedID else { return nil }
-        guard recipient == name,
-            let streamed = MeiJSONValue.parseObject(from: argumentJSON),
-            let completed = MeiJSONValue.parseObject(from: argumentsJSON),
-            streamed == completed
+        guard phase == .done, recipient == name,
+              let streamed = MeiJSONValue.parseObject(from: String(decoding: argumentBytes, as: UTF8.self)),
+              let completed = MeiJSONValue.parseObject(from: argumentsJSON), streamed == completed
         else { throw StreamError.completedCallMismatch }
         return streamedID
-    }
-
-    /// Locate only the outer envelope's args object, including a partial body.
-    /// JSON strings are scanned lexically so braces, escaped quotes and native
-    /// marker spellings inside source code never become transport boundaries.
-    private static func argumentsRange(_ bytes: [UInt8]) -> Range<Int>? {
-        var i = 0
-        func whitespace() {
-            while i < bytes.count && [9, 10, 13, 32].contains(bytes[i]) { i += 1 }
-        }
-        func stringEnd(_ start: Int) -> Int? {
-            var j = start + 1
-            while j < bytes.count {
-                if bytes[j] == 92 { j += 2 }
-                else if bytes[j] == 34 { return j + 1 }
-                else { j += 1 }
-            }
-            return nil
-        }
-        whitespace()
-        guard i < bytes.count, bytes[i] == 123 else { return nil }
-        i += 1
-        while i < bytes.count {
-            whitespace()
-            guard i < bytes.count, bytes[i] == 34, let end = stringEnd(i),
-                let key = try? JSONDecoder().decode(String.self, from: Data(bytes[i..<end]))
-            else { return nil }
-            i = end; whitespace()
-            guard i < bytes.count, bytes[i] == 58 else { return nil }
-            i += 1; whitespace()
-            guard i < bytes.count else { return nil }
-            if key == "args" {
-                guard bytes[i] == 123 else { return nil }
-                let start = i
-                var depth = 0
-                while i < bytes.count {
-                    if bytes[i] == 34 {
-                        guard let end = stringEnd(i) else { return start..<bytes.count }
-                        i = end; continue
-                    }
-                    if bytes[i] == 123 { depth += 1 }
-                    if bytes[i] == 125 {
-                        depth -= 1
-                        if depth == 0 { return start..<(i + 1) }
-                    }
-                    i += 1
-                }
-                return start..<bytes.count
-            }
-            // Authored envelopes have a string name before args. Unsupported
-            // extra/compound fields fall back to completed-call serialization.
-            guard bytes[i] == 34, let end = stringEnd(i) else { return nil }
-            i = end; whitespace()
-            guard i < bytes.count, bytes[i] == 44 else { return nil }
-            i += 1
-        }
-        return nil
     }
 }

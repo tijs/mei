@@ -1,0 +1,80 @@
+import Foundation
+
+/// Validated startup settings. Parsing already applies artifact, hardware and
+/// explicit CLI precedence. Programmatic callers start with requested settings;
+/// both paths freeze the result before touching process-wide kernel switches.
+public struct ResolvedServingPlan: Sendable {
+    public let config: ServerConfig
+
+    public static func parse(arguments: [String]) throws -> Self {
+        try Self(resolved: ServerConfig.parse(arguments: arguments))
+    }
+
+    public init(requested: ServerConfig) throws {
+        var config = requested
+        try config.resolveRuntimePolicies()
+        try config.applyFlintGenerationDefaults()
+        try self.init(resolved: config)
+    }
+
+    private init(resolved config: ServerConfig) throws {
+        try config.validateActiveKVSpillDirectory()
+        self.config = config
+    }
+
+    /// Loader-only: the same switches must govern CLI and library launches.
+    func applyRuntimeEnvironment() {
+        if config.isInklingMini {
+            let kernelCap = InklingSupport.runtimeContextCap(config)
+            InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
+            print("mei: Inkling 2 Mini text profile selected")
+        }
+        let routedText = config.routedTextEnvironment(environment: ProcessInfo.processInfo.environment)
+        config.optimizationProfile.applyRuntimeEnvironment(
+            force: config.requestedOptimizationProfile.isQwen35MoE && !config.modelTuningWasDetected,
+            modelDirectory: config.modelDirectory)
+        for (name, value) in routedText { setenv(name, value, 0) }
+        if !routedText.isEmpty {
+            let precision = config.selectedQwen3BitPreset ? "Q3" : "Q4"
+            print("mei: model profile selected \(precision) routed text kernels")
+        }
+        if let tuning = config.modelTuning {
+            let kernelEnvironment = tuning.retainedKernelEnvironment(
+                prefillStepSize: config.prefillStepSize,
+                compiledDecode: config.enableCompiledDecode,
+                environment: ProcessInfo.processInfo.environment)
+            for (name, value) in kernelEnvironment {
+                setenv(name, value, 0)
+            }
+            if !kernelEnvironment.isEmpty {
+                print("mei: model profile selected eligible Groot blocked prefill with stock decode (prefill \(config.prefillStepSize))")
+            }
+        }
+        print("mei: optimization profile \(config.optimizationProfile.rawValue) (requested \(config.requestedOptimizationProfile.rawValue), prefill \(config.prefillStepSize), compiled-decode \(config.enableCompiledDecode), kv-window \(config.maxKVWindowSize), ssm-anchors \(config.ssmAnchorBoundaryCount))")
+        // If the operator sets no flags, the profile is choosing for them — so
+        // say what it chose. Silent auto-tuning is only an improvement if it is
+        // visible when something looks wrong.
+        if config.optimizationProfile.isQwen35MoE {
+            let compile = ProcessInfo.processInfo.environment["VMLX_ENABLE_UNSAFE_COMPILE"] ?? "unset"
+            let fused = ProcessInfo.processInfo.environment["VMLX_FUSED_GATE_UP_CACHE_LIMIT_BYTES"] ?? "unset"
+            print("mei: profile applied max-tokens \(config.maxTokensDefault)"
+                + ", unsafe-compile \(compile), fused-gate-up-limit \(fused)")
+        }
+        if config.modelTuning == nil, routedText.isEmpty, config.optimizationProfile.isQwen35MoE {
+            // Architecture fields alone cannot identify these models. If no
+            // curated fingerprint matches, explain the safe fallback and the
+            // available explicit profiles.
+            print("mei: no supported artifact profile recognized; serving on architecture "
+                + "defaults, which are safe but not tuned. If this is a "
+                + "supported model, naming it loads its measured settings: "
+                + ModelTuningRegistry.names.joined(separator: ", "))
+        }
+        if let tuning = config.modelTuning {
+            print("mei: model profile \(tuning.name) (\(config.modelTuningWasDetected ? "automatic" : "explicit")) — \(tuning.model)")
+            if let clamped = config.prefillStepClampedFrom {
+                print(ModelOptimizationProfile.prefillClampMessage(
+                    from: clamped, to: config.prefillStepSize))
+            }
+        }
+    }
+}

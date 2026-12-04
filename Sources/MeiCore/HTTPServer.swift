@@ -1,15 +1,20 @@
 import Foundation
+import os
 import NIOCore
 import NIOHTTP1
 import NIOPosix
 
-/// Thread-safe writer over a NIO Channel: HTTP response parts can be written
-/// from any thread (Channel.writeAndFlush is thread-safe), which is what lets
-/// the router's async generation tasks stream SSE frames directly.
+/// One response, one serial producer. NIO accepts writes from that producer;
+/// the event loop owns completion callbacks and disconnect notification.
 final class ResponseWriter: @unchecked Sendable {
     private let channel: Channel
     private let router: Router
-    private var chunkID: String
+    private let chunkID: String
+    private let backlog = OSAllocatedUnfairLock(initialState: OutboundBudget())
+    private let answerCommitted = OSAllocatedUnfairLock(initialState: false)
+    var hasAnswered: Bool { answerCommitted.withLock { $0 } }
+    // Serialized by deliverChat: one producer until it returns, then its caller.
+    private var started = false
 
     init(channel: Channel, router: Router) {
         self.channel = channel
@@ -22,17 +27,30 @@ final class ResponseWriter: @unchecked Sendable {
     }
 
     func begin(_ status: HTTPResponseStatus, headers: HTTPHeaders) {
+        var headers = headers
+        headers.replaceOrAdd(name: "connection", value: "close")
         write(.head(.init(version: .http1_1, status: status, headers: headers)))
     }
 
     func body(_ string: String) {
         var buffer = channel.allocator.buffer(capacity: string.utf8.count)
         buffer.writeString(string)
-        write(.body(.byteBuffer(buffer)))
+        if let timeline = RequestTimeline.current {
+            let promise = channel.eventLoop.makePromise(of: Void.self)
+            promise.futureResult.whenSuccess { timeline.mark(.firstBodyFlushed) }
+            channel.writeAndFlush(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: promise)
+        } else { write(.body(.byteBuffer(buffer))) }
     }
 
     func end() {
-        write(.end(nil))
+        answerCommitted.withLock { $0 = true }
+        let promise = channel.eventLoop.makePromise(of: Void.self)
+        let timeline = RequestTimeline.current
+        promise.futureResult.whenComplete { [channel] result in
+            if case .success = result { timeline?.mark(.responseFlushed) }
+            channel.close(promise: nil)
+        }
+        channel.writeAndFlush(NIOAny(HTTPServerResponsePart.end(nil)), promise: promise)
     }
 
     func close() {
@@ -48,76 +66,60 @@ final class ResponseWriter: @unchecked Sendable {
         end()
     }
 
-    /// Stream one chat completion as SSE.
-    ///
-    /// The response headers are deliberately NOT sent until the engine
-    /// produces its first nonempty wire frame: any failure before that — an
-    /// admission refusal (429 `queue_full`, 503 `queue_timeout`), a
-    /// pre-generation engine failure, or a structured-constraint failure that
-    /// emitted nothing — is answerable with a real HTTP status, not a 200
-    /// whose SSE body turns out empty. Once the first frame has been
-    /// produced the status is committed and later failures keep the existing
-    /// contract — HTTP 200 with an in-band `stream_error` frame.
-    ///
-    /// Consequence for clients: the response head is not written until the
-    /// first wire frame, so a client-side header/response timeout must cover the
-    /// whole queue wait plus time-to-first-token; a shorter timeout gives up
-    /// on requests the server is still processing normally.
-    ///
-    /// Cancellation: when this connection's request task is cancelled (client
-    /// disconnect), the engine stream is terminated by the consumer, its
-    /// producer observes the cancellation and stops the generation; there is
-    /// no client left to answer, so the channel is simply closed.
-    func streamSSE(request: ChatRequest, engine: Engine, config: ServerConfig) async {
-        let stream = await engine.chatRunStreaming(request: request)
-        await streamSSE(stream: stream, request: request, config: config)
-    }
-
-    /// Kept separate so wire behavior can be exercised with deterministic
-    /// progress and failure events without a model or network listener.
-    func streamSSE(
-        stream: AsyncThrowingStream<StreamEvent, Error>, request: ChatRequest, config: ServerConfig
-    ) async {
-        var started = false
+    /// Deliver directly from the serial event sink. Reserve bytes *before*
+    /// enqueueing a write onto NIO, and keep them charged until it flushes.
+    /// A stalled reader cannot retain a second unbounded AsyncStream queue.
+    func streamSSE(request: ChatRequest) async {
         do {
-            for try await event in stream {
-                let frame = router.sseFrame(
-                    id: chunkID, event: event,
-                    model: config.servedModelID,
-                    emitReasoning: config.emitReasoning,
-                    includeUsage: request.includeUsage)
-                if !frame.isEmpty {
-                    if !started {
-                        begin(.ok, headers: router.sseHeaders())
-                        started = true
-                    }
-                    body(frame)
+            try await router.engine.deliverChat(request: request) { [self] event in
+                let frame = router.sseFrame(id: chunkID, event: event, model: router.config.servedModelID,
+                    emitReasoning: router.config.emitReasoning, includeUsage: request.includeUsage)
+                guard !frame.isEmpty else { return }
+                let size = frame.utf8.count
+                guard backlog.withLock({ $0.reserve(size) }) else { throw OutboundBudget.Exhausted() }
+                let first = !started
+                if first {
+                    begin(.ok, headers: router.sseHeaders())
+                    started = true
                 }
+                let promise = channel.eventLoop.makePromise(of: Void.self)
+                let timeline = first ? RequestTimeline.current : nil
+                promise.futureResult.whenComplete { [self] result in
+                    if case .success = result { timeline?.mark(.firstBodyFlushed) }
+                    backlog.withLock { $0.release(size) }
+                    if case .failure = result { close() }
+                }
+                var buffer = channel.allocator.buffer(capacity: size)
+                buffer.writeString(frame)
+                channel.writeAndFlush(NIOAny(HTTPServerResponsePart.body(.byteBuffer(buffer))), promise: promise)
+                if case .finish = event { end() }
             }
-            if !started {
-                // The stream ended without producing anything and without an
-                // error. Only reachable when the consumer was already gone;
-                // answer with a well-formed empty SSE response anyway.
-                begin(.ok, headers: router.sseHeaders())
-            }
-            end()
+        } catch is OutboundBudget.Exhausted {
+            // No room to enqueue even an error frame. Disconnect; never drop
+            // a delta and then label the truncated response successful.
             close()
         } catch {
-            switch Self.failureResponse(
-                for: error, streamStarted: started, serializer: router.serializer) {
-            case .httpError(let status, let contentType, let body):
-                jsonResponse(status: status, contentType: contentType, body: body)
-            case .sseErrorFrame(let frame):
-                var buffer = channel.allocator.buffer(capacity: 256)
-                buffer.writeString(frame)
-                write(.body(.byteBuffer(buffer)))
-                end()
-            case .noResponse:
-                break
+            guard !hasAnswered else { return }
+            switch Self.failureResponse(for: error, streamStarted: started, serializer: router.serializer) {
+            case .httpError(let status, let type, let payload):
+                jsonResponse(status: status, contentType: type, body: payload)
+            case .sseErrorFrame(let frame): body(frame); end()
+            case .noResponse: close()
             }
-            close()
         }
     }
+}
+
+struct OutboundBudget {
+    struct Exhausted: Error {}
+    var limit = 4 << 20
+    private(set) var outstanding = 0
+    mutating func reserve(_ count: Int) -> Bool {
+        guard count <= limit - outstanding else { return false }
+        outstanding += count
+        return true
+    }
+    mutating func release(_ count: Int) { outstanding -= count }
 }
 
 /// How a failed streaming request is answered. The decision is pure
@@ -159,24 +161,33 @@ public final class MeiHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
     public typealias OutboundOut = HTTPServerResponsePart
 
     private let router: Router
-    private let config: ServerConfig
+    private var writer: ResponseWriter?
+    private var timeline: RequestTimeline?
     private var requestHead: HTTPRequestHead?
     private var requestBody: ByteBuffer?
+    // Event-loop confined. Once claimed, even an already-buffered pipelined
+    // request cannot replace the task that owns this channel.
+    private var claimed = false
     private var pendingTask: Task<Void, Never>?
 
-    public init(router: Router, config: ServerConfig) {
-        self.router = router
-        self.config = config
-    }
+    public init(router: Router) { self.router = router }
+
+    @available(*, deprecated, message: "The router owns the serving configuration")
+    public convenience init(router: Router, config: ServerConfig) { self.init(router: router) }
 
     public func channelRead(context: ChannelHandlerContext, data: NIOAny) {
+        guard !claimed else { return }
         switch unwrapInboundIn(data) {
         case .head(let head):
+            if head.method == .POST && ["/v1/completions", "/v1/chat/completions"].contains(head.uri), RequestLog.isEnabled {
+                timeline = RequestTimeline()
+            }
             requestHead = head
             requestBody = context.channel.allocator.buffer(capacity: 0)
         case .body(var part):
             guard let buffered = requestBody?.readableBytes else { return }
             guard part.readableBytes <= HTTPRequestLimiter.maxBodyBytes - buffered else {
+                claimed = true
                 requestHead = nil
                 requestBody = nil
                 let writer = ResponseWriter(channel: context.channel, router: router)
@@ -184,18 +195,23 @@ public final class MeiHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
                 writer.jsonResponse(
                     status: .payloadTooLarge, contentType: "application/json",
                     body: router.serializer.errorPayload(error.localizedDescription, code: "payload_too_large"))
-                writer.close()
                 return
             }
             requestBody?.writeBuffer(&part)
         case .end:
             guard let head = requestHead, let body = requestBody else { return }
+            claimed = true
             requestHead = nil
             requestBody = nil
-            let channel = context.channel
+            let writer = ResponseWriter(channel: context.channel, router: router)
+            self.writer = writer
+            let timeline = self.timeline
+            self.timeline = nil
             let task = Task { [weak self] in
                 if let self {
-                    await self.respond(channel: channel, head: head, body: body)
+                    await RequestTimeline.$current.withValue(timeline) {
+                        await self.respond(writer: writer, head: head, body: body)
+                    }
                 }
             }
             pendingTask = task
@@ -203,43 +219,32 @@ public final class MeiHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
     }
 
     public func channelInactive(context: ChannelHandlerContext) {
-        pendingTask?.cancel()
+        if writer?.hasAnswered != true { pendingTask?.cancel() }
+        writer = nil
         pendingTask = nil
     }
 
-    private func respond(channel: Channel, head: HTTPRequestHead, body: ByteBuffer) async {
-        let writer = ResponseWriter(channel: channel, router: router)
+    private func respond(writer: ResponseWriter, head: HTTPRequestHead, body: ByteBuffer) async {
         let data = body.getData(at: body.readerIndex, length: body.readableBytes) ?? Data()
-        do {
-            try await HTTPRequestLimiter.ensure(uri: head.uri, body: data)
-        } catch {
-            writer.jsonResponse(
-                status: .payloadTooLarge, contentType: "application/json",
-                body: router.serializer.errorPayload(error.localizedDescription, code: "payload_too_large"))
-            writer.close()
-            return
-        }
-
         switch await router.route(method: head.method, uri: head.uri, body: data) {
         case .plain(let status, let contentType, let body):
             writer.jsonResponse(status: status, contentType: contentType, body: body)
-            writer.close()
         case .stream(let request):
-            await writer.streamSSE(request: request, engine: router.engine, config: config)
+            await writer.streamSSE(request: request)
         case .notFound:
             writer.jsonResponse(
                 status: .notFound, contentType: "application/json",
                 body: router.serializer.errorPayload("no such route: \(head.method) \(head.uri)", code: "not_found"))
-            writer.close()
         }
     }
 
     public func errorCaught(context: ChannelHandlerContext, error: Error) {
+        guard !claimed else { return } // an earlier request owns the response
+        claimed = true
         let writer = ResponseWriter(channel: context.channel, router: router)
         writer.jsonResponse(
             status: .internalServerError, contentType: "application/json",
             body: router.serializer.errorPayload(error.localizedDescription, code: "internal_error"))
-        writer.close()
     }
 }
 
@@ -284,7 +289,7 @@ public final class MeiHTTPServer: @unchecked Sendable {
                 channel.pipeline.addHandler(ByteToMessageHandler(HTTPRequestDecoder())).flatMap {
                     channel.pipeline.addHandler(HTTPResponseEncoder())
                 }.flatMap {
-                    channel.pipeline.addHandler(MeiHTTPHandler(router: router, config: config))
+                    channel.pipeline.addHandler(MeiHTTPHandler(router: router))
                 }
             }
             .childChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)

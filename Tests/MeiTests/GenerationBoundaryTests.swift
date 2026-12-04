@@ -1,0 +1,132 @@
+import Foundation
+import MLXLMCommon
+import NIOCore
+import NIOEmbedded
+import NIOHTTP1
+import XCTest
+@testable import MeiCore
+
+private struct ScriptedService: InferenceService {
+    let config = ServerConfig(modelDirectory: "unused", servedModelID: "fixture")
+    let script: @Sendable (@escaping Engine.EventSink) async throws -> Void
+    func deliverChat(request: ChatRequest, emit: @escaping Engine.EventSink) async throws { try await script(emit) }
+    func chatRun(request: ChatRequest) async throws -> GenerationRun { throw EngineError.modelNotLoaded }
+    func completionRun(request: CompletionRequest) async throws -> GenerationRun { throw EngineError.modelNotLoaded }
+    func statusResponse(startedAt: Date) async -> MeiStatusResponse { fatalError("unexpected status request") }
+}
+
+final class GenerationBoundaryTests: XCTestCase {
+    private let request = #"{"model":"fixture","messages":[{"role":"user","content":"hello"}],"stream":true}"#
+
+    func testMalformedToolInfoCannotCommitSuccess() async throws {
+        let info = GenerateCompletionInfo(promptTokenCount: 1, generationTokenCount: 3,
+            promptTime: 0, generationTime: 0, toolCallProtocolFailure: .malformedEnvelope)
+        let error = try XCTUnwrap(Engine.terminalGenerationError(info))
+        XCTAssertNotNil(Engine.terminalGenerationError(nil))
+        for visible in [false, true] {
+            let service = ScriptedService { emit in
+                try emit(.prefill(completed: 1, total: 1))
+                if visible {
+                    try emit(.toolCallDelta(.init(index: 0, id: "call", type: "function",
+                        function: .init(name: "write", arguments: "{"))))
+                }
+                throw error
+            }
+            let channel = EmbeddedChannel()
+            let writer = ResponseWriter(channel: channel, router: Router(engine: service))
+            await writer.streamSSE(request: try ChatRequest(json: Data(request.utf8)))
+            channel.embeddedEventLoop.run()
+            guard case .head(let head)? = try channel.readOutbound(as: HTTPServerResponsePart.self) else {
+                return XCTFail("missing response")
+            }
+            XCTAssertEqual(head.status, visible ? .ok : .internalServerError)
+            XCTAssertEqual(head.headers.first(name: "connection"), "close")
+            var body = ""
+            while let part = try channel.readOutbound(as: HTTPServerResponsePart.self) {
+                if case .body(.byteBuffer(let bytes)) = part { body += String(buffer: bytes) }
+            }
+            XCTAssertTrue(body.contains("malformed tool-call envelope"))
+            XCTAssertEqual(body.contains("stream_error"), visible)
+            XCTAssertFalse(body.contains("[DONE]"))
+        }
+    }
+
+    func testPipeliningCannotReplaceOwnerOnDisconnect() async throws {
+        let events = TestRecorder()
+        let service = ScriptedService { _ in
+            events.record("started")
+            do { try await Task.sleep(for: .seconds(20)) }
+            catch { events.record("cancelled"); throw error }
+        }
+        let channel = await NIOAsyncTestingChannel(handler: MeiHTTPHandler(router: Router(engine: service)))
+        for _ in 0..<2 {
+            try await channel.writeInbound(HTTPServerRequestPart.head(.init(version: .http1_1,
+                method: .POST, uri: "/v1/chat/completions")))
+            try await channel.writeInbound(HTTPServerRequestPart.body(ByteBuffer(string: request)))
+            try await channel.writeInbound(HTTPServerRequestPart.end(nil))
+        }
+        await waitUntil("one owner entered") { events.contains("started") }
+        _ = try await channel.finish()
+        await waitUntil("owner cancelled") { events.contains("cancelled") }
+        XCTAssertEqual(events.recorded, ["started", "cancelled"])
+    }
+
+    func testFinalResponseClosesWhileProducerStillOwnsCleanup() async throws {
+        let drain = TestLatch()
+        let events = TestRecorder()
+        let service = ScriptedService { emit in
+            try emit(.finish(GenerationRun()))
+            await drain.wait()
+            events.record(Task.isCancelled ? "cancelled" : "drained")
+        }
+        let channel = await NIOAsyncTestingChannel(handler: MeiHTTPHandler(router: Router(engine: service)))
+        try await channel.writeInbound(HTTPServerRequestPart.head(.init(version: .http1_1,
+            method: .POST, uri: "/v1/chat/completions")))
+        try await channel.writeInbound(HTTPServerRequestPart.body(ByteBuffer(string: request)))
+        try await channel.writeInbound(HTTPServerRequestPart.end(nil))
+        let closed = TestRecorder()
+        channel.closeFuture.whenComplete { _ in closed.record("closed") }
+        await waitUntil("response finished without waiting for drain") { closed.contains("closed") }
+        drain.open()
+        await waitUntil("cleanup completed") { !events.recorded.isEmpty }
+        XCTAssertEqual(events.recorded, ["drained"])
+        _ = try await channel.finish(acceptAlreadyClosed: true)
+    }
+
+    func testWireByteBudgetRecoversOnlyAfterFlush() {
+        var budget = OutboundBudget(limit: 100)
+        XCTAssertTrue(budget.reserve(80)); XCTAssertFalse(budget.reserve(21))
+        XCTAssertTrue(budget.reserve(20)); XCTAssertFalse(budget.reserve(1))
+        budget.release(80); XCTAssertTrue(budget.reserve(80))
+        XCTAssertEqual(budget.outstanding, 100)
+    }
+
+    func testPersistentCacheKeysDependOnContentsAndGeometry() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var config = ServerConfig(modelDirectory: root.path, servedModelID: "unchanged")
+        config.kvCacheDir = root.path
+        let weights = root.appendingPathComponent("model.safetensors")
+        try Data("{}".utf8).write(to: root.appendingPathComponent("config.json"))
+        XCTAssertNotEqual(PrefixCacheNamespace.key(for: config), PrefixCacheNamespace.key(for: config))
+        try Data([1, 2]).write(to: weights)
+        let first = PrefixCacheNamespace.key(for: config)
+        XCTAssertEqual(first, PrefixCacheNamespace.key(for: config))
+        try Data([2, 1]).write(to: weights)
+        let second = PrefixCacheNamespace.key(for: config)
+        XCTAssertNotEqual(first, second)
+        config.maxKVWindowSize = 512
+        XCTAssertNotEqual(second, PrefixCacheNamespace.key(for: config))
+    }
+
+    func testSwapWindowIsIndependentOfIntermediateReads() {
+        func busy(_ seconds: [Int]) -> Bool {
+            var swap = SwapActivity()
+            return seconds.map { second in
+                swap.isBusy(pages: UInt64(5_000 + second * 512), pageSize: 16_384, now: Double(second))
+            }.last!
+        }
+        XCTAssertTrue(busy([0, 5])); XCTAssertTrue(busy(Array(0...5)))
+    }
+}

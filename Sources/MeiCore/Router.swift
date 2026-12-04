@@ -26,19 +26,55 @@ public final class ResponseSerializer: @unchecked Sendable {
     }
 }
 
+public protocol InferenceService: Sendable {
+    var config: ServerConfig { get }
+    func chatRun(request: ChatRequest) async throws -> GenerationRun
+    func completionRun(request: CompletionRequest) async throws -> GenerationRun
+    /// Emit events serially. A successful finish can precede method return;
+    /// the operation is not complete until backend cleanup has drained.
+    func deliverChat(request: ChatRequest, emit: @escaping @Sendable (StreamEvent) throws -> Void) async throws
+    func statusResponse(startedAt: Date) async -> MeiStatusResponse
+}
+
+extension Engine: InferenceService {
+    public nonisolated func statusResponse(startedAt: Date) async -> MeiStatusResponse {
+        let report = Engine.liveMemoryReport()
+        let cache = cacheStatus()
+        let scheduler = Router.schedulerStatus(await schedulerSnapshot())
+        return MeiStatusResponse(
+            runtimePolicies: runtimePolicyStatus(),
+            status: "ok",
+            model: config.servedModelID,
+            contextCap: contextCap, contextMode: config.automaticContext ? "auto" : "fixed",
+            availableContextTokens: availableContextTokens(),
+            activeKVSpill: activeKVSpillStatus(),
+            prefillStepSize: config.prefillStepSize,
+            greedyCompletionPrefillStepSize: config.greedyCompletionPrefillStepSize,
+            maxTokens: config.maxTokensDefault,
+            kvBits: config.kvBits,
+            cacheReuse: config.cacheReuse,
+            uptimeSeconds: Int(Date().timeIntervalSince(startedAt)),
+            memory: report,
+            cache: cache,
+            scheduler: scheduler)
+    }
+}
+
 /// OpenAI-shape API router. Pure request→response mapping; the engine owns
 /// all inference state.
 public final class Router: @unchecked Sendable {
-    public let engine: Engine
-    public let config: ServerConfig
+    public let engine: any InferenceService
+    public var config: ServerConfig { engine.config }
     public let serializer = ResponseSerializer()
     public let startedAt: Date
 
-    public init(engine: Engine, config: ServerConfig) {
+    public init(engine: any InferenceService) {
         self.engine = engine
-        self.config = config
         self.startedAt = Date()
     }
+
+    @available(*, deprecated, message: "The loaded engine owns the effective serving configuration")
+    public convenience init(engine: Engine, config: ServerConfig) { self.init(engine: engine) }
 
     public enum RouteResult {
         case plain(status: HTTPResponseStatus, contentType: String, body: String)
@@ -73,25 +109,7 @@ public final class Router: @unchecked Sendable {
     }
 
     private func status() async -> RouteResult {
-        let report = Engine.liveMemoryReport()
-        let cache = engine.cacheStatus()
-        let scheduler = Self.schedulerStatus(await engine.schedulerSnapshot())
-        let response = MeiStatusResponse(
-            runtimePolicies: engine.runtimePolicyStatus(),
-            status: "ok",
-            model: config.servedModelID,
-            contextCap: engine.contextCap, contextMode: config.automaticContext ? "auto" : "fixed",
-            availableContextTokens: engine.availableContextTokens(),
-            activeKVSpill: engine.activeKVSpillStatus(),
-            prefillStepSize: config.prefillStepSize,
-            greedyCompletionPrefillStepSize: config.greedyCompletionPrefillStepSize,
-            maxTokens: config.maxTokensDefault,
-            kvBits: config.kvBits,
-            cacheReuse: engine.config.cacheReuse,
-            uptimeSeconds: Int(Date().timeIntervalSince(startedAt)),
-            memory: report,
-            cache: cache,
-            scheduler: scheduler)
+        let response = await engine.statusResponse(startedAt: startedAt)
         return .plain(status: .ok, contentType: "application/json", body: serializer.json(response))
     }
 
@@ -125,14 +143,14 @@ public final class Router: @unchecked Sendable {
 
     private func chat(body: Data) async -> RouteResult {
         do {
-            let request = try ChatRequest(json: body)
+            var request = try ChatRequest(json: body)
             try SenseNovaSupport.validateInput(request, textOnly: engine.config.isSenseNovaLoop)
             try InklingSupport.validateInput(request, enabled: engine.config.isInklingMini)
             // Structured requests are validated and compiled BEFORE
             // generation: compiler rejections and unsupported combinations
             // are HTTP 400, including for streaming requests (the response
             // has not started yet). Ordinary text requests skip this.
-            try Self.validateStructuredRequest(request)
+            request.compiledFormat = try Self.validateStructuredRequest(request)
             if request.stream {
                 return .stream(request: request)
             }
@@ -275,12 +293,13 @@ public final class Router: @unchecked Sendable {
     ///   are separately proven compatible.
     /// `text` (and an absent field) keeps the ordinary path untouched.
     /// Pure and static so the contract is unit-testable without an Engine.
-    public static func validateStructuredRequest(_ request: ChatRequest) throws {
-        guard request.responseFormat != .text else { return }
+    @discardableResult
+    public static func validateStructuredRequest(_ request: ChatRequest) throws -> CompiledResponseFormat? {
+        guard request.responseFormat != .text else { return nil }
         if let tools = request.tools, !tools.isEmpty {
             throw ResponseFormatError.structuredToolsUnsupported
         }
-        _ = try JSONSchemaCompiler.compile(request.responseFormat)
+        return try JSONSchemaCompiler.compile(request.responseFormat)
     }
 
     public static func errorStatus(_ error: EngineError) -> HTTPResponseStatus {
@@ -480,7 +499,7 @@ public final class Router: @unchecked Sendable {
         var headers = HTTPHeaders()
         headers.add(name: "content-type", value: "text/event-stream")
         headers.add(name: "cache-control", value: "no-cache")
-        headers.add(name: "connection", value: "keep-alive")
+        headers.add(name: "connection", value: "close")
         headers.add(name: "x-accel-buffering", value: "no")
         return headers
     }

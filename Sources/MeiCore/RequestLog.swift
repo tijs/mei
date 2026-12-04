@@ -34,6 +34,7 @@ import Foundation
 public enum RequestLog {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var handle: FileHandle?
+    nonisolated(unsafe) private static var timelineHandle: FileHandle?
     nonisolated(unsafe) private static var startedAt = Date()
 
     /// Opens (or creates) the log at `path`. Called once at startup. A path
@@ -52,7 +53,17 @@ public enum RequestLog {
         }
         fileHandle.seekToEndOfFile()
         handle = fileHandle
+        let sidecar = path + ".lifecycle.jsonl"
+        if !fm.fileExists(atPath: sidecar) { fm.createFile(atPath: sidecar, contents: nil) }
+        timelineHandle = FileHandle(forWritingAtPath: sidecar)
+        timelineHandle?.seekToEndOfFile()
         startedAt = Date()
+    }
+
+    static func recordTimeline(id: String, milliseconds: [String: Double]) {
+        guard var line = try? JSONSerialization.data(withJSONObject: ["request_id": id, "since_receipt_ms": milliseconds]) else { return }
+        line.append(10)
+        lock.withLock { try? timelineHandle?.write(contentsOf: line) }
     }
 
     public static var isEnabled: Bool {
@@ -76,6 +87,7 @@ public enum RequestLog {
         let line = """
         {"t":\(num(now.timeIntervalSince1970)),\
         "uptime_s":\(num(now.timeIntervalSince(startedAt))),\
+        "request_id":"\(RequestTimeline.current?.id ?? "")",\
         "kind":"\(kind)",\
         "priority":"\(run.priority)",\
         "queue_wait_ms":\(num(run.queueWaitMilliseconds)),\

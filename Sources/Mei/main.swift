@@ -28,14 +28,15 @@ struct MeiMain {
             exit(ModelPull.run(profileName: args[1], destination: dest,
                                dryRun: args.contains("--dry-run")))
         }
-        let config: ServerConfig
+        let plan: ResolvedServingPlan
         do {
-            config = try ServerConfig.parse()
+            plan = try ResolvedServingPlan.parse(arguments: args)
         } catch {
             FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n\n\(ServerConfig.usage)\n".utf8))
             exit(2)
         }
 
+        let config = plan.config
         if !config.requestLogPath.isEmpty {
             RequestLog.configure(path: config.requestLogPath)
             if RequestLog.isEnabled {
@@ -54,58 +55,6 @@ struct MeiMain {
             fflush(stdout)
         }
 
-        if config.isInklingMini {
-            let kernelCap = InklingSupport.runtimeContextCap(config)
-            InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
-            print("mei: Inkling 2 Mini text profile selected")
-        }
-        let routedText = config.routedTextEnvironment(environment: ProcessInfo.processInfo.environment)
-        config.optimizationProfile.applyRuntimeEnvironment(
-            force: config.requestedOptimizationProfile.isQwen35MoE && !config.modelTuningWasDetected,
-            modelDirectory: config.modelDirectory)
-        for (name, value) in routedText { setenv(name, value, 0) }
-        if !routedText.isEmpty {
-            let precision = config.selectedQwen3BitPreset ? "Q3" : "Q4"
-            print("mei: model profile selected \(precision) routed text kernels")
-        }
-        if let tuning = config.modelTuning {
-            let kernelEnvironment = tuning.retainedKernelEnvironment(
-                prefillStepSize: config.prefillStepSize,
-                compiledDecode: config.enableCompiledDecode,
-                environment: ProcessInfo.processInfo.environment)
-            for (name, value) in kernelEnvironment {
-                setenv(name, value, 0)
-            }
-            if !kernelEnvironment.isEmpty {
-                print("mei: model profile selected eligible Groot blocked prefill with stock decode (prefill \(config.prefillStepSize))")
-            }
-        }
-        print("mei: optimization profile \(config.optimizationProfile.rawValue) (requested \(config.requestedOptimizationProfile.rawValue), prefill \(config.prefillStepSize), compiled-decode \(config.enableCompiledDecode), kv-window \(config.maxKVWindowSize), ssm-anchors \(config.ssmAnchorBoundaryCount))")
-        // If the operator sets no flags, the profile is choosing for them — so
-        // say what it chose. Silent auto-tuning is only an improvement if it is
-        // visible when something looks wrong.
-        if config.optimizationProfile.isQwen35MoE {
-            let compile = ProcessInfo.processInfo.environment["VMLX_ENABLE_UNSAFE_COMPILE"] ?? "unset"
-            let fused = ProcessInfo.processInfo.environment["VMLX_FUSED_GATE_UP_CACHE_LIMIT_BYTES"] ?? "unset"
-            print("mei: profile applied max-tokens \(config.maxTokensDefault)"
-                + ", unsafe-compile \(compile), fused-gate-up-limit \(fused)")
-        }
-        if config.modelTuning == nil, routedText.isEmpty, config.optimizationProfile.isQwen35MoE {
-            // Architecture fields alone cannot identify these models. If no
-            // curated fingerprint matches, explain the safe fallback and the
-            // available explicit profiles.
-            print("mei: no supported artifact profile recognized; serving on architecture "
-                + "defaults, which are safe but not tuned. If this is a "
-                + "supported model, naming it loads its measured settings: "
-                + ModelTuningRegistry.names.joined(separator: ", "))
-        }
-        if let tuning = config.modelTuning {
-            print("mei: model profile \(tuning.name) (\(config.modelTuningWasDetected ? "automatic" : "explicit")) — \(tuning.model)")
-            if let clamped = config.prefillStepClampedFrom {
-                print(ModelOptimizationProfile.prefillClampMessage(
-                    from: clamped, to: config.prefillStepSize))
-            }
-        }
         // Alignment is checked for EVERY model, not only profiles that declare
         // requiresAlignedWeights. Misaligned tensors cannot be mmap'd, so MLX
         // copies them into anonymous RAM at load, and the cost scales with how
@@ -155,7 +104,7 @@ struct MeiMain {
         fflush(stdout)
         let engine: Engine
         do {
-            engine = try await Engine.load(config: config)
+            engine = try await Engine.load(plan: plan)
         } catch {
             FileHandle.standardError.write(Data("mei: model load failed: \(error.localizedDescription)\n".utf8))
             exit(1)
@@ -168,7 +117,7 @@ struct MeiMain {
         print("mei: memory after load: active \(loaded?.activeMemory ?? -1) cache \(loaded?.cacheMemory ?? -1) peak \(loaded?.peakMemory ?? -1) bytes; limit \(Memory.memoryLimit) cache-limit \(Memory.cacheLimit)")
         fflush(stdout)
 
-        let router = Router(engine: engine, config: config)
+        let router = Router(engine: engine)
         let server: MeiHTTPServer
         do {
             server = try MeiHTTPServer(router: router, config: config)
