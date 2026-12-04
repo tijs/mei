@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [0.22.0] - 2026-12-04
+
+- Preserve model-generated whitespace in buffered chat, including indentation and the newlines before a stop string. Streaming and buffered chat return the same text.
+- Select the active SSD KV volume with `--kv-spill-dir`, and see the resolved directory in `/v1/mei/status`. The reusable disk prefix cache retains its own configuration.
+
 ## [0.21.0] - 2026-12-02
 
 - Recognize qualified Qwen3.6 text and Ornith checkpoints and select routed expert kernels automatically on a 32 GiB M1 Max. See the [release measurements and settings](docs/RELEASE-0.21.0.md).

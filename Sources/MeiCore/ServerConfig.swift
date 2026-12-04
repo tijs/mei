@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.21.0"
+    public static let version = "0.22.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -102,6 +102,20 @@ public struct ServerConfig: Sendable {
     /// alone covers non-hybrid topologies). Empty means no directory has
     /// been selected yet. cacheMode resolves whether a disk tier is needed.
     public var kvCacheDir: String = "" { didSet { disposableKVCache = false } }
+    /// Active request pages, independent of the reusable prefix cache.
+    public var activeKVSpillDirectory: URL?
+    var resolvedActiveKVSpillDirectory: URL {
+        (activeKVSpillDirectory ?? FileManager.default.temporaryDirectory).resolvingSymlinksInPath()
+    }
+
+    func validateActiveKVSpillDirectory() throws {
+        guard activeKVSpillDirectory != nil else { return }
+        let directory = resolvedActiveKVSpillDirectory
+        let values = try? directory.resourceValues(forKeys: [.isDirectoryKey, .isWritableKey])
+        guard values?.isDirectory == true, values?.isWritable == true else {
+            throw ConfigError.invalidValue("--kv-spill-dir requires an existing writable directory: \(directory.path)")
+        }
+    }
     /// Set when `--ssm-anchor-boundaries` caused a disposable KV directory to
     /// be created that the operator did not ask for, so startup can say so.
     public var autoEnabledAnchorKVCacheDir: Bool = false
@@ -355,6 +369,12 @@ public extension ServerConfig {
             case "--kv-cache-dir":
                 config.kvCacheDir = try value()
                 config.kvCacheDirExplicit = true
+            case "--kv-spill-dir":
+                let path = try value()
+                guard !path.isEmpty else {
+                    throw ConfigError.invalidValue("--kv-spill-dir requires a directory path")
+                }
+                config.activeKVSpillDirectory = URL(fileURLWithPath: path, isDirectory: true)
             case "--ssm-rederive":
                 config.enableSSMReDerive = try parseBool(flag, value())
             case "--compiled-decode":
@@ -675,6 +695,8 @@ public extension ServerConfig {
                                 selected. Conflicts with memory/off modes.
                                 Legacy --cache-reuse remains supported; prefer
                                 --cache-mode for new configurations.
+      --kv-spill-dir DIR        Existing writable directory for active SSD KV.
+                                Defaults to the system temporary directory.
 
     Misc:
       --log-requests BOOL  Log each request's token counts (default false)

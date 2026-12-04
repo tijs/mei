@@ -773,6 +773,7 @@ public struct MeiActiveKVSpillStatus: Sendable, Codable {
     public var lastBytesRead: UInt64?
     public var lastBytesWritten: UInt64?
     public var lastPrefillBytesRead: UInt64?
+    public var directory: String? = nil
 }
 
 /// Admission/scheduling counters surfaced by /v1/mei/status (translated from

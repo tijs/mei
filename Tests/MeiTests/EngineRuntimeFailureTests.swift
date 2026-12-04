@@ -76,6 +76,22 @@ final class EngineRuntimeFailureTests: XCTestCase {
         XCTAssertEqual(response.text, piece)
     }
 
+    func testChatPreservesCodeIndentationAndNewlineInBothModes() async throws {
+        let piece = "\n    return 42\n"
+        let engine = engine(invalidAt: nil, piece: piece)
+        let request = try ChatRequest(json: Data(
+            #"{"model":"test/fake","messages":[{"role":"user","content":"hello"}],"max_tokens":1,"temperature":0}"#.utf8))
+        let response = try await engine.chatRun(request: request)
+        XCTAssertEqual(response.text, piece)
+
+        var text = ""
+        for try await event in await engine.chatRunStreaming(request: request) {
+            if case .chunk(let chunk) = event { text += chunk }
+            if case .finish(let run) = event { XCTAssertEqual(run.text, piece) }
+        }
+        XCTAssertEqual(text, piece)
+    }
+
     func testBufferedChatAndCompletionSurfaceDecodeFailure() async throws {
         let chat = engine(invalidAt: 1)
         do {

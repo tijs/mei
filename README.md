@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.21.0 release notes](docs/RELEASE-0.21.0.md) cover the automatic text presets and their measured performance.
+[Mei 0.22.0 release notes](docs/RELEASE-0.22.0.md) cover chat whitespace and active SSD KV placement.
 
 ## What you need
 
@@ -162,6 +162,11 @@ curl -s http://127.0.0.1:8024/v1/mei/status | jq '{contextMode, contextCap, avai
 
 On the qualified 32 GiB M1 Max, automatic SSD spill extends the combined window to 67,584 tokens for Groot, 49,152 for Inkling vocabulary Q4, 36,864 for original Inkling and Qwen text, and 28,672 for Qwen vision and Ornith. Mei uses RAM when it fits. Full-attention layers read their spilled history from disk during decode. See the [0.20.0 qualification](docs/RELEASE-0.20.0.md) for measured rates and tested configurations.
 
+Use `--kv-spill-dir /path/to/directory` to place active KV pages on another
+volume. Mei checks free space on the selected volume before admitting a spill
+request and reports the resolved directory in `activeKVSpill.directory` at
+`/v1/mei/status`. The directory must already exist and be writable.
+
 | Mac unified memory | Example fixed cap | Evidence and trade-off |
 |---|---:|---|
 | 24 GB | 8,192 | A starting point for a model that fits alongside macOS. |
@@ -245,6 +250,7 @@ Use `mei --help` for the full list of options. Common settings are:
 | `--context-cap auto\|TOKENS` | Choose automatic sizing or a fixed total at launch. See [Choose a context limit](#choose-a-context-limit). |
 | `--max-tokens TOKENS` | Set the server's maximum reply length |
 | `--kv-cache-dir DIR` | Configure an on-disk KV cache; support varies by model |
+| `--kv-spill-dir DIR` | Place active SSD KV pages in an existing writable directory |
 
 Run separate Mei processes on different ports to serve multiple models. By
 default, each process executes one generation at a time with a bounded queue.

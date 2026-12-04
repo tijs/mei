@@ -143,6 +143,10 @@ final class MeiAcceptanceTests: XCTestCase {
         let (control, response) = try post("/chat/completions", json: payload)
         XCTAssertEqual(response.statusCode, 200)
         let text = content(try choice(dict(control)))
+        payload["stream"] = true
+        let (streamedControl, streamedResponse) = try post("/chat/completions", json: payload)
+        XCTAssertEqual(streamedResponse.statusCode, 200)
+        XCTAssertEqual(content(try choice(assembleSSE(streamedControl))), text)
         let stop = String(text.trimmingCharacters(in: .whitespacesAndNewlines).suffix(1))
         guard !stop.isEmpty else {
             XCTFail("The unstopped control returned no visible text")

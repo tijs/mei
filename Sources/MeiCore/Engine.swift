@@ -80,14 +80,14 @@ public actor Engine {
     public nonisolated let contextCap: Int
     private let residentContextCap: Int
 
-    private static var spillDirectory: URL { FileManager.default.temporaryDirectory }
+    private nonisolated let spillDirectory: URL
 
     private struct ContextPlacement {
         let reply: Int
         var spillBytes: Int? = nil
     }
 
-    private static func diskHeadroom() -> Int {
+    private nonisolated func diskHeadroom() -> Int {
         guard let available = try? spillDirectory.resourceValues(
             forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity else { return 0 }
         // Leave room for the OS, other processes and the independent prefix cache.
@@ -96,7 +96,7 @@ public actor Engine {
 
     public nonisolated func availableContextTokens() -> Int {
         let headroom = ContextHeadroom.sample(allocatorLimit: config.memoryLimitBytes)
-        let disk = spillGeometry.map { _ in Self.diskHeadroom() } ?? 0
+        let disk = spillGeometry.map { _ in diskHeadroom() } ?? 0
         return reservations.withLock { budget in
             let resident = budget.available(cap: residentContextCap, profile: contextProfile, headroom: headroom)
             guard let spillGeometry, let spillContextCap else { return resident }
@@ -114,7 +114,7 @@ public actor Engine {
             residentContextCap: residentContextCap,
             reservedDiskBytes: reservations.withLock { $0.reservedDisk },
             lastBytesRead: last?.bytesRead, lastBytesWritten: last?.bytesWritten,
-            lastPrefillBytesRead: last?.prefillBytesRead)
+            lastPrefillBytesRead: last?.prefillBytesRead, directory: spillDirectory.path)
     }
 
     private func reserve(_ id: UUID, prompt: Int, maxTokens: Int?) async throws -> ContextPlacement {
@@ -150,7 +150,7 @@ public actor Engine {
            let liveBytes = spillGeometry.residentBytes(forTokens: total),
            let diskBytes = spillGeometry.diskBytes(forTokens: total) {
             let (ramBytes, overflow) = liveBytes.addingReportingOverflow(spillWorkspaceBytes)
-            let diskRoom = Self.diskHeadroom()
+            let diskRoom = diskHeadroom()
             if !overflow, reservations.withLock({ budget in
                 budget.reserveSpill(
                     id: id, residentBytes: ramBytes, diskBytes: diskBytes,
@@ -173,7 +173,7 @@ public actor Engine {
         parameters.maxKVSize = contextCap
         do {
             return try model.newSpillCache(
-                parameters: parameters, directory: Self.spillDirectory,
+                parameters: parameters, directory: spillDirectory,
                 pageTokens: geometry.pageTokens, byteLimit: bytes)
         } catch {
             throw spillPreparationError(error, placement: placement)
@@ -245,6 +245,7 @@ public actor Engine {
         self.spillContextCap = limits.spill
         self.residentContextCap = limits.resident
         self.spillGeometry = supportedSpill
+        self.spillDirectory = config.resolvedActiveKVSpillDirectory
         let prefixCapacity = supportedSpill != nil && config.cacheReuse ? config.prefixCacheLimitBytes : 0
         self.spillPrefixCache = prefixCapacity > 0
             ? ActiveKVSpillPrefixCache(maxResidentBytes: prefixCapacity) : nil
@@ -268,6 +269,7 @@ public actor Engine {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
         }
         try config.resolveRuntimePolicies()
+        try config.validateActiveKVSpillDirectory()
         var modelConfiguration = try await FlintSupport.prepare(
             directory: directory, enabled: config.enableFlint, janghEnabled: config.enableFlintJANGH)
         if config.isSenseNovaLoop {
@@ -1156,7 +1158,7 @@ public actor Engine {
         if !cancelled, let error = Self.terminalGenerationError(info) { throw error }
         Self.completeRunForClient(
             &run, info: info, fallbackPromptTokens: tokens.count,
-            restoreTracker: restoreTracker, iterationStart: iterationStart, preserveTextWhitespace: true)
+            restoreTracker: restoreTracker, iterationStart: iterationStart)
         run.wallMilliseconds = Date().timeIntervalSince(iterationStart) * 1000
         if cancelled {
             run.finishReason = "cancelled"
@@ -1491,8 +1493,7 @@ public actor Engine {
         info: GenerateCompletionInfo?,
         fallbackPromptTokens: Int,
         restoreTracker: CacheRestoreTracker,
-        iterationStart: Date,
-        preserveTextWhitespace: Bool = false
+        iterationStart: Date
     ) {
         if let info {
             run.promptTokenCount = info.promptTokenCount
@@ -1509,9 +1510,6 @@ public actor Engine {
         run.cachedTokenCount = restoreTracker.restoredTokens
         run.cacheHit = restoreTracker.isCacheHit
         if run.prefillMilliseconds == 0 { run.prefillMilliseconds = Date().timeIntervalSince(iterationStart) * 1000 }
-        if !preserveTextWhitespace {
-            run.text = run.text.trimmingCharacters(in: .whitespacesAndNewlines)
-        }
     }
 
     public static func mapStopReason(_ reason: GenerateStopReason, toolCallCount: Int) -> String {

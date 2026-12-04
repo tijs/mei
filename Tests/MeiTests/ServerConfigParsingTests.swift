@@ -40,6 +40,17 @@ final class ServerConfigParsingTests: XCTestCase {
 
     let base = ["--model-dir", "/tmp/model", "--served-model-id", "mei/model"]
 
+    func testActiveSpillDirectoryIsIndependentOfPrefixCache() throws {
+        let directory = FileManager.default.temporaryDirectory
+        let config = try parse(["--kv-cache-dir", "/tmp/prefix", "--kv-spill-dir", directory.path])
+        XCTAssertEqual(config.kvCacheDir, "/tmp/prefix")
+        XCTAssertEqual(config.resolvedActiveKVSpillDirectory.path, directory.resolvingSymlinksInPath().path)
+        XCTAssertNoThrow(try config.validateActiveKVSpillDirectory())
+        XCTAssertThrowsError(try parse(["--kv-spill-dir", ""]))
+        let missing = try parse(["--kv-spill-dir", directory.appendingPathComponent(UUID().uuidString).path])
+        XCTAssertThrowsError(try missing.validateActiveKVSpillDirectory())
+    }
+
     /// Machines this project has measured on report ~26.8 GB recommended
     /// working set. Tests pin it rather than asking the GPU, so a result does
     /// not depend on which machine runs the suite.
