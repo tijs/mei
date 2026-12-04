@@ -80,6 +80,10 @@ The 0.17.0 Q4 control scored **20/25** on the task suite. The original historica
 
 The 26,624-token window allows room for both the prompt and response. A greedy raw completion retrieved an early value from a 26,368-token prompt in 134 seconds of uncached prefill. The same process accepted 26,623 input tokens and returned one output token at the exact cap. Peak footprint across both requests and cancellation recovery was 23.21 GiB. In earlier tests with the 128-token prefill step, near-full retrieval took 173 seconds at the default cap. At 28,672 tokens it took 189 seconds, exceeding the three-minute target. The 32,768-token boundary also worked, with near-full recall taking 222 seconds. A 65,536-token test stopped at the experiment’s 24 GiB process budget. A 200,000-token window remains unverified on this Mac.
 
+### Selective reads during SSD-backed decode
+
+Mei 0.23.0 can rank cold Inkling KV pages using the current attention query. See the [release notes](RELEASE-0.23.0.md) for the opt-in, measured token rates and retrieval trade-off.
+
 ## Original mixed-precision bundle
 
 Install Mei 0.19.0 or later and the Hugging Face `hf` CLI on an Apple Silicon

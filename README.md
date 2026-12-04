@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.22.0 release notes](docs/RELEASE-0.22.0.md) cover chat whitespace and active SSD KV placement.
+[Mei 0.23.0 release notes](docs/RELEASE-0.23.0.md) cover faster Inkling decode with opt-in selective SSD reads.
 
 ## What you need
 

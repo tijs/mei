@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.23.0] - 2026-12-04
+
+- Inkling can optionally rank cold SSD KV pages and read only the highest-scoring pages during decode. On a 32 GiB M1 Max with the vocabulary-Q4 bundle, this raised decode from 1.58 to 4.73 tokens/s at the 49,152-token boundary in a matched retrieval test. Full-history attention remains the default. See the [release notes](docs/RELEASE-0.23.0.md) for the opt-in and its accuracy trade-off.
+
 ## [0.22.0] - 2026-12-04
 
 - Preserve model-generated whitespace in buffered chat, including indentation and the newlines before a stop string. Streaming and buffered chat return the same text.
