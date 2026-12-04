@@ -82,7 +82,9 @@ The 26,624-token window allows room for both the prompt and response. A greedy r
 
 ### Selective reads during SSD-backed decode
 
-Mei 0.23.0 can rank cold Inkling KV pages using the current attention query. See the [release notes](RELEASE-0.23.0.md) for the opt-in, measured token rates and retrieval trade-off.
+Starting with Mei 0.24.0, selective reads are automatic for the verified vocabulary-Q4 bundle on a 32 GiB M1 Max with automatic context and active spill on the startup volume. During SSD-backed decode, Inkling ranks cold KV pages using the current attention query and can read up to 24 selected cold pages alongside the first and recent pages. Prompt prefill uses the full history.
+
+Check `activeKVSpill.decodeMode` and `activeKVSpill.coldPageBudget` in `/v1/mei/status`. To use full-history decode on an eligible setup, start Mei with `VMLX_INKLING_SPILL_COLD_PAGES=0 mei --model inkling-2-mini-mei-q4`. See the [release notes](RELEASE-0.24.0.md) for the qualification results.
 
 ## Original mixed-precision bundle
 

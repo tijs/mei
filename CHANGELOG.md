@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.24.0] - 2026-12-05
+
+- Selective SSD reads are automatic for the verified Inkling vocabulary-Q4 bundle on a 32 GiB M1 Max with automatic context and spill on the startup volume. Near the 49,152-token cap, median warmed decode was 1.60× faster with 44.7% fewer logical SSD reads per generated token. Use `VMLX_INKLING_SPILL_COLD_PAGES=0` for full history. See the [release notes](docs/RELEASE-0.24.0.md) for quality results and verification scope.
+
+- Show the configured SSD decode mode and cold-page budget in `/v1/mei/status`.
+
 ## [0.23.0] - 2026-12-04
 
 - Inkling can optionally rank cold SSD KV pages and read only the highest-scoring pages during decode. On a 32 GiB M1 Max with the vocabulary-Q4 bundle, this raised decode from 1.58 to 4.73 tokens/s at the 49,152-token boundary in a matched retrieval test. Full-history attention remains the default. See the [release notes](docs/RELEASE-0.23.0.md) for the opt-in and its accuracy trade-off.
