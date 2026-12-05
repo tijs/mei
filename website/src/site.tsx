@@ -1,8 +1,9 @@
 import { Hono } from "hono";
-import { models, modelCommands, release, starterModel } from "./data.js";
+import { modelFamilies, models, modelCommands, release, starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 import { ExplainerPage, SystemDiagram } from "./explainer.js";
 import { BenchmarkComparison } from "./benchmark-comparison.js";
+import { EngineComparison } from "./engine-comparison.js";
 
 export function basePath(value = process.env.BASE_PATH ?? "/mei/") {
   if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value))
@@ -34,6 +35,26 @@ function Icon({ name }: { name: "tools" | "chat" | "code" | "arrow" }) {
     >
       <path d={paths[name]} />
     </svg>
+  );
+}
+
+function ModelOption({ model }: { model: (typeof models)[number] }) {
+  return (
+    <article class="model" id={model.id}>
+      <h5>{model.variant}</h5>
+      <p class="model-size">{model.fullName}</p>
+      <p class="model-description">{model.description}</p>
+      <p class="model-preparation">{model.preparation}</p>
+      <div class="model-links">
+        <a href={`https://huggingface.co/${model.repo}`}>Preparation notes ↗</a>
+        <a href={`https://huggingface.co/${model.repo}/tree/${model.revision}`}>Files used by Mei ↗</a>
+      </div>
+      <details class="profile">
+        <summary>Download and run<span class="sr-only"> {model.name}</span></summary>
+        <p>{model.automaticSettings}</p>
+        <Code label={`${model.name} model commands`}>{modelCommands(model)}</Code>
+      </details>
+    </article>
   );
 }
 
@@ -133,6 +154,7 @@ function Page({ base }: { base: string }) {
               independently building or maintaining large software projects.
             </aside>
           </section>
+          <EngineComparison />
           <section
             class="section wrap"
             id="models"
@@ -142,69 +164,53 @@ function Page({ base }: { base: string }) {
               <div>
                 <h2 id="models-title">Recommended models</h2>
               </div>
-              <p>Choose by the unified memory on your Mac and the work you want to do.</p>
+              <p>Choose a model family, then pick the version that fits your Mac and the work you do.</p>
             </div>
-            <p class="repack-explanation">
-              The Groot, Qwen3.6 text and Ornith downloads below are repacks of
-              existing, quantized MLX models. A repack
-              changes the packaged files, for example by removing unused
-              components or adjusting the file layout. The repacking step leaves
-              the retained language-model weights unchanged. Each Mei
-              configuration selects a fixed version and includes the settings we
-              tested with it.{" "}
+            <p class="model-memory-note">
+              <strong>16 GB options</strong> are expected fits based on measurements on a 32 GiB M1 Max.
+              The estimate reserves 4 GiB for macOS and apps and 1 GiB for uncertainty.
+              Start with a 16 GB option on a 24 GB Mac to leave more room for other apps.{" "}
+              <a href="#context">Set up Mei ↗</a>{" · "}
               <a href="#benchmarks">Compare benchmark results ↗</a>
             </p>
-            {([16, 32] as const).map((tier) => (
-              <section class="model-group" aria-labelledby={`models-${tier}`}>
-                <h3 id={`models-${tier}`}>{tier === 16 ? "16 GB RAM" : "32 GB RAM and more"}</h3>
-                <p>{tier === 16
-                  ? "Expected fits based on measurements on a 32 GiB M1 Max. The estimate reserves 4 GiB for macOS and apps and 1 GiB for uncertainty. On a 24 GB Mac, start with this group for more room for other apps."
-                  : "These profiles use more unified memory. Choose the shorter window in setup if you mostly use short prompts."}{" "}
-                  <a href="#context">Set up Mei ↗</a>
-                </p>
-                <div class="model-grid">
-                  {models.filter((model) => model.tier === tier).map((m) => (
-                    <article class="model" id={m.id}>
-                      <div class="model-heading">
-                        <img
-                          class="model-logo"
-                          src={`${base}assets/${"logo" in m ? m.logo : `model-${m.id}.png`}`}
-                          alt=""
-                          width="64"
-                          height="64"
-                          loading="lazy"
-                          decoding="async"
-                        />
-                        <h4>{m.name}</h4>
-                      </div>
-                      <p class="model-size">{m.fullName}</p>
-                      <p class="model-description">{m.description}</p>
-                      <p class="model-preparation">{m.preparation}</p>
-                      <div class="model-links">
-                        <a href={m.modelCard}>Original model card ↗</a>
-                        <a href={`https://huggingface.co/${m.repo}`}>
-                          Preparation notes ↗
-                        </a>
-                        <a
-                          href={`https://huggingface.co/${m.repo}/tree/${m.revision}`}
-                        >
-                          Files used by Mei ↗
-                        </a>
-                        {"guide" in m && (
-                          <>
-                            <a href={m.guide}>Inkling setup and API example ↗</a>
-                            <a href={`${github}#use-mei-with-pi`}>Pi client setup ↗</a>
-                          </>
-                        )}
-                      </div>
-                      <details class="profile">
-                        <summary>Download and run {m.name}</summary>
-                        <p>{m.automaticSettings}</p>
-                        <Code label={`${m.name} model commands`}>{modelCommands(m)}</Code>
-                      </details>
-                    </article>
-                  ))}
+            {modelFamilies.map((family) => (
+              <section class="model-family" aria-labelledby={`family-${family.id}`}>
+                <div class="model-heading">
+                  <img
+                    class="model-logo"
+                    src={`${base}assets/${"logo" in family ? family.logo : `model-${family.id}.png`}`}
+                    alt=""
+                    width="64"
+                    height="64"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div>
+                    <h3 id={`family-${family.id}`}>{family.name}</h3>
+                    <div class="model-links">
+                      <a href={family.modelCard}>Original model card ↗</a>
+                      {"guide" in family && (
+                        <>
+                          <a href={family.guide}>Inkling setup and API example ↗</a>
+                          <a href={`${github}#use-mei-with-pi`}>Pi client setup ↗</a>
+                        </>
+                      )}
+                    </div>
+                  </div>
                 </div>
+                {([16, 32] as const).map((tier) => {
+                  const options = models.filter((model) => model.family === family.id && model.tier === tier);
+                  if (!options.length) return null;
+                  const label = `family-${family.id}-${tier}`;
+                  return (
+                    <div class="model-tier" role="group" aria-labelledby={label}>
+                      <h4 id={label}>{tier === 16 ? "16 GB RAM · expected fit" : "32 GB RAM and more"}</h4>
+                      <div class="model-grid">
+                        {options.map((model) => <ModelOption model={model} />)}
+                      </div>
+                    </div>
+                  );
+                })}
               </section>
             ))}
           </section>

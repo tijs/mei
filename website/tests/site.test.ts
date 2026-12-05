@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
-import { modelCommands, models, release, starterModel } from "../src/data.js";
+import { modelCommands, modelFamilies, models, release, starterModel } from "../src/data.js";
 import { benchmarkReport, benchmarkResults } from "../src/benchmark-results.js";
+import { engineTimings } from "../src/engine-comparison.js";
 
 test("current release matches the binary version and model examples use automatic settings", async () => {
   const config = readFileSync(new URL("../../Sources/MeiCore/ServerConfig.swift", import.meta.url), "utf8");
@@ -15,21 +16,14 @@ test("current release matches the binary version and model examples use automati
   for (const model of models) {
     const card = html.split(`<article class="model" id="${model.id}">`)[1]?.split("</article>")[0];
     assert.ok(card, `missing shared model card for ${model.id}`);
-    assert.ok(card.includes(`Download and run ${model.name}`));
+    assert.ok(card.includes(`Download and run<span class="sr-only"> ${model.name}</span>`));
     assert.ok(card.includes(`mei pull ${model.profile}\nmei setup --model ${model.profile}\nmei`));
     assert.ok(card.includes(model.automaticSettings));
   }
   assert.ok(!html.includes("--model-profile"));
   assert.ok(html.includes("/assets/model-inkling-cobalt.png"));
   assert.ok(readFileSync(new URL("../public/assets/model-inkling-cobalt.png", import.meta.url)).length > 0);
-  const sixteen = html.indexOf('<h3 id="models-16">16 GB RAM</h3>');
-  const thirtyTwo = html.indexOf('<h3 id="models-32">32 GB RAM and more</h3>');
-  assert.ok(sixteen >= 0 && thirtyTwo > sixteen);
-  for (const model of models) {
-    const position = html.indexOf(`<article class="model" id="${model.id}">`);
-    assert.ok(model.tier === 16 ? position > sixteen && position < thirtyTwo : position > thirtyTwo);
-  }
-  assert.ok(html.includes("Expected fits based on measurements on a 32 GiB M1 Max"));
+  assert.ok(html.includes("expected fits based on measurements on a 32 GiB M1 Max"));
   assert.ok(html.includes("mei setup\nmei"));
   const quickstart = html.split('id="get-started"')[1];
   assert.ok(quickstart.includes(modelCommands(starterModel)));
@@ -40,6 +34,30 @@ test("current release matches the binary version and model examples use automati
     assert.ok(!html.includes(old), `old release detail: ${old}`);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length, "copy controls and sections must have unique IDs");
+});
+
+test("model families group their available memory tiers and share artwork", async () => {
+  const html = await (await createSite("/").request("https://test.local/")).text();
+  for (const family of modelFamilies) {
+    const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
+      ?.split("</section>")[0];
+    assert.ok(section, family.name);
+    assert.ok(section.includes(`<h3 id="family-${family.id}">${family.name}</h3>`));
+    assert.equal((section.match(/class="model-logo"/g) ?? []).length, 1);
+    assert.equal((section.match(/Original model card/g) ?? []).length, 1);
+    for (const tier of [16, 32] as const) {
+      const options = section.split(`<h4 id="family-${family.id}-${tier}">`)[1]?.split("<h4")[0];
+      const expected = models.filter((model) => model.family === family.id && model.tier === tier);
+      if (!expected.length) {
+        assert.equal(options, undefined);
+        continue;
+      }
+      assert.ok(options);
+      assert.ok(options.startsWith(tier === 16 ? "16 GB RAM · expected fit" : "32 GB RAM and more"));
+      assert.deepEqual([...options.matchAll(/<article class="model" id="([^"]+)">/g)].map(([, id]) => id),
+        expected.map(({ id }) => id));
+    }
+  }
 });
 
 test("retired comparison routes no longer serve old release details", async () => {
@@ -61,6 +79,21 @@ test("the model benchmark table links each tested profile and its evidence", asy
     assert.ok(row);
     if (result.household !== null) assert.ok(row.includes(`<td>${result.household}/12</td>`));
     if (result.python !== null) assert.ok(row.includes(`<td>${result.python}/3</td>`));
+  }
+});
+
+test("the historical engine comparison appears before model recommendations", async () => {
+  const html = await (await createSite("/").request("https://test.local/")).text();
+  const chartAt = html.indexOf('id="engine-comparison"');
+  assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
+  const chart = html.slice(chartAt).split("</section>")[0];
+  assert.ok(chart.includes("oMLX 0.8.4"));
+  assert.ok(chart.includes("six requests per engine and model"));
+  for (const { id, model, mei, omlx } of engineTimings) {
+    const row = chart.split(`<h4 id="engine-${id}">${model}</h4>`)[1]?.split("<h4")[0];
+    assert.ok(row);
+    assert.ok(row.includes(`${mei.toFixed(2)} s`));
+    assert.ok(row.includes(`${omlx.toFixed(2)} s`));
   }
 });
 

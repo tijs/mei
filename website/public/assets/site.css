@@ -270,13 +270,32 @@ p + p {
 }
 .model-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 52px;
+  grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
+  gap: 36px;
 }
-.repack-explanation {
-  max-width: 900px;
+.model-memory-note {
+  max-width: 72ch;
   margin-bottom: 44px;
   font-size: 15px;
+}
+.model-family {
+  border-top: 1px solid rgba(16, 41, 163, 0.19);
+  padding-block: 34px;
+}
+.model-tier {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: 28px;
+  margin-top: 26px;
+}
+.model-tier + .model-tier {
+  margin-top: 30px;
+}
+.model-tier > h4 {
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.5;
 }
 .model {
   display: flex;
@@ -284,15 +303,15 @@ p + p {
   align-items: flex-start;
   scroll-margin-top: 28px;
 }
-.model h4 {
-  font-family: Anton, "Arial Narrow", sans-serif;
-  font-weight: 400;
-  font-size: 47px;
-  letter-spacing: -0.01em;
+.model h5 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
 }
 .model-heading {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 16px;
   min-height: 64px;
 }
@@ -310,8 +329,12 @@ p + p {
   color: var(--muted);
 }
 .model > .model-description {
-  margin-top: 24px;
+  margin-top: 14px;
   flex: 1;
+}
+.model > .model-description,
+.model > .model-preparation {
+  max-width: 70ch;
 }
 .model-fact {
   display: flex;
@@ -477,6 +500,33 @@ p + p {
 }
 .secondary .bar-fill {
   background: var(--paper);
+}
+.engine-timing .results-panel {
+  margin-inline: 0;
+  margin-bottom: 0;
+}
+.engine-chart-scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 76px 10px 68px;
+  font-size: 11px;
+}
+.engine-chart-model + .engine-chart-model {
+  margin-top: 20px;
+}
+.engine-chart-model h4 {
+  margin-bottom: 6px;
+  font-size: 16px;
+  font-weight: 800;
+}
+.engine-timing .bar-row {
+  grid-template-columns: 56px minmax(0, 1fr) 64px;
+  gap: 12px;
+  min-height: 23px;
+}
+.engine-timing .bar-track {
+  height: 10px;
+  background: #ffffff20;
 }
 .chart-method {
   font-size: 13px;
@@ -890,11 +940,15 @@ pre code {
   .model-grid {
     display: block;
   }
-  .model + .model {
-    margin-top: 48px;
+  .model-tier {
+    display: block;
+    margin-top: 24px;
   }
-  .model h4 {
-    font-size: 43px;
+  .model-tier > h4 {
+    margin-bottom: 12px;
+  }
+  .model + .model {
+    margin-top: 26px;
   }
   .model > .model-description {
     margin-top: 18px;
@@ -1395,7 +1449,5 @@ pre code {
 }
 
 #context { margin-block: 3rem; }
-.model-group + .model-group { margin-top: 3rem; }
-.model-group > p { max-width: 62ch; }
 .setup-choices dt { font-weight: 700; }
 .setup-choices dd { margin: 0 0 0.75rem; }
