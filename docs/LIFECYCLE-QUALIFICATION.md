@@ -1,9 +1,9 @@
 # Generation lifecycle: handoff and release gates
 
-Integrated base: `45533de` (0.24.0). No backend revision, kernel default,
+Integrated base: `62c7a78` (0.24.0). No backend revision, kernel default,
 concurrency default, or package version change. `ba6104b` passed offline tests
-but failed guarded persistent-cache startup twice before readiness. Requalify
-the metadata-only namespace under identical fresh-cache control settings.
+but failed guarded persistent-cache startup twice before readiness. The metadata-only namespace in `df0b1f4` passed the matched startup and
+serving gates. See the [0.25.0 release evidence and exclusions](RELEASE-0.25.0.md).
 
 1. Wait for explicit handoff from the active qualification owner. Reconcile
    that session’s final main revision with this branch in this worktree only.

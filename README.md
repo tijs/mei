@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.24.0 release notes](docs/RELEASE-0.24.0.md) cover the selective SSD read default for the verified Inkling vocabulary-Q4 bundle.
+[Mei 0.25.0 release notes](docs/RELEASE-0.25.0.md) cover streaming completion, slow-reader handling and persistent checkpoint cache isolation.
 
 ## What you need
 

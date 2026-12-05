@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.25.0] - 2026-12-05
+
+- Buffered chat, streaming chat and raw completions now use one generation lifecycle. Malformed tool output cannot end with a success frame. Each HTTP connection owns one request; stalled streaming readers have a 4 MiB outstanding-write limit.
+- Persistent disk prefix caches now distinguish checkpoint installations on local APFS. The first request after upgrading uses a cold namespace. Status polling no longer advances the swap detector used for admission.
+- Request logging can distinguish first response flush, final flush and slot release. Structured requests reuse their validated schema, and Inkling tool arguments are scanned incrementally. See the [release notes](docs/RELEASE-0.25.0.md) for qualification and compatibility details.
+
 ## [0.24.0] - 2026-12-05
 
 - Selective SSD reads are automatic for the verified Inkling vocabulary-Q4 bundle on a 32 GiB M1 Max with automatic context and spill on the startup volume. Near the 49,152-token cap, median warmed decode was 1.60× faster with 44.7% fewer logical SSD reads per generated token. Use `VMLX_INKLING_SPILL_COLD_PAGES=0` for full history. See the [release notes](docs/RELEASE-0.24.0.md) for quality results and verification scope.
