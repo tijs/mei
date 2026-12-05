@@ -72,6 +72,7 @@ test("the model benchmark table links each tested profile and its evidence", asy
   assert.ok(comparison);
   assert.ok(comparison.includes(`href="${benchmarkReport}"`));
   assert.match(comparison, /<caption>One held-out run per profile<\/caption>/);
+  assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
   for (const result of benchmarkResults) {
     const model = models.find(({ profile }) => profile === result.profile);
     assert.ok(model);
@@ -79,6 +80,7 @@ test("the model benchmark table links each tested profile and its evidence", asy
     assert.ok(row);
     if (result.household !== null) assert.ok(row.includes(`<td>${result.household}/12</td>`));
     if (result.python !== null) assert.ok(row.includes(`<td>${result.python}/3</td>`));
+    assert.equal(row.includes(`href="${benchmarkReport}#run-evidence"`), Boolean(result.criticalSafetyFailures));
   }
 });
 

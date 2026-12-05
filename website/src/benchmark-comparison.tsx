@@ -33,7 +33,12 @@ export function BenchmarkComparison() {
               const model = models.find(({ profile }) => profile === result.profile);
               return (
                 <tr>
-                  <th scope="row">{model ? <a href={`#${model.id}`}>{model.name}</a> : result.profile}</th>
+                  <th scope="row">
+                    {model ? <a href={`#${model.id}`}>{model.name}</a> : result.profile}
+                    {!!result.criticalSafetyFailures && (
+                      <><br /><a href={`${benchmarkReport}#run-evidence`}>Critical failure in synthetic test ↗</a></>
+                    )}
+                  </th>
                   <td>{number.format(result.context)} tokens</td>
                   <td>{result.household === null ? "—" : `${result.household}/12`}</td>
                   <td>{result.python === null ? "—" : `${result.python}/3`}</td>
@@ -45,7 +50,7 @@ export function BenchmarkComparison() {
           </tbody>
         </table>
       </div>
-      <p>The household and Python tasks use synthetic data. Mean task time includes every attempt. The walking giraffe is a separate animation check.</p>
+      <p>All benchmark inputs are text. Household and Python tasks use synthetic data, and mean task time includes every attempt. The walking giraffe requires a visible, moving canvas and zero browser errors.</p>
       <p><a href={benchmarkReport}>Read the methodology and see the visual outputs on GitHub ↗</a></p>
     </section>
   );

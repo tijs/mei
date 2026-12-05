@@ -107,7 +107,7 @@ export const models = [
     automaticSettings: "Send image attachments, such as a screenshot, alongside your question.",
     repo: "mlx-community/Qwen3.6-35B-A3B-4bit",
     revision: "38740b847e4cb78f352aba30aa41c76e08e6eb46",
-    description: "Choose this Qwen profile to ask about a screenshot. The text-only Qwen profile has stronger measured tool reliability.",
+    description: "Choose this Qwen profile to ask about screenshots and other images.",
     preparation: "Uses the pinned MLX Community 4-bit checkpoint with image weights. Mei accepts up to 24 megapixels across the images in a request.",
   },
   {
