@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
-import { models, release } from "../src/data.js";
+import { modelCommands, models, release, starterModel } from "../src/data.js";
 
 test("current release matches the binary version and model examples use automatic settings", async () => {
   const config = readFileSync(new URL("../../Sources/MeiCore/ServerConfig.swift", import.meta.url), "utf8");
@@ -15,19 +15,26 @@ test("current release matches the binary version and model examples use automati
     const card = html.split(`<article class="model" id="${model.id}">`)[1]?.split("</article>")[0];
     assert.ok(card, `missing shared model card for ${model.id}`);
     assert.ok(card.includes(`Download and run ${model.name}`));
-    assert.ok(card.includes(`mei pull ${model.profile}\nmei --model ${model.profile}`));
+    assert.ok(card.includes(`mei pull ${model.profile}\nmei setup --model ${model.profile}\nmei`));
     assert.ok(card.includes(model.automaticSettings));
   }
   assert.ok(!html.includes("--model-profile"));
   assert.ok(html.includes("/assets/model-inkling-cobalt.png"));
   assert.ok(readFileSync(new URL("../public/assets/model-inkling-cobalt.png", import.meta.url)).length > 0);
-  assert.ok(html.includes("--context-cap auto"));
-  assert.ok(html.includes("mei --model groot-19b-a3b-text --context-cap 65536"));
-  assert.ok(html.includes("<caption>Example context caps for a single model</caption>"));
-  assert.ok(html.includes("inkling-2-mini"));
-  assert.ok(html.includes("mei pull inkling-2-mini-mei-q4"));
-  assert.ok(html.includes("22/25 passed"));
-  assert.ok(html.includes("--cache-mode memory"));
+  const sixteen = html.indexOf('<h3 id="models-16">16 GB RAM</h3>');
+  const thirtyTwo = html.indexOf('<h3 id="models-32">32 GB RAM and more</h3>');
+  assert.ok(sixteen >= 0 && thirtyTwo > sixteen);
+  for (const model of models) {
+    const position = html.indexOf(`<article class="model" id="${model.id}">`);
+    assert.ok(model.tier === 16 ? position > sixteen && position < thirtyTwo : position > thirtyTwo);
+  }
+  assert.ok(html.includes("Expected fits based on measurements on a 32 GiB M1 Max"));
+  assert.ok(html.includes("mei setup\nmei"));
+  const quickstart = html.split('id="get-started"')[1];
+  assert.ok(quickstart.includes(modelCommands(starterModel)));
+  assert.ok(quickstart.includes(`<code>${starterModel.profile}</code>`));
+  assert.ok(html.includes("/assets/model-gemma.png"));
+  assert.ok(readFileSync(new URL("../public/assets/model-gemma.png", import.meta.url)).length > 0);
   for (const old of ["0.11.0", "0.11.2", "Previous Mei", "results/quality.html"])
     assert.ok(!html.includes(old), `old release detail: ${old}`);
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]);

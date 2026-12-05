@@ -29,7 +29,7 @@ enum PrefixCacheNamespace {
             + "-bits\(config.kvBits ?? 0)-group\(config.kvGroupSize)-start\(config.quantizedKVStart)"
     }
 
-    private static func fingerprint(_ directory: URL) throws -> String? {
+    static func fingerprint(_ directory: URL) throws -> String? {
         let files = try FileManager.default.contentsOfDirectory(at: directory,
             includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
         for url in files {

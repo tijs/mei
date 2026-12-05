@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.26.0] - 2026-12-05
+
+- Run `mei setup` to choose a model, see how its prompt and reply window fits your Mac, and save it as the startup default. Run `mei` to start with those settings.
+- Gemma 4 E4B 4-bit serves text chat, structured output and tool calls. On a 32 GiB M1 Max it peaked at 5.11 GiB with the tested 8,192-token window. The [release notes](docs/RELEASE-0.26.0.md) explain the expected 16 GB fit.
+- Inkling 2 Mini 2-bit uses the pinned VisualInference checkpoint for text chat and native tool calls. Its 4,096-token setup window peaked at 10.36 GiB on the same host. The [Inkling guide](docs/INKLING.md#visualinference-2-bit) gives download and memory details.
+
 ## [0.25.0] - 2026-12-05
 
 - Buffered chat, streaming chat and raw completions now use one generation lifecycle. Malformed tool output cannot end with a success frame. Each HTTP connection owns one request; stalled streaming readers have a 4 MiB outstanding-write limit.

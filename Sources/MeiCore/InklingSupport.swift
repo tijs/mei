@@ -7,13 +7,14 @@ public enum InklingSupport {
     static let maximumContext = 1_048_576
 
     enum Profile {
-        case original, publishedOriginal, vocabularyQ4
+        case original, publishedOriginal, vocabularyQ4, compact
 
         func usesBoundedLocalCache(contextCap: Int) -> Bool {
-            self == .vocabularyQ4 || contextCap > 8192
+            self == .vocabularyQ4 || self == .compact || contextCap > 8192
         }
 
         func defaultContext(physicalMemory: UInt64) -> Int {
+            if self == .compact { return 4096 }
             if physicalMemory >= 32 * 1024 * 1024 * 1024 {
                 return ServerConfig.defaultContextCap
             }
@@ -84,6 +85,7 @@ public enum InklingSupport {
         // The publisher build and unrecognized Inkling variants share the original
         // cache policy. Only the tested publisher configuration enables the mask.
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        if digest == CompactModel.inkling.configHash { return .compact }
         if digest == "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487" {
             return .publishedOriginal
         }

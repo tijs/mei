@@ -1,5 +1,10 @@
 [
   {
+    "model": "gemma",
+    "prompt": "Create one original small website card icon for Google DeepMind Gemma 4, using the Gemma name's gemstone meaning as the visual reference. A bold faceted gemstone silhouette with a broad flat top, beveled upper corners and pointed bottom, with 3 generously open transparent cuts that suggest its facets. Square canvas, centered with roughly 12 percent safe padding, true transparent background. Single flat deep cobalt ink #111c94. Crisp silhouette, restrained hand-cut poster character, readable at 64px. No text, numbers, border, mark enclosure, shadow, gradient, speckles or extra objects. Artwork for a model card, not an official logo.",
+    "asset": "public/assets/model-gemma.png"
+  },
+  {
     "model": "qwen",
     "prompt": "Use case: logo-brand / style-transfer. Adapt the supplied original model logo for a small icon on the Mei website. Preserve its recognizable original identity and overall silhouette. Output ONE centered icon only, square canvas, genuinely transparent background. NO text, wordmark, labels, comparison board, extra logos, border, square stamp enclosure or shadows. Single flat cobalt ink #1029a3, using transparent negative spaces for internal details. Bold simplified shapes and generously open cutouts so it reads at 48-64 pixels. Clean graphic style matching bold Dutch poster typography and Mei's simple carved dinosaur mark. Restrained hand-cut character in the contours, not a detailed drawing; no distress speckles. Do not invent a new mascot. Icon occupies about 85 percent of the square with even margins. ORIGINAL: Qwen's three broad angular blue bent ribbons arranged in a triangular rotational symbol around a triangular center. Keep exactly the three original shapes and their arrangement, proportions and characteristic clipped angles; do not substitute the older Qwen star/flower mark. Remove pale-blue background. This is primarily faithful color harmonization into cobalt; keep geometry unchanged.",
     "asset": "public/assets/model-qwen.png"

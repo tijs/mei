@@ -41,7 +41,8 @@ struct AutomaticModelSettingsTests {
                     at: URL(fileURLWithPath: artifact.destination(in: cache)),
                     withDestinationURL: fixtures.appendingPathComponent(tuning.name))
                 let named = try ServerConfig.parse(arguments: ["--model", tuning.name],
-                    recommendedWorkingSetBytes: 28_000_000_000, environment: [:], modelCache: cache)
+                    recommendedWorkingSetBytes: 28_000_000_000, environment: [:], modelCache: cache,
+                    useSavedConfig: false)
                 #expect(named.servedModelID == tuning.name)
                 #expect(named.modelTuningWasDetected)
                 #expect(named.routedTextEnvironment(environment: [:], cpuBrand: "Apple M1 Max", memory: 32 << 30) == enabled)

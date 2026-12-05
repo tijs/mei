@@ -272,9 +272,15 @@ public actor Engine {
 
     public static func load(plan: ResolvedServingPlan) async throws -> Engine {
         let config = plan.config
-        let directory = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
+        let configuredDirectory = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
+        let directory = config.compactModel == nil ? configuredDirectory : configuredDirectory.resolvingSymlinksInPath()
         guard FileManager.default.fileExists(atPath: directory.path) else {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
+        }
+        if let compact = config.compactModel,
+           let profile = SetupProfile.all.first(where: { $0.name == compact.rawValue }),
+           profile.window(on: .scan()) == nil {
+            throw ConfigError.invalidValue("there is too little available memory to start \(compact.rawValue). Close other apps and try again.")
         }
         var modelConfiguration = try await FlintSupport.prepare(
             directory: directory, enabled: config.enableFlint, janghEnabled: config.enableFlintJANGH)
@@ -304,7 +310,8 @@ public actor Engine {
             from: directory,
             using: #huggingFaceTokenizerLoader(),
             configuration: modelConfiguration,
-            loadConfiguration: config.modelLoadConfiguration
+            loadConfiguration: config.modelLoadConfiguration,
+            factory: config.compactModel != nil ? LLMModelFactory.shared : nil
         )
         // In-process multi-tier KV reuse (the benchmark's growing-transcript
         // pattern): the coordinator owns prefix matching, block hashing, and

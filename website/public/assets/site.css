@@ -284,7 +284,7 @@ p + p {
   align-items: flex-start;
   scroll-margin-top: 28px;
 }
-.model h3 {
+.model h4 {
   font-family: Anton, "Arial Narrow", sans-serif;
   font-weight: 400;
   font-size: 47px;
@@ -893,7 +893,7 @@ pre code {
   .model + .model {
     margin-top: 48px;
   }
-  .model h3 {
+  .model h4 {
     font-size: 43px;
   }
   .model > .model-description {
@@ -1395,4 +1395,7 @@ pre code {
 }
 
 #context { margin-block: 3rem; }
-#context td:last-child, #context th:last-child { text-align: left; white-space: normal; }
+.model-group + .model-group { margin-top: 3rem; }
+.model-group > p { max-width: 62ch; }
+.setup-choices dt { font-weight: 700; }
+.setup-choices dd { margin: 0 0 0.75rem; }

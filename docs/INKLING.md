@@ -1,5 +1,34 @@
 # Run Inkling 2 Mini with Mei
 
+## VisualInference 2-bit
+
+This profile uses 2-bit expert weights and supports text chat, streaming and
+native tool calls. Choose Gemma if your client needs schema-constrained output.
+
+```sh
+mei pull inkling-2-mini-2bit
+mei setup --model inkling-2-mini-2bit
+mei
+```
+
+The [pinned VisualInference bundle](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/tree/7c24e179b60b7fbf2834ec09b6ffbe64765b754d)
+downloads 9,758,112,295 bytes (9.09 GiB) under the
+[Apache 2.0 license](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/blob/7c24e179b60b7fbf2834ec09b6ffbe64765b754d/LICENSE).
+Mei downloads the text weights and
+tokenizer. Inference uses a 16-token prefill step and a 128 MiB MLX allocator
+cache. Setup offers up to 4,096 tokens for input and reply combined.
+
+**Expected fit on 16 GB.** Mei peaked at 10.36 GiB of process memory on a
+32 GiB M1 Max with macOS 27.2.1 using the 4,096-token profile. The estimate
+reserves 4 GiB for macOS and apps and 1 GiB for uncertainty. That leaves
+0.64 GiB of margin below the 11 GiB process budget. Setup checks the Mac’s
+Metal working set and current headroom before offering this profile.
+
+In the tested 4,096-token window, short requests began streaming in
+0.69–0.80 seconds and a 128-token completion ran at about 25 tokens per
+second after prefill. The 3,750-token retrieval prompt took 58 seconds to
+start streaming. The smaller weights can affect answer quality.
+
 ## Mei vocabulary Q4
 
 Mei sizes context automatically when you launch the Inkling bundle by name. Input, conversation history, tool results and generated

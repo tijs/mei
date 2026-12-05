@@ -31,7 +31,7 @@ struct ContextProfile: Sendable {
         switch family {
         case "inkling2_loop":
             let profile = InklingSupport.profile(directory: directory)
-            limit = profile == .original ? fallback : 32_768
+            limit = profile == .original || profile == .compact ? fallback : 32_768
             cost = (profile == .publishedOriginal ? 152 : 192) << 10
         case "sensenova_loop":
             limit = 26_624

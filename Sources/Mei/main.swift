@@ -14,6 +14,15 @@ struct MeiMain {
         // profile's settings were measured on, then verify it. Handled before
         // ServerConfig.parse because it is a subcommand, not a server run.
         let args = Array(CommandLine.arguments.dropFirst())
+        if args.first == "setup" {
+            do {
+                try MeiSetup.run(arguments: Array(args.dropFirst()))
+                return
+            } catch {
+                FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n".utf8))
+                exit(2)
+            }
+        }
         if args.first == "pull" {
             guard args.count >= 2 else {
                 FileHandle.standardError.write(Data((
@@ -37,6 +46,9 @@ struct MeiMain {
         }
 
         let config = plan.config
+        if let notice = config.setupNotice {
+            FileHandle.standardError.write(Data("mei: \(notice)\n".utf8))
+        }
         if !config.requestLogPath.isEmpty {
             RequestLog.configure(path: config.requestLogPath)
             if RequestLog.isEnabled {

@@ -64,7 +64,7 @@ final class InklingSupportTests: XCTestCase {
         try FileManager.default.copyItem(at: directory, to: namedDirectory)
         let named = try ServerConfig.parse(
             arguments: ["--model", "inkling-2-mini"], recommendedWorkingSetBytes: workingSet(),
-            environment: [:], modelCache: cache)
+            environment: [:], modelCache: cache, useSavedConfig: false)
         XCTAssertEqual(named.modelDirectory, namedDirectory.path)
         XCTAssertEqual(named.servedModelID, "inkling-2-mini")
         XCTAssertTrue(named.isInklingMini)

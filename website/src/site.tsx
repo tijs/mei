@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { models, modelCommands, release } from "./data.js";
+import { models, modelCommands, release, starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 import { ExplainerPage, SystemDiagram } from "./explainer.js";
 
@@ -141,13 +141,10 @@ function Page({ base }: { base: string }) {
               <div>
                 <h2 id="models-title">Recommended models</h2>
               </div>
-              <p>
-                Mei supports Inkling 2 Mini alongside Groot, Qwen and Ornith.
-                Choose a model that fits your Mac and the work you want to do.
-              </p>
+              <p>Choose by the unified memory on your Mac and the work you want to do.</p>
             </div>
             <p class="repack-explanation">
-              The Groot, Qwen and Ornith downloads below are repacks of
+              The Groot, Qwen3.6 text and Ornith downloads below are repacks of
               existing, quantized MLX models. A repack
               changes the packaged files, for example by removing unused
               components or adjusting the file layout. The repacking step leaves
@@ -155,70 +152,65 @@ function Page({ base }: { base: string }) {
               configuration selects a fixed version and includes the settings we
               tested with it.
             </p>
-            <div class="model-grid">
-              {models.map((m) => (
-                <article class="model" id={m.id}>
-                  <div class="model-heading">
-                    <img
-                      class="model-logo"
-                      src={`${base}assets/${"logo" in m ? m.logo : `model-${m.id}.png`}`}
-                      alt=""
-                      width="64"
-                      height="64"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                    <h3>{m.name}</h3>
-                  </div>
-                  <p class="model-size">{m.fullName}</p>
-                  <p class="model-description">{m.description}</p>
-                  <p class="model-preparation">{m.preparation}</p>
-                  <div class="model-links">
-                    <a href={m.modelCard}>Original model card ↗</a>
-                    <a href={`https://huggingface.co/${m.repo}`}>
-                      Preparation notes ↗
-                    </a>
-                    <a
-                      href={`https://huggingface.co/${m.repo}/tree/${m.revision}`}
-                    >
-                      Files used by Mei ↗
-                    </a>
-                    {"guide" in m && (
-                      <>
-                        <a href={m.guide}>Inkling setup and API example ↗</a>
-                        <a href={`${github}#use-mei-with-pi`}>Pi client setup ↗</a>
-                      </>
-                    )}
-                  </div>
-                  <details class="profile">
-                    <summary>Download and run {m.name}</summary>
-                    <p>{m.automaticSettings}</p>
-                    <Code label={`${m.name} model commands`}>{modelCommands(m)}</Code>
-                    {m.profile === "inkling-2-mini" && <>
-                      <p>On the original weights, 22/25 passed the task suite. The optional vocabulary Q4 scored 20/25 and uses less memory. Use its memory cache for repeated chat prompts.</p>
-                      <Code label="Run the optional Inkling Q4">{"mei pull inkling-2-mini-mei-q4\nmei --model inkling-2-mini-mei-q4 --cache-mode memory"}</Code>
-                    </>}
-                  </details>
-                </article>
-              ))}
-            </div>
-            <p class="model-note">
-              These are mixture-of-experts models. Each token uses only part
-              of the model, but Mei still needs memory for the full set of
-              weights, the prompt and generated text.
-            </p>
+            {([16, 32] as const).map((tier) => (
+              <section class="model-group" aria-labelledby={`models-${tier}`}>
+                <h3 id={`models-${tier}`}>{tier === 16 ? "16 GB RAM" : "32 GB RAM and more"}</h3>
+                <p>{tier === 16
+                  ? "Expected fits based on measurements on a 32 GiB M1 Max. The estimate reserves 4 GiB for macOS and apps and 1 GiB for uncertainty. On a 24 GB Mac, start with this group for more room for other apps."
+                  : "These profiles use more unified memory. Choose the shorter window in setup if you mostly use short prompts."}{" "}
+                  <a href="#context">Set up Mei ↗</a>
+                </p>
+                <div class="model-grid">
+                  {models.filter((model) => model.tier === tier).map((m) => (
+                    <article class="model" id={m.id}>
+                      <div class="model-heading">
+                        <img
+                          class="model-logo"
+                          src={`${base}assets/${"logo" in m ? m.logo : `model-${m.id}.png`}`}
+                          alt=""
+                          width="64"
+                          height="64"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                        <h4>{m.name}</h4>
+                      </div>
+                      <p class="model-size">{m.fullName}</p>
+                      <p class="model-description">{m.description}</p>
+                      <p class="model-preparation">{m.preparation}</p>
+                      <div class="model-links">
+                        <a href={m.modelCard}>Original model card ↗</a>
+                        <a href={`https://huggingface.co/${m.repo}`}>
+                          Preparation notes ↗
+                        </a>
+                        <a
+                          href={`https://huggingface.co/${m.repo}/tree/${m.revision}`}
+                        >
+                          Files used by Mei ↗
+                        </a>
+                        {"guide" in m && (
+                          <>
+                            <a href={m.guide}>Inkling setup and API example ↗</a>
+                            <a href={`${github}#use-mei-with-pi`}>Pi client setup ↗</a>
+                          </>
+                        )}
+                      </div>
+                      <details class="profile">
+                        <summary>Download and run {m.name}</summary>
+                        <p>{m.automaticSettings}</p>
+                        <Code label={`${m.name} model commands`}>{modelCommands(m)}</Code>
+                      </details>
+                    </article>
+                  ))}
+                </div>
+              </section>
+            ))}
           </section>
           <section class="section wrap" id="results" aria-labelledby="release-title">
             <div class="section-heading">
               <div><h2 id="release-title">Latest release: Mei {release.version}</h2></div>
-              <p>Mei now sizes each request against available memory. <a href="#context">Choose a context limit ↗</a></p>
+              <p>Choose a model and save its startup settings with <a href="#context">Mei setup ↗</a>.</p>
             </div>
-            <p>
-              Chat and raw completions count the formatted prompt and reply against one ceiling. With a fixed 26,624-token ceiling, a 26,000-token prompt leaves 624 tokens for the reply.
-            </p>
-            <p>
-              Read <code>contextCap</code> and <code>availableContextTokens</code> from <code>/v1/mei/status</code> to see the model’s server ceiling and how much fits now. If Mei returns HTTP 503, request a shorter reply or retry when memory is available.
-            </p>
             <p><a href={release.url}>Read the full release notes ↗</a></p>
           </section>
           <section class="section wrap engine">
@@ -236,11 +228,10 @@ function Page({ base }: { base: string }) {
                 Python or manage a Python environment to use it.
               </p>
               <p>
-                It can stream generated text and return tool calls. Supported
-                features depend on the model: Groot, Qwen and Ornith can also
-                produce JSON using supported schema rules and reuse calculations
-                from earlier requests. Inkling uses its separate text profile.
-                Mei reads long prompts in chunks to limit memory use.
+                It can stream generated text and return tool calls. Gemma,
+                Groot, Qwen and Ornith can also produce JSON using supported
+                schema rules. Mei reads long prompts in chunks to limit memory
+                use.
               </p>
               <p>
                 We test on an M1 Max with 32 GB of memory. Other Apple Silicon
@@ -289,24 +280,22 @@ function Page({ base }: { base: string }) {
               </article>
               <article>
                 <span class="step-number">02</span>
-                <h3>Download and start Groot</h3>
+                <h3>Download and set up Gemma</h3>
                 <p>
-                  These commands use Groot, our suggested first model for the 32
-                  GB M1 Max. Install the Hugging Face download tool first. If
+                  This example uses Gemma 4 E4B, a smaller text model.
+                  Install the Hugging Face download tool first. If
                   you already have the <code>hf</code> command, skip that first
                   block.
                 </p>
                 <Code label="Install the download helper">
                   {"brew install uv\nuv tool install huggingface_hub"}
                 </Code>
-                <Code label="Download and run Groot">
-                  {modelCommands(models[0])}
+                <Code label="Download and set up Gemma">
+                  {modelCommands(starterModel)}
                 </Code>
                 <p class="small">
-                  Mei downloads a fixed version and loads its validated settings automatically.{" "}
-                  <code>mei pull groot-19b-a3b-text --dry-run</code> previews
-                  what it would download. Each server runs one model; stop it
-                  with Ctrl-C before switching models.
+                  Setup saves your choices. Stop Mei with Ctrl-C before
+                  switching models.
                 </p>
               </article>
               <article>
@@ -315,11 +304,11 @@ function Page({ base }: { base: string }) {
                 <p>
                   Set your OpenAI-compatible client’s base URL to{" "}
                   <code>http://127.0.0.1:8024/v1</code> and use the served model
-                  ID <code>groot-19b-a3b-text</code>.
+                  ID <code>{starterModel.profile}</code>.
                 </p>
                 <Code label="Make a first request">
                   {
-                    'curl http://127.0.0.1:8024/v1/chat/completions \\\n  -H \'Content-Type: application/json\' \\\n  -d \'{\n    "model": "groot-19b-a3b-text",\n    "messages": [{\n      "role": "user",\n      "content": "Hello, Mei."\n    }]\n  }\''
+                    `curl http://127.0.0.1:8024/v1/chat/completions \\\n  -H 'Content-Type: application/json' \\\n  -d '{\n    "model": "${starterModel.profile}",\n    "messages": [{\n      "role": "user",\n      "content": "Hello, Mei."\n    }]\n  }'`
                   }
                 </Code>
                 <div class="integration">
@@ -339,22 +328,15 @@ function Page({ base }: { base: string }) {
               </article>
             </div>
             <section id="context" aria-labelledby="context-title">
-              <h3 id="context-title">Choose a context limit</h3>
-              <p>Mei defaults to <code>--context-cap auto</code>. Restart with a numeric cap to choose a fixed total. Set your client’s context window to the same value.</p>
-              <p>On the 32 GiB M1 Max, the auto ceiling is 65,536 for Groot, 32,768 for stock Inkling and Qwen text, and 26,624 for SenseNova, Ornith and Qwen with vision. Inkling Q4 uses 26,624 with its in-memory prefix cache.</p>
-              <Code label="Override the context limit">{"mei --model groot-19b-a3b-text --context-cap 65536"}</Code>
-              <div class="table-scroll">
-                <table>
-                  <caption>Example context caps for a single model</caption>
-                  <thead><tr><th scope="col">Mac unified memory</th><th scope="col">Tokens</th><th scope="col">When to use it</th></tr></thead>
-                  <tbody>
-                    <tr><th scope="row">24 GB</th><td>8,192</td><td>Try if the weights fit. Leave room for macOS.</td></tr>
-                    <tr><th scope="row">32 GB</th><td>26,624</td><td>Fixed latency-oriented example. A greedy raw Inkling Q4 completion processed 26,368 input tokens in 134 seconds on an M1 Max.</td></tr>
-                    <tr><th scope="row">64 GB or more</th><td>65,536</td><td>Try a long prompt and check Memory Pressure in Activity Monitor.</td></tr>
-                  </tbody>
-                </table>
-              </div>
-              <p>Every model shares its cap between the formatted prompt and generated reply. Earlier Groot, Qwen and Ornith releases allowed extra reply space. Read contextCap and availableContextTokens from /v1/mei/status to see the configured ceiling and current estimate.</p>
+              <h3 id="context-title">Set up Mei</h3>
+              <p>Run <code>mei setup</code>. Pick a model and tell Mei what you’ll use it for. Mei saves your choices. Start it any time by running <code>mei</code>.</p>
+              <Code label="Choose and save your model">{"mei setup\nmei"}</Code>
+              <dl class="setup-choices">
+                <dt>Everyday chat</dt><dd>For questions, emails, and short drafts. A smaller window uses less memory and leaves room for a typical reply.</dd>
+                <dt>Coding and tools</dt><dd>For code, logs, or a coding assistant. Keep more recent tool results and leave room for longer replies.</dd>
+                <dt>Long documents</dt><dd>For summarizing or asking about long text. Give the document more room and keep the reply shorter.</dd>
+              </dl>
+              <p>Setup shows the model ID and limits to use in your client. If a model needs downloading, setup prints the command. <a href={`${github}/blob/main/docs/RUNTIME-POLICIES.md#choose-a-context-limit`}>Advanced context settings ↗</a></p>
             </section>
             <div class="start-links">
               <a class="button" href={release.url}>

@@ -2,6 +2,11 @@
   "retrieved": "2026-11-08",
   "treatment": "Simplified single-cobalt icons with transparent backgrounds, adapted using the built-in image-generation tool. Original model identities retained.",
   "models": {
+    "gemma": {
+      "page": "https://deepmind.google/models/gemma/gemma-4/",
+      "description": "Original cobalt gemstone illustration generated for the Mei card, inspired by Gemma’s name.",
+      "retrieved": "2026-12-05"
+    },
     "inkling": {
       "page": "https://thinkingmachines.ai/inkling/",
       "asset": "https://thinkingmachines.ai/inkling/images/cover-social-inkling-page.png",

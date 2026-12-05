@@ -103,3 +103,29 @@ is required before any new production-memory or performance claim.
 
 Startup/loadMemory records the measured load peak before resetting the counter
 for inference. Live allocator status remains the current inference epoch.
+
+## Choose a context limit
+
+For a launch with built-in settings, `--context-cap auto` gives each request room for its formatted prompt and reply according to the model’s supported window and the Mac’s available memory. Mei counts cached history once. Use a number for repeatable runs:
+
+```sh
+mei --model groot-19b-a3b-text --context-cap 65536
+curl -s http://127.0.0.1:8024/v1/mei/status | jq '{contextMode, contextCap, availableContextTokens}'
+```
+
+`contextCap` is the stable server ceiling. Auto uses the supported ceiling for the model profile. On a Mac with more memory you can request a higher numeric ceiling within the model’s positional limit. Set the client's context window to that value. `availableContextTokens` is an estimate for a new request at the instant you check. The sum of input and output must fit the server ceiling. A 26,000-token formatted prompt at a fixed 26,624 cap leaves at most 624 tokens for output. A smaller requested reply limit still wins; when omitted, Mei uses its configured `--max-tokens` default.
+
+On the qualified 32 GiB M1 Max, automatic SSD spill extends the combined window to 67,584 tokens for Groot, 49,152 for Inkling vocabulary Q4, 36,864 for original Inkling and Qwen text, and 28,672 for Qwen vision and Ornith. Mei uses RAM when it fits. Full-attention layers read their spilled history from disk during decode. With the verified Inkling vocabulary-Q4 bundle and spill on the startup volume, Mei can read a subset of the cold pages during decode. See the [0.20.0 qualification](RELEASE-0.20.0.md) for measured rates and tested configurations.
+
+Use `--kv-spill-dir /path/to/directory` to place active KV pages on another
+volume. Mei checks free space on the selected volume before admitting a spill
+request and reports the resolved directory in `activeKVSpill.directory` at
+`/v1/mei/status`. The directory must already exist and be writable.
+
+| Mac unified memory | Example fixed cap | Evidence and trade-off |
+|---|---:|---|
+| 24 GB | 8,192 | A starting point for a model that fits alongside macOS. |
+| 32 GB | 26,624 | Latency-oriented Inkling baseline on the M1 Max. Coding runs also exercised 32,768 total with up to 16,384 output. |
+| 64 GB or more | 65,536 | Try a representative long prompt. Memory usage varies with attention architecture, weight size, and other apps. |
+
+Groot, Qwen and Ornith previously allowed additional reply tokens after a full prompt. Now reserve reply space within the window or explicitly raise the cap. A full prompt receives HTTP 400. Temporary memory pressure before generation receives HTTP 503; compact the conversation, request a shorter reply or retry after memory is available. In a stream, discard unfinished output or tool calls if a terminal error frame arrives.

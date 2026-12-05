@@ -467,7 +467,10 @@ final class ServerConfigParsingTests: XCTestCase {
     }
 
     func testMissingRequiredFlagsRejected() {
-        XCTAssertThrowsError(try ServerConfig.parse(arguments: ["--port", "8024"])) { error in
+        let absentConfig = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+        XCTAssertThrowsError(try ServerConfig.parse(arguments: ["--port", "8024"],
+                                                    defaultConfigURL: absentConfig)) { error in
             guard case ConfigError.missingRequired(let field) = error else {
                 return XCTFail("expected missingRequired, got \(error)")
             }

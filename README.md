@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.25.0 release notes](docs/RELEASE-0.25.0.md) cover streaming completion, slow-reader handling and persistent checkpoint cache isolation.
+[Mei 0.26.0 release notes](docs/RELEASE-0.26.0.md) cover guided setup, saved startup settings and the new low-memory model options.
 
 ## What you need
 
@@ -44,23 +44,28 @@ verify its accompanying SHA-256 checksum, unpack it, and run `bin/mei`. Keep
 `mlx.metallib` beside the executable. No Xcode or source build is needed for
 these installations.
 
-### 2. Download and start a model
+### 2. Choose a model and start Mei
 
-This example uses the Groot text model. `mei pull` uses the Hugging Face CLI to
-download the profile's pinned model revision into your local cache.
+Run `mei setup`. Pick a model and tell Mei what you’ll use it for. If the
+model needs downloading, setup prints the command. Mei saves your choices.
+Start it any time by running `mei`.
 
 ```sh
-mei pull groot-19b-a3b-text
-mei --model groot-19b-a3b-text
+mei setup
+mei
 ```
+
+The example below uses Gemma. Run `mei pull gemma-4-e4b-4bit` and
+`mei setup --model gemma-4-e4b-4bit` to select it. Use the selected model ID shown by
+setup in your client and in the example below.
 
 Leave this terminal running. Wait for Mei to print
 `listening on http://127.0.0.1:8024` before sending a request. Model loading can
 take a while. Stop the server with **Ctrl-C**.
 
 To inspect the download location and pinned revision first, use
-`mei pull groot-19b-a3b-text --dry-run`. To choose a download directory, use
-`mei pull groot-19b-a3b-text --dest /path/to/model`, then pass that directory
+`mei pull gemma-4-e4b-4bit --dry-run`. To choose a download directory, use
+`mei pull gemma-4-e4b-4bit --dest /path/to/model`, then pass that directory
 to `--model-dir`.
 
 ### 3. Send a message
@@ -71,7 +76,7 @@ In another terminal:
 curl -fsS http://127.0.0.1:8024/v1/chat/completions \
   -H 'Content-Type: application/json' \
   -d '{
-    "model": "groot-19b-a3b-text",
+    "model": "gemma-4-e4b-4bit",
     "messages": [{"role": "user", "content": "Explain unified memory in two sentences."}],
     "max_tokens": 256
   }'
@@ -87,7 +92,7 @@ Choose your app's OpenAI-compatible Chat Completions provider and set:
 | Setting | Value for the quickstart |
 |---|---|
 | Base URL | `http://127.0.0.1:8024/v1` |
-| Model ID | `groot-19b-a3b-text` |
+| Model ID | `gemma-4-e4b-4bit` |
 | API key | No key required by Mei; use `local` if your app requires a value |
 
 The model ID must match the one Mei serves. `--served-model-id` gives it a
@@ -114,6 +119,8 @@ These named profiles can be downloaded with `mei pull <profile>`:
 
 | Model | Profile | Input |
 |---|---|---|
+| Gemma 4 E4B 4-bit | `gemma-4-e4b-4bit` | Text |
+| Inkling 2 Mini 2-bit | `inkling-2-mini-2bit` | Text |
 | Inkling 2 Mini | `inkling-2-mini` | Text |
 | Inkling 2 Mini, Mei vocabulary Q4 | `inkling-2-mini-mei-q4` | Text |
 | Groot 19B-A3B | `groot-19b-a3b-text` | Text |
@@ -121,9 +128,17 @@ These named profiles can be downloaded with `mei pull <profile>`:
 | Ornith 1.5 35B-A3B | `ornith-1.5-35b-a3b` | Text |
 | Qwen3.6 35B-A3B, vision bundle | `qwen3.6-35b-a3b` | Text and images; see model-specific limits |
 
-Use the same name with `mei pull <model>` and `mei --model <model>`. Mei
-recognizes the downloaded bundle and selects its runtime settings automatically; startup logs show what was selected. Explicit
-flags override those settings.
+Use the same name with `mei pull <model>` and `mei setup --model <model>`.
+Setup shows the model ID, context window and reply allowance for your client.
+`mei --model <model>` also starts a named model directly. Startup logs show
+the selected settings. Explicit server flags take precedence.
+
+On a 16 GB Mac, start with Gemma. Mei peaked at 5.11 GiB with an 8,192-token
+Gemma window and 10.36 GiB with a 4,096-token Inkling 2-bit window on a
+32 GiB M1 Max. The estimated 16 GB fit reserves 4 GiB for macOS and apps
+and 1 GiB for uncertainty. On a 24 GB Mac, both profiles leave room for
+other apps. See the [Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
+[Inkling guide](docs/INKLING.md#visualinference-2-bit) for the tested workloads.
 
 For the Qwen vision bundle, send images to `POST /v1/chat/completions` as
 `image_url` parts in a user message's `content` array. Set `image_url.url`
@@ -148,32 +163,6 @@ benchmark this reduced repeated prompt processing from 12.02–12.04 to 6.30 sec
 The Pi example below uses the original bundle.
 For measured model comparisons and their hardware/runtime scope, see the
 [current benchmark results](https://github.com/tijs/local-model-bench/blob/main/results/AGENT_SUMMARY.md).
-
-## Choose a context limit
-
-Start Mei by model name. The default, `--context-cap auto`, gives each request room for its formatted prompt and reply according to the model’s supported window and the Mac’s available memory. Mei counts cached history once. Use a number for repeatable runs:
-
-```sh
-mei --model groot-19b-a3b-text --context-cap 65536
-curl -s http://127.0.0.1:8024/v1/mei/status | jq '{contextMode, contextCap, availableContextTokens}'
-```
-
-`contextCap` is the stable server ceiling. Auto uses the supported ceiling for the model profile. On a Mac with more memory you can request a higher numeric ceiling within the model’s positional limit. Set the client's context window to that value. `availableContextTokens` is an estimate for a new request at the instant you check. The sum of input and output must fit the server ceiling. A 26,000-token formatted prompt at a fixed 26,624 cap leaves at most 624 tokens for output. A smaller requested reply limit still wins; when omitted, Mei uses its configured `--max-tokens` default.
-
-On the qualified 32 GiB M1 Max, automatic SSD spill extends the combined window to 67,584 tokens for Groot, 49,152 for Inkling vocabulary Q4, 36,864 for original Inkling and Qwen text, and 28,672 for Qwen vision and Ornith. Mei uses RAM when it fits. Full-attention layers read their spilled history from disk during decode. With the verified Inkling vocabulary-Q4 bundle and spill on the startup volume, Mei can read a subset of the cold pages during decode. See the [0.20.0 qualification](docs/RELEASE-0.20.0.md) for measured rates and tested configurations.
-
-Use `--kv-spill-dir /path/to/directory` to place active KV pages on another
-volume. Mei checks free space on the selected volume before admitting a spill
-request and reports the resolved directory in `activeKVSpill.directory` at
-`/v1/mei/status`. The directory must already exist and be writable.
-
-| Mac unified memory | Example fixed cap | Evidence and trade-off |
-|---|---:|---|
-| 24 GB | 8,192 | A starting point for a model that fits alongside macOS. |
-| 32 GB | 26,624 | Latency-oriented Inkling baseline on the M1 Max. Coding runs also exercised 32,768 total with up to 16,384 output. |
-| 64 GB or more | 65,536 | Try a representative long prompt. Memory usage varies with attention architecture, weight size, and other apps. |
-
-Groot, Qwen and Ornith previously allowed additional reply tokens after a full prompt. Now reserve reply space within the window or explicitly raise the cap. A full prompt receives HTTP 400. Temporary memory pressure before generation receives HTTP 503; compact the conversation, request a shorter reply or retry after memory is available. In a stream, discard unfinished output or tool calls if a terminal error frame arrives.
 
 ## Use Mei with Pi
 
@@ -245,9 +234,10 @@ Use `mei --help` for the full list of options. Common settings are:
 |---|---|
 | `--model NAME` | Model previously downloaded with `mei pull` |
 | `--model-dir DIR` | Local model bundle to load |
+| `--config FILE` | Read saved startup settings from another file |
 | `--served-model-id ID` | Model name clients send in requests |
 | `--port PORT` | Listen on another port; default `8024` |
-| `--context-cap auto\|TOKENS` | Choose automatic sizing or a fixed total at launch. See [Choose a context limit](#choose-a-context-limit). |
+| `--context-cap auto\|TOKENS` | Choose automatic sizing or a fixed total at launch. See [Advanced context settings](docs/RUNTIME-POLICIES.md#choose-a-context-limit). |
 | `--max-tokens TOKENS` | Set the server's maximum reply length |
 | `--kv-cache-dir DIR` | Configure an on-disk KV cache; support varies by model |
 | `--kv-spill-dir DIR` | Place active SSD KV pages in an existing writable directory |

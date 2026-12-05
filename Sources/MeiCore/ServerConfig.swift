@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.25.0"
+    public static let version = "0.26.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -14,6 +14,7 @@ public struct ServerConfig: Sendable {
     public var enableFlintJANGH: Bool = false
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
+    internal var compactModel: CompactModel?
     public var enableSenseNovaLoop: Bool = false
     public internal(set) var isSenseNovaLoop: Bool = false
     /// Set when --served-model-id was omitted so startup can report the ID
@@ -32,6 +33,7 @@ public struct ServerConfig: Sendable {
     /// Set when --max-tokens was given, so a profile default never
     /// overrides an explicit operator choice.
     public var maxTokensExplicit: Bool = false
+    public private(set) var setupNotice: String?
 
     /// Measured settings, selected explicitly or recognized from exact curated
     /// metadata. Unknown artifacts retain architecture defaults.
@@ -271,14 +273,18 @@ public extension ServerConfig {
         arguments: [String] = Array(CommandLine.arguments.dropFirst()),
         recommendedWorkingSetBytes: @autoclosure () -> Int? = GPU.maxRecommendedWorkingSetBytes().map { Int($0) },
         environment: [String: String] = ProcessInfo.processInfo.environment,
-        modelCache: URL? = nil
+        modelCache: URL? = nil,
+        defaultConfigURL: URL? = nil,
+        useSavedConfig: Bool = true
     ) throws -> ServerConfig {
         var selectedModel: String?
         var modelDirectory: String?
+        var savedConfigURL: URL?
         var servedModelID: String?
         var requestedOptimizationProfile: ModelOptimizationProfile = .auto
         var prefillStepSizeExplicit = false
         var contextCapExplicit = false
+        var contextOptionExplicit = false
         var inklingOptIn: Bool?
         var modelProfileExplicit = false
         var ssmAnchorBoundariesExplicit = false
@@ -298,6 +304,7 @@ public extension ServerConfig {
             switch flag {
             case "--model": selectedModel = try value()
             case "--model-dir": modelDirectory = try value()
+            case "--config": savedConfigURL = URL(fileURLWithPath: try value())
             case "--served-model-id": servedModelID = try value()
             case "--enable-flint": config.enableFlint = try parseBool(flag, value())
             case "--enable-flint-jangh": config.enableFlintJANGH = try parseBool(flag, value())
@@ -308,6 +315,7 @@ public extension ServerConfig {
                 config.port = try parseInt(flag, value())
             case "--context-cap":
                 let argument = try value()
+                contextOptionExplicit = true
                 config.automaticContext = argument == "auto"
                 contextCapExplicit = !config.automaticContext
                 config.contextCap = config.automaticContext ? Self.defaultContextCap : try parseInt(flag, argument)
@@ -431,6 +439,26 @@ public extension ServerConfig {
             index += 1
         }
 
+        let saved: SavedServerConfig?
+        if let savedConfigURL {
+            saved = try SavedServerConfig.read(from: savedConfigURL, required: true)
+        } else if useSavedConfig, modelDirectory == nil {
+            let url = defaultConfigURL ?? SavedServerConfig.defaultURL
+            // An explicit model launch can proceed even when the automatic
+            // config is invalid. With no model selector, surface the repair.
+            if selectedModel == nil {
+                saved = try SavedServerConfig.read(from: url, required: false)
+            } else {
+                saved = try? SavedServerConfig.read(from: url, required: false)
+            }
+        } else {
+            saved = nil
+        }
+        let explicitModel = selectedModel != nil
+        if selectedModel == nil, modelDirectory == nil {
+            selectedModel = saved?.defaultModel
+        }
+
         if let selectedModel {
             guard modelDirectory == nil else {
                 throw ConfigError.invalidValue("use either --model or --model-dir")
@@ -464,6 +492,48 @@ public extension ServerConfig {
         config.servedModelIDWasDefaulted = (servedModelID == nil)
         config.modelDirectory = modelDirectory
         config.servedModelID = resolvedServedModelID
+
+        let modelURL = URL(fileURLWithPath: modelDirectory)
+        let compactModel = CompactModel.recognized(directory: modelURL)
+        config.compactModel = compactModel
+        if let selectedModel, let expected = CompactModel(rawValue: selectedModel) {
+            guard compactModel == expected, expected.isComplete(directory: modelURL) else {
+                throw ConfigError.invalidValue("model '\(selectedModel)' is incomplete or does not match the pinned checkpoint; run mei pull \(selectedModel)")
+            }
+        }
+
+        var savedReply: Int?
+        if let saved, let setup = saved.setup, selectedModel == saved.defaultModel,
+           !contextOptionExplicit || !config.maxTokensExplicit {
+            let directory = modelURL.resolvingSymlinksInPath()
+            let fingerprint = try? PrefixCacheNamespace.fingerprint(directory)
+            let hardware = SetupHardware.scan()
+            let context = ContextProfile.resolve(directory: modelDirectory, fallback: Self.defaultContextCap)
+            if let profile = SetupProfile.all.first(where: { $0.name == saved.defaultModel }),
+               fingerprint == setup.checkpoint, profile.recognizes(directory),
+               let window = profile.window(on: hardware),
+               setup.context <= profile.context, setup.context <= (context.maximum ?? Int.max) {
+                let selected = SetupLimits(context: setup.context, reply: setup.reply).bounded(by: window.context)
+                if !contextOptionExplicit {
+                    config.automaticContext = false
+                    contextCapExplicit = true
+                    config.contextCap = selected.context
+                    if selected.context < setup.context {
+                        config.setupNotice = "using a shorter \(selected.context)-token window because less memory is available right now"
+                    }
+                }
+                if !config.maxTokensExplicit {
+                    savedReply = contextOptionExplicit ? setup.reply : selected.reply
+                    config.maxTokensExplicit = true
+                }
+            } else if explicitModel, savedConfigURL == nil {
+                config.setupNotice = "saved settings could not be applied to \(saved.defaultModel); using this launch’s model defaults. Run mei setup to choose new settings."
+            } else {
+                throw ConfigError.invalidValue(
+                    "saved settings for \(saved.defaultModel) no longer match the checkpoint or available memory. "
+                    + "Run mei setup again after restoring the model or freeing memory.")
+            }
+        }
 
         // Exact curated artifact metadata can select the same profile as an
         // explicit name. Unknown exports and an explicit opt-out do not
@@ -518,7 +588,7 @@ public extension ServerConfig {
                 config.contextCap = inklingProfile.defaultContext(physicalMemory: ProcessInfo.processInfo.physicalMemory)
             }
             if !prefillStepSizeExplicit {
-                config.prefillStepSize = 128
+                config.prefillStepSize = inklingProfile == .compact ? 16 : 128
                 config.greedyCompletionPrefillStepSize = InklingSupport.greedyCompletionStep(
                     profile: inklingProfile, cpuBrand: InklingSupport.cpuBrand,
                     memory: ProcessInfo.processInfo.physicalMemory, cap: InklingSupport.runtimeContextCap(config))
@@ -527,11 +597,22 @@ public extension ServerConfig {
             if config.cacheMode == .auto { config.cacheMode = .off }
             if !config.cacheLimitExplicit {
                 // Leave room for a long prompt after serving a prefix hit.
-                config.cacheLimitBytes = config.cacheMode == .memory ? 128 << 20 : 512 << 20
+                config.cacheLimitBytes = config.cacheMode == .memory || inklingProfile == .compact
+                    ? 128 << 20 : 512 << 20
             }
         }
         if !contextCapExplicit, config.optimizationProfile == .senseNovaLoop {
             config.contextCap = 4096
+        }
+        if let compactModel {
+            if !contextCapExplicit { config.contextCap = compactModel.defaultContext }
+            if !config.maxTokensExplicit {
+                config.maxTokensDefault = 1024
+                config.maxTokensExplicit = true
+            }
+            if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
+               config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
+            if !config.cacheLimitExplicit { config.cacheLimitBytes = 128 << 20 }
         }
         let contextProfile = ContextProfile.resolve(directory: modelDirectory, fallback: config.contextCap)
         if config.automaticContext {
@@ -539,6 +620,9 @@ public extension ServerConfig {
                 ? min(contextProfile.autoLimit, config.contextCap) : contextProfile.autoLimit
         } else if let maximum = contextProfile.maximum, config.contextCap > maximum {
             throw ConfigError.invalidValue("--context-cap exceeds the model maximum of \(maximum)")
+        }
+        if let savedReply {
+            config.maxTokensDefault = min(savedReply, config.contextCap > 1 ? config.contextCap - 1 : 1)
         }
         if !prefillStepSizeExplicit, !isInkling {
             // No named profile: the architecture default, device-aware for
@@ -596,12 +680,15 @@ public extension ServerConfig {
     static let usage = """
     mei — native Swift/MLX OpenAI-compatible inference server
 
-    Usage: mei (--model NAME | --model-dir DIR) [--served-model-id ID] [options]
+    Usage: mei [--model NAME | --model-dir DIR] [--config FILE] [options]
 
     Model selection:
       --model NAME           Use a named model downloaded with mei pull
       --model-dir DIR        Local directory with model config + safetensors. Inkling 2 Mini is auto-detected.
+      --config FILE          Read the default model from FILE (default: ~/.config/mei/config.json)
       --served-model-id ID   Exact model ID served by GET /v1/models
+    Setup:
+      mei setup [--model NAME]  Choose a model and save its startup settings.
     Fetching a model:
       mei pull <model> [--dest DIR] [--dry-run]
                              Download the exact repo and revision Mei uses for

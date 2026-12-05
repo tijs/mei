@@ -1,5 +1,5 @@
 {
-  "originHash": "63ace7e0ad701dd9e45db1e7f59e68ad89c1fde5e9275fe49cb3e9ecebf32ccc",
+  "originHash": "79ced90cf11c6cffdd181bb35267889096b75e77678354e4b6db98887ce8af36",
   "pins": [
     {
       "identity": "async-http-client",
@@ -213,7 +213,7 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/tijs/vmlx-swift.git",
       "state": {
-        "revision": "f5038a032e3131cccbc247bf4363855f8a8a9e26"
+        "revision": "4bf9641da89e245ba6f74f58e84c5a60b48fcf11"
       }
     },
     {

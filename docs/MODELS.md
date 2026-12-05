@@ -13,11 +13,43 @@ or the current household/Python ranking. The historical catalog and prior-releas
 proof below remain useful for reproducing those experiments; a new runtime or
 checkpoint requires its own admission and performance evidence.
 
-## Inkling 2 Mini
+## Gemma 4 E4B 4-bit
 
-Mei 0.14.0 supports the Inkling 2 Mini NVFP4 text bundle with automatic
-settings. Follow the [Inkling guide](INKLING.md) for the pinned download, launch
-command, and model limits.
+Gemma is a good starting point for everyday questions, emails and short drafts.
+This profile accepts text, streams answers, supports structured output and
+returns native tool calls.
+
+```sh
+mei pull gemma-4-e4b-4bit
+mei setup --model gemma-4-e4b-4bit
+mei
+```
+
+The [pinned MLX Community bundle](https://huggingface.co/mlx-community/gemma-4-e4b-it-4bit/tree/475b9088d29754a3379866cf5aeb6b41acd313c2)
+downloads 5,179,241,512 bytes (4.82 GiB) and is governed by the
+[Gemma terms](https://ai.google.dev/gemma/terms). Mei loads the language model.
+After load, the MLX allocator reported 4.02 GiB active on the tested host.
+
+**Expected fit on 16 GB.** Runs on a 32 GiB M1 Max with macOS 27.2.1
+peaked at 5.11 GiB of process memory across 4,096- and 8,192-token windows.
+An 8,192-token sensitivity run started with an 8 GiB MLX scheduling limit.
+MLX can adjust this limit as live state grows. The estimate
+reserves 4 GiB for macOS and other apps and another 1 GiB for uncertainty,
+leaving about 5.89 GiB of margin below the 11 GiB process budget. Your Mac’s
+Metal working set and available memory inform startup and request admission.
+
+At 8,192 total tokens, short requests started replying in 0.17–0.26 seconds
+after load and a 120-token reply ran at about 49 tokens per second. Near-window
+retrieval took about 13–14 seconds to start replying. Setup offers a 4,096-token
+window for everyday chat and an 8,192-token window for coding or documents.
+
+## Inkling 2 Mini 2-bit
+
+The [VisualInference 2-bit profile](INKLING.md#visualinference-2-bit) serves
+text chat and native tool calls with a 4,096-token setup window. Its estimated
+16 GB fit comes from a 10.36 GiB peak on a 32 GiB M1 Max with a 4 GiB reserve
+for macOS and apps and a 1 GiB reserve for uncertainty. The same guide covers
+the [Mei vocabulary Q4](INKLING.md#mei-vocabulary-q4) and original NVFP4 profiles.
 
 ## Earlier catalog status (historical)
 
