@@ -9,7 +9,7 @@ export const starterModel = {
   id: "gemma",
   name: "Gemma 4 E4B",
   tier: 16,
-  modelCard: "https://deepmind.google/models/gemma/gemma-4/",
+  modelCard: "https://gemma.ai/models/gemma-4/model-card/",
   fullName: "4-bit weights · text only in Mei",
   profile: "gemma-4-e4b-4bit",
   automaticSettings: "Start with a 4,096-token window for everyday chat, or choose coding or documents for 8,192 tokens.",

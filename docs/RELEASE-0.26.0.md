@@ -29,7 +29,7 @@ second.
 The 16 GiB estimate reserves 4 GiB for macOS and apps and 1 GiB for uncertainty.
 Setup checks the available memory on the Mac and recommends a window.
 
-See the [model guide](MODELS.md#gemma-4-e4b-4-bit) for artifact provenance,
+See the [model guide](https://github.com/tijs/mei/blob/v0.26.0/docs/MODELS.md#gemma-4-e4b-4-bit) for artifact provenance,
 the exact download size and tested inputs.
 
 ## Inkling 2 Mini 2-bit
@@ -43,5 +43,5 @@ prompt and reply combined.
 process memory on the 32 GiB M1 Max with normal memory pressure and flat swap.
 With the same 5 GiB total reserve, that leaves 0.64 GiB of margin. Compared
 with Gemma, Inkling uses more memory and takes longer to read a full prompt.
-See the [Inkling guide](INKLING.md#visualinference-2-bit) for exact weights,
+See the [Inkling guide](https://github.com/tijs/mei/blob/v0.26.0/docs/INKLING.md#visualinference-2-bit) for exact weights,
 runtime settings, timings and API capabilities.
