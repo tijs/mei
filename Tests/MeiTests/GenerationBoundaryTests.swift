@@ -32,17 +32,17 @@ final class GenerationBoundaryTests: XCTestCase {
                 }
                 throw error
             }
-            let channel = EmbeddedChannel()
+            let channel = await NIOAsyncTestingChannel(handlers: [])
             let writer = ResponseWriter(channel: channel, router: Router(engine: service))
             await writer.streamSSE(request: try ChatRequest(json: Data(request.utf8)))
-            channel.embeddedEventLoop.run()
-            guard case .head(let head)? = try channel.readOutbound(as: HTTPServerResponsePart.self) else {
+            await channel.testingEventLoop.run()
+            guard case .head(let head)? = try await channel.readOutbound(as: HTTPServerResponsePart.self) else {
                 return XCTFail("missing response")
             }
             XCTAssertEqual(head.status, visible ? .ok : .internalServerError)
             XCTAssertEqual(head.headers.first(name: "connection"), "close")
             var body = ""
-            while let part = try channel.readOutbound(as: HTTPServerResponsePart.self) {
+            while let part = try await channel.readOutbound(as: HTTPServerResponsePart.self) {
                 if case .body(.byteBuffer(let bytes)) = part { body += String(buffer: bytes) }
             }
             XCTAssertTrue(body.contains("malformed tool-call envelope"))
