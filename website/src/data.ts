@@ -33,7 +33,7 @@ export const models = [
     repo: "VisualInference/Inkling-2-Mini-MLX-2bit",
     revision: "7c24e179b60b7fbf2834ec09b6ffbe64765b754d",
     description: "For running Inkling on a Mac with less memory. Its smaller weights can trade some answer quality for room to run.",
-    preparation: "The download is 9.09 GiB without the draft model. Mei peaked at 10.36 GiB of process memory on a 32 GiB M1 Max. Short replies started in 0.69–0.80 seconds, while a test near the window’s limit took about a minute to start replying.",
+    preparation: "The download is 9.09 GiB without the draft model. Mei peaked at 10.37 GiB of process memory on a 32 GiB M1 Max. Short replies started in 0.69–0.80 seconds, while a test near the window’s limit took about a minute to start replying.",
   },
   {
     id: "groot",

@@ -39,9 +39,9 @@ and native tool calls. The pinned VisualInference model downloads 9.09 GiB
 of text weights and related files. Setup offers up to 4,096 tokens for the
 prompt and reply combined.
 
-**Expected fit on 16 GB.** The 4,096-token profile peaked at 10.36 GiB of
+**Expected fit on 16 GB.** The 4,096-token profile peaked at 10.37 GiB of
 process memory on the 32 GiB M1 Max with normal memory pressure and flat swap.
-With the same 5 GiB total reserve, that leaves 0.64 GiB of margin. Compared
+With the same 5 GiB total reserve, that leaves 0.63 GiB of margin. Compared
 with Gemma, Inkling uses more memory and takes longer to read a full prompt.
 See the [Inkling guide](https://github.com/tijs/mei/blob/v0.26.0/docs/INKLING.md#visualinference-2-bit) for exact weights,
 runtime settings, timings and API capabilities.

@@ -47,7 +47,7 @@ window for everyday chat and an 8,192-token window for coding or documents.
 
 The [VisualInference 2-bit profile](INKLING.md#visualinference-2-bit) serves
 text chat and native tool calls with a 4,096-token setup window. Its estimated
-16 GB fit comes from a 10.36 GiB peak on a 32 GiB M1 Max with a 4 GiB reserve
+16 GB fit comes from a 10.37 GiB peak on a 32 GiB M1 Max with a 4 GiB reserve
 for macOS and apps and a 1 GiB reserve for uncertainty. The same guide covers
 the [Mei vocabulary Q4](INKLING.md#mei-vocabulary-q4) and original NVFP4 profiles.
 
