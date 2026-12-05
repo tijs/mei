@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
 import { modelCommands, models, release, starterModel } from "../src/data.js";
+import { benchmarkReport, benchmarkResults } from "../src/benchmark-results.js";
 
 test("current release matches the binary version and model examples use automatic settings", async () => {
   const config = readFileSync(new URL("../../Sources/MeiCore/ServerConfig.swift", import.meta.url), "utf8");
@@ -45,6 +46,22 @@ test("retired comparison routes no longer serve old release details", async () =
   const site = createSite("/");
   for (const path of ["/results/quality.html", "/fragments/results-memory.html", "/data/results.json"])
     assert.equal((await site.request(`https://test.local${path}`)).status, 404);
+});
+
+test("the model benchmark table links each tested profile and its evidence", async () => {
+  const html = await (await createSite("/").request("https://test.local/")).text();
+  const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
+  assert.ok(comparison);
+  assert.ok(comparison.includes(`href="${benchmarkReport}"`));
+  assert.match(comparison, /<caption>One held-out run per profile<\/caption>/);
+  for (const result of benchmarkResults) {
+    const model = models.find(({ profile }) => profile === result.profile);
+    assert.ok(model);
+    const row = comparison.split(`href="#${model.id}"`)[1]?.split("</tr>")[0];
+    assert.ok(row);
+    if (result.household !== null) assert.ok(row.includes(`<td>${result.household}/12</td>`));
+    if (result.python !== null) assert.ok(row.includes(`<td>${result.python}/3</td>`));
+  }
 });
 
 test("all public routes render and internal navigation resolves for both hosting paths", async () => {

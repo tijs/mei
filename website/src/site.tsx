@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { models, modelCommands, release, starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 import { ExplainerPage, SystemDiagram } from "./explainer.js";
+import { BenchmarkComparison } from "./benchmark-comparison.js";
 
 export function basePath(value = process.env.BASE_PATH ?? "/mei/") {
   if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value))
@@ -150,7 +151,8 @@ function Page({ base }: { base: string }) {
               components or adjusting the file layout. The repacking step leaves
               the retained language-model weights unchanged. Each Mei
               configuration selects a fixed version and includes the settings we
-              tested with it.
+              tested with it.{" "}
+              <a href="#benchmarks">Compare benchmark results ↗</a>
             </p>
             {([16, 32] as const).map((tier) => (
               <section class="model-group" aria-labelledby={`models-${tier}`}>
@@ -206,6 +208,7 @@ function Page({ base }: { base: string }) {
               </section>
             ))}
           </section>
+          <BenchmarkComparison />
           <section class="section wrap" id="results" aria-labelledby="release-title">
             <div class="section-heading">
               <div><h2 id="release-title">Latest release: Mei {release.version}</h2></div>
