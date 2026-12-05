@@ -1,16 +1,19 @@
 import CryptoKit
 import Foundation
+import Darwin
 
 /// Persistent KV is valid for one computation, not one public model name.
-/// Only an explicitly shared disk tier needs a repeatable identity. Hash the
-/// actual flat bundle (including weight bytes), not its path or profile name.
-/// Unknown layouts fall back to process-local reuse. Bundles must remain
-/// unchanged while loaded, as the loader itself requires.
+/// Persistent reuse is deliberately host-local: bind to the installed file
+/// versions on local APFS. This is not a portable content digest. An identical
+/// copy may miss; reading gigabytes of resident weights a second time is worse.
+/// Unknown storage/layouts get an instance-only namespace.
 enum PrefixCacheNamespace {
-    static func key(for config: ServerConfig) -> String {
+    static func instanceKey() -> String { "mei-instance-\(UUID().uuidString)" }
+
+    static func persistentKey(for config: ServerConfig) -> String? {
         guard config.effectiveCacheMode == .disk, !config.disposableKVCache,
               let artifact = try? fingerprint(URL(fileURLWithPath: config.modelDirectory))
-        else { return "mei-instance-\(UUID().uuidString)" }
+        else { return nil }
         // A custom kernel policy must not recover state from a different
         // computation. Extra misses for diagnostics-only switches are safe.
         let switches = ProcessInfo.processInfo.environment.filter { key, _ in
@@ -22,7 +25,7 @@ enum PrefixCacheNamespace {
         }
         let policy = scope.finalize().map { String(format: "%02x", $0) }.joined()
         // Bump the epoch when the backend's persisted state changes.
-        return "mei-kv1-\(artifact)-\(policy)-ctx\(config.contextCap)-win\(config.maxKVWindowSize)"
+        return "mei-kv2-\(artifact)-\(policy)-ctx\(config.contextCap)-win\(config.maxKVWindowSize)"
             + "-bits\(config.kvBits ?? 0)-group\(config.kvGroupSize)-start\(config.quantizedKVStart)"
     }
 
@@ -34,25 +37,40 @@ enum PrefixCacheNamespace {
             let resolved = url.resolvingSymlinksInPath()
             if try resolved.resourceValues(forKeys: [.isDirectoryKey]).isDirectory == true { return nil }
         }
-        let inputs = files.filter { ["json", "json5", "safetensors", "jinja", "model", "txt"].contains($0.pathExtension) }
-        guard inputs.contains(where: { $0.pathExtension == "safetensors" }),
-              inputs.contains(where: { $0.lastPathComponent == "config.json" }) else { return nil }
-        // Do not claim a stable identity for an index pointing outside the
-        // set of shards actually read below.
-        let names = Set(inputs.map(\.lastPathComponent))
-        for index in inputs where index.lastPathComponent.hasSuffix(".safetensors.index.json") {
+        // Include all visible regular payloads, not just known extensions.
+        guard files.contains(where: { $0.pathExtension == "safetensors" }),
+              files.contains(where: { $0.lastPathComponent == "config.json" }) else { return nil }
+        let shards = Set(files.filter { $0.pathExtension == "safetensors" }.map(\.lastPathComponent))
+        for index in files where index.lastPathComponent.hasSuffix(".safetensors.index.json") {
             struct Index: Decodable { let weight_map: [String: String] }
-            let map = try JSONDecoder().decode(Index.self, from: Data(contentsOf: index))
-            guard map.weight_map.values.allSatisfy(names.contains) else { return nil }
+            // Flat indexes only. Never read unbounded metadata to decide reuse.
+            let handle = try FileHandle(forReadingFrom: index)
+            defer { try? handle.close() }
+            let maxIndexSize = 8 << 20
+            guard let data = try handle.read(upToCount: maxIndexSize + 1), data.count <= maxIndexSize else { return nil }
+            let map = try JSONDecoder().decode(Index.self, from: data)
+            guard !map.weight_map.isEmpty, map.weight_map.values.allSatisfy(shards.contains) else { return nil }
         }
         var manifest = SHA256()
-        for url in inputs.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
-            let file = try FileHandle(forReadingFrom: url)
-            defer { try? file.close() }
-            var digest = SHA256()
-            while let chunk = try file.read(upToCount: 1 << 20), !chunk.isEmpty { digest.update(data: chunk) }
-            manifest.update(data: Data(url.lastPathComponent.utf8) + Data([0]) + Data(digest.finalize()))
+        for url in files.sorted(by: { $0.lastPathComponent < $1.lastPathComponent }) {
+            // Resolve symlinks before checking filesystem guarantees: a flat
+            // bundle may point at shards on another volume (e.g. HF snapshots).
+            let target = url.resolvingSymlinksInPath()
+            let volume = try target.resourceValues(forKeys: [.volumeTypeNameKey, .volumeIsLocalKey,
+                                                            .volumeUUIDStringKey, .volumeSupportsPersistentIDsKey])
+            guard volume.volumeTypeName == "apfs", volume.volumeIsLocal == true,
+                  volume.volumeSupportsPersistentIDs == true, let uuid = volume.volumeUUIDString else { return nil }
+            var st = stat()
+            guard stat(target.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFREG else { return nil }
+            // User-set mtime and size alone do not identify a revision. ctime
+            // changes even if the old mtime is restored; inode + birth time
+            // separate replacements, and the volume UUID scopes inode IDs.
+            let fields = [url.lastPathComponent, uuid, String(st.st_ino), String(st.st_gen), String(st.st_size),
+                          timestamp(st.st_birthtimespec), timestamp(st.st_mtimespec), timestamp(st.st_ctimespec)]
+            for field in fields { manifest.update(data: Data(field.utf8) + Data([0])) }
         }
         return manifest.finalize().map { String(format: "%02x", $0) }.joined()
     }
+
+    private static func timestamp(_ t: timespec) -> String { "\(t.tv_sec):\(t.tv_nsec)" }
 }

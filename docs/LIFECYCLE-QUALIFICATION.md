@@ -1,7 +1,9 @@
 # Generation lifecycle: handoff and release gates
 
-Candidate base: `03c2063` (0.23.0). No backend revision, kernel default,
-concurrency default, or package version change. No qualification results yet.
+Integrated base: `45533de` (0.24.0). No backend revision, kernel default,
+concurrency default, or package version change. `ba6104b` passed offline tests
+but failed guarded persistent-cache startup twice before readiness. Requalify
+the metadata-only namespace under identical fresh-cache control settings.
 
 1. Wait for explicit handoff from the active qualification owner. Reconcile
    that session’s final main revision with this branch in this worktree only.
@@ -24,7 +26,7 @@ concurrency default, or package version change. No qualification results yet.
    under the same checkpoint and a cold miss under changed same-shape weights
    with the same alias, token prefix and explicit disk directory.
 5. Measure **before deciding to ship**: persistent-cache startup (including the
-   new hash pass), cold/warm TTFT, decode rate, post-answer tail, peak footprint,
+   namespace checks), cold/warm TTFT, decode rate, post-answer tail, peak footprint,
    structured generation and long streamed tool arguments. Use matched control
    and candidate runs with logging both off and on. Review resident and spill
    behavior with the other session's selected configuration. Do not promote a

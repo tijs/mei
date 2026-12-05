@@ -109,15 +109,22 @@ final class GenerationBoundaryTests: XCTestCase {
         config.kvCacheDir = root.path
         let weights = root.appendingPathComponent("model.safetensors")
         try Data("{}".utf8).write(to: root.appendingPathComponent("config.json"))
-        XCTAssertNotEqual(PrefixCacheNamespace.key(for: config), PrefixCacheNamespace.key(for: config))
+        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config))
         try Data([1, 2]).write(to: weights)
-        let first = PrefixCacheNamespace.key(for: config)
-        XCTAssertEqual(first, PrefixCacheNamespace.key(for: config))
-        try Data([2, 1]).write(to: weights)
-        let second = PrefixCacheNamespace.key(for: config)
+        let first = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
+        XCTAssertEqual(first, PrefixCacheNamespace.persistentKey(for: config))
+        let attrs = try FileManager.default.attributesOfItem(atPath: weights.path)
+        let handle = try FileHandle(forWritingTo: weights)
+        try handle.write(contentsOf: Data([2, 1])); try handle.close()
+        let originalDate = try XCTUnwrap(attrs[.modificationDate] as? Date)
+        try FileManager.default.setAttributes([.modificationDate: originalDate], ofItemAtPath: weights.path)
+        let second = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
         XCTAssertNotEqual(first, second)
+        try Data([2, 1]).write(to: weights, options: .atomic)
+        let replacement = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
+        XCTAssertNotEqual(second, replacement, "copied or replaced artifacts must conservatively miss")
         config.maxKVWindowSize = 512
-        XCTAssertNotEqual(second, PrefixCacheNamespace.key(for: config))
+        XCTAssertNotEqual(replacement, PrefixCacheNamespace.persistentKey(for: config))
     }
 
     func testSwapWindowIsIndependentOfIntermediateReads() {

@@ -299,6 +299,7 @@ public actor Engine {
         // "hang" failure mode. If the operator configured an explicit limit
         // (bytes), apply it before the allocator starts seeing load traffic.
         applyExplicitMemoryLimits(config)
+        let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config)
         let container = try await loadModelContainer(
             from: directory,
             using: #huggingFaceTokenizerLoader(),
@@ -321,6 +322,11 @@ public actor Engine {
                 try? FileManager.default.createDirectory(
                     at: diskCacheDir!, withIntermediateDirectories: true)
             }
+            // If anything was replaced while weights were being loaded, do
+            // not restore or publish persistent state under either revision.
+            let stableIdentity = cacheIdentity.flatMap {
+                $0 == PrefixCacheNamespace.persistentKey(for: config) ? $0 : nil
+            }
             var cacheConfig = CacheCoordinatorConfig(
                 usePagedCache: !config.isInklingMini,
                 enableDiskCache: diskEnabled,
@@ -329,7 +335,7 @@ public actor Engine {
                 maxCacheBytes: config.prefixCacheLimitBytes,
                 diskCacheDir: diskCacheDir,
                 enableSSMReDerive: config.enableSSMReDerive,
-                modelKey: PrefixCacheNamespace.key(for: config))
+                modelKey: stableIdentity ?? PrefixCacheNamespace.instanceKey())
             cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
             await container.enableCachingAsync(config: cacheConfig)
             let topology = await container.cacheTopologySnapshot()

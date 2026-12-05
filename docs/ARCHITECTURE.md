@@ -193,11 +193,15 @@ and refunds them on write completion. If one connection would queue more than
 4 MiB (including a single oversized frame), terminate that response rather than
 silently dropping deltas or stalling the generation slot on a slow client.
 
-Only an intentionally persistent disk prefix cache hashes the flat checkpoint's
-weight shards and metadata at startup. This adds a full sequential weight read
-on these launches. Changing the checkpoint, context or KV geometry starts a new
-namespace; old alias-only entries are not reused. Unrecognized or unreadable
-layouts get an instance-only key. Do not modify a bundle while it is loaded.
+An explicitly persistent disk prefix cache can reuse the same flat checkpoint
+installation on local APFS. Its key covers the volume UUID, inode, birth,
+change and modification times, generation and size of each visible file,
+along with context, KV geometry and kernel policy. Mei checks the installation
+before and after load; it does **not** reread the weight payload. A copy or
+replacement can intentionally miss even when the bytes are identical. Unknown
+filesystems, unsupported layouts and changing bundles get an instance-only
+namespace. Old alias-only entries are never restored. As with the model
+loader itself, do not modify an active bundle.
 
 With `--request-log PATH`, `PATH.lifecycle.jsonl` supplements the existing run
 metrics. Join on `request_id`. Each HTTP inference row reports millisecond
