@@ -15,22 +15,22 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | P8 | Assigned: paging lane; not qualified |
 | P9 | Assigned: paging lane; not qualified |
 | P10 | Assigned: paging lane; not qualified |
-| Q1 | Assigned: quality/projection lane; not qualified |
-| Q2 | Assigned: quality/projection lane; not qualified |
-| Q3 | Assigned: quality/projection lane; not qualified |
-| Q4 | Assigned: quality/projection lane; not qualified |
+| Q1 | Blocked: pinned publisher Core is lossy; the BF16 GGUF is an upcast, not an independent oracle. See [donor audit](../../scripts/experiments/inkling-frontier/expert/README.md). |
+| Q2 | Blocked by Q1: no high-precision Core donor; no pack built. |
+| Q3 | Blocked by Q1/Q2: no genuine unrotated higher-precision twin. |
+| Q4 | Blocked by Q2: no valid candidate/control pair to grade. |
 | D1 | Assigned: drafter lane; not qualified |
 | D2 | Assigned: drafter lane; not qualified |
 | D3 | Assigned: drafter lane; not qualified |
 | D4 | Assigned: drafter lane; not qualified |
 | D5 | Assigned: drafter lane; not qualified |
-| F1 | Assigned: quality/projection lane; not qualified |
+| F1 | In progress: scalar packed/dense oracle matches on 1,280 rows; M1 projection benchmark still required. |
 | F2 | Assigned: drafter lane; not qualified |
 | F3 | Assigned: drafter lane; not qualified |
 | C1 | Passed: all four native cold attributions |
-| C2 | Active: immutable cartridge implemented in vMLX f2b6538f; native parity pending |
-| C3 | Next: changed-prefix splice after same-prefix control |
-| C4 | Next: measured build/mount economics |
+| C2 | Implemented on research branch: integrity, immutable publish and per-visit restore. Native focused and full-weight runs queued, not passed. |
+| C3 | Implemented for research: changed-prefix splice against matched chunked raw control at tail lengths 64, 32, 16, 8, 4. Awaiting live comparison. |
+| C4 | Implemented measurement: build, mount and alternating raw/RAM/file first-ID trials. Awaiting measurements. |
 | S1 | Assigned: steering lane; not qualified |
 | S2 | Assigned: steering lane; not qualified |
 | R1 | Waiting: at least one capability must qualify |
