@@ -13,6 +13,7 @@ test("current release matches the binary version and model examples use automati
   assert.ok(html.includes(`href="${release.url}"`));
   assert.ok(html.includes(`href="${release.archive}"`));
   assert.ok(html.includes(`href="${release.archive}.sha256"`));
+  assert.ok(html.includes("/docs/benchmarks/INKLING-0.27.0.md"));
   for (const model of models) {
     const card = html.split(`<article class="model" id="${model.id}">`)[1]?.split("</article>")[0];
     assert.ok(card, `missing shared model card for ${model.id}`);

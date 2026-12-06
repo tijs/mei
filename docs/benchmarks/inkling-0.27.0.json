@@ -1,0 +1,1182 @@
+{
+  "host": "Apple M1 Max, 32 GiB; not a physical 16 GB test",
+  "versions": [
+    "0.26.0",
+    "0.27.0"
+  ],
+  "executable_sha256": [
+    "915404d72cc489f6f308d6201e26360b82c436ae8085c9d56e7fb4f8ec2e57bb",
+    "7797eb1189a9824d5d065e07f87d75801b924a1f37616059f1390987fa41db5d"
+  ],
+  "kernel_override": false,
+  "cohorts": {
+    "compact-timing": {
+      "config_sha256": "4c35288a83e917d377c4d7649da6e2063448c03b52a5129198d5e949d9829585",
+      "profile": "inkling-2-mini-2bit",
+      "source_runs": [
+        "baseline-2-compact",
+        "pkg-027-compact"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 10.201,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 10.159,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "efc584fa0667553c1899129cb81151cb7fb4153881c25146b35dd6ca53fb16a1",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            30.990414208034053,
+            29.63591825007461
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            37.67191804200411,
+            35.3507884159917
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            18.06733463787073,
+            21.13063450322469
+          ],
+          "prefill_ms": [
+            30460.26599407196,
+            29136.840105056763
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "e9d50248dcf1bb4b92f5e3feb5536bc47d4cb59eedd9648fa8e96623f1f02aee",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            31.06887870898936,
+            29.528624000027776
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            37.76208370900713,
+            35.32596591603942
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            18.044470113861433,
+            20.835937866420586
+          ],
+          "prefill_ms": [
+            30435.10103225708,
+            29169.466972351074
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "0fb2462e1f975646f0c47e06ef2110b1019e3aecbd446c29a83d09a8386f606c",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            30.801766332937405,
+            29.562383709009737
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            37.50724254199304,
+            35.37597320904024
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            18.017173353710724,
+            20.78934886411651
+          ],
+          "prefill_ms": [
+            30387.745022773743,
+            29202.460885047913
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "compact-graded": {
+      "config_sha256": "4c35288a83e917d377c4d7649da6e2063448c03b52a5129198d5e949d9829585",
+      "profile": "inkling-2-mini-2bit",
+      "source_runs": [
+        "grade-compact-control-A",
+        "pkg-027-grade-compact"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 10.202,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 10.159,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "7abf05f681102726b0c24107949e5a6b99dca9a7041d89b9b36abb7f0dba35c0",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            31.258846249897033,
+            30.031538916984573
+          ],
+          "visible_ttft": [
+            38.76501258299686,
+            36.49230937496759
+          ],
+          "wall": [
+            38.76514762500301,
+            36.49244208296295
+          ],
+          "completion_tokens": [
+            144,
+            144
+          ],
+          "tokens_per_second": [
+            17.96069963252338,
+            20.860238594550314
+          ],
+          "prefill_ms": [
+            30630.958914756775,
+            29442.137002944946
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "b733f8e41f298106055a03b6ac29db7f5fef2c2d11500d8b1e11654632c577ca",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            31.30912733299192,
+            29.825709540979005
+          ],
+          "visible_ttft": [
+            38.82789704203606,
+            36.39980324998032
+          ],
+          "wall": [
+            38.82796295802109,
+            36.39985720801633
+          ],
+          "completion_tokens": [
+            144,
+            144
+          ],
+          "tokens_per_second": [
+            17.931269517608353,
+            20.51543899618264
+          ],
+          "prefill_ms": [
+            30696.2970495224,
+            29367.136001586914
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "d9d04027e0b370b38cc4cd9d883bd57ad2d90cbd0e28ebc4cbffd8628caf9aa5",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            31.23583633301314,
+            29.94925037503708
+          ],
+          "visible_ttft": [
+            38.76103295804933,
+            36.36964300007094
+          ],
+          "wall": [
+            38.761090332991444,
+            36.3696958750952
+          ],
+          "completion_tokens": [
+            142,
+            142
+          ],
+          "tokens_per_second": [
+            17.661871794734928,
+            20.63061113705467
+          ],
+          "prefill_ms": [
+            30706.018090248108,
+            29470.463037490845
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "q4-timing": {
+      "config_sha256": "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76",
+      "profile": "inkling-2-mini-mei-q4",
+      "source_runs": [
+        "baseline-2-q4",
+        "pkg-027-q4"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 19.363,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 19.37,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "efc584fa0667553c1899129cb81151cb7fb4153881c25146b35dd6ca53fb16a1",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            11.742174374987371,
+            11.71223929093685
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            16.55793549993541,
+            16.53106233291328
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            25.02167899436017,
+            25.028386870596837
+          ],
+          "prefill_ms": [
+            11396.073937416077,
+            11396.773934364319
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "e9d50248dcf1bb4b92f5e3feb5536bc47d4cb59eedd9648fa8e96623f1f02aee",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            11.720944667002186,
+            11.700136750005186
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            16.544198957970366,
+            16.51803308306262
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            25.025831842842873,
+            25.046203138138786
+          ],
+          "prefill_ms": [
+            11421.980023384094,
+            11392.84896850586
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "0fb2462e1f975646f0c47e06ef2110b1019e3aecbd446c29a83d09a8386f606c",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            11.593906666967086,
+            11.570816707913764
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            16.41379583394155,
+            16.396094040945172
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            25.04725245935567,
+            25.01791806837974
+          ],
+          "prefill_ms": [
+            11274.042010307312,
+            11251.335859298706
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "q4-graded": {
+      "config_sha256": "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76",
+      "profile": "inkling-2-mini-mei-q4",
+      "source_runs": [
+        "pkg-026-grade-q4",
+        "pkg-027-grade-q4"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 19.356,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 19.362,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "7abf05f681102726b0c24107949e5a6b99dca9a7041d89b9b36abb7f0dba35c0",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            11.90442899998743,
+            12.05271304200869
+          ],
+          "visible_ttft": [
+            15.361580791999586,
+            15.454987708013505
+          ],
+          "wall": [
+            15.361814792035148,
+            15.456586582935415
+          ],
+          "completion_tokens": [
+            95,
+            95
+          ],
+          "tokens_per_second": [
+            24.72572049016586,
+            24.75809389728916
+          ],
+          "prefill_ms": [
+            11498.560070991516,
+            11563.40503692627
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "b733f8e41f298106055a03b6ac29db7f5fef2c2d11500d8b1e11654632c577ca",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            11.868062916095369,
+            11.968871125020087
+          ],
+          "visible_ttft": [
+            15.322959666023962,
+            15.422824208042584
+          ],
+          "wall": [
+            15.32304283301346,
+            15.422893207985908
+          ],
+          "completion_tokens": [
+            95,
+            95
+          ],
+          "tokens_per_second": [
+            24.830188074901933,
+            24.823309879893245
+          ],
+          "prefill_ms": [
+            11488.214135169983,
+            11500.046014785767
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "d9d04027e0b370b38cc4cd9d883bd57ad2d90cbd0e28ebc4cbffd8628caf9aa5",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            11.697278417064808,
+            11.659543291083537
+          ],
+          "visible_ttft": [
+            18.620626916992478,
+            18.57895016600378
+          ],
+          "wall": [
+            18.620679792016745,
+            18.579005666077137
+          ],
+          "completion_tokens": [
+            181,
+            181
+          ],
+          "tokens_per_second": [
+            24.810922938139043,
+            24.8289306652111
+          ],
+          "prefill_ms": [
+            11296.481013298035,
+            11260.107040405273
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "original-timing": {
+      "config_sha256": "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487",
+      "profile": "inkling-2-mini",
+      "source_runs": [
+        "baseline-2-original",
+        "pkg-027-original"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 21.726,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 21.726,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "efc584fa0667553c1899129cb81151cb7fb4153881c25146b35dd6ca53fb16a1",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            12.09540570806712,
+            12.163460707990453
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            17.794392375042662,
+            17.865951957996003
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            21.176027067813127,
+            21.17863046009468
+          ],
+          "prefill_ms": [
+            11712.477922439575,
+            11753.256916999817
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "e9d50248dcf1bb4b92f5e3feb5536bc47d4cb59eedd9648fa8e96623f1f02aee",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            12.139421583036892,
+            12.151465750066563
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            17.901152458041906,
+            17.884526666020975
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            20.99869115799252,
+            21.099686169868356
+          ],
+          "prefill_ms": [
+            11798.639059066772,
+            11807.729005813599
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "0fb2462e1f975646f0c47e06ef2110b1019e3aecbd446c29a83d09a8386f606c",
+          "prompt_tokens": 2014,
+          "exact_trace": true,
+          "correct": [
+            false,
+            false
+          ],
+          "finish": [
+            "length",
+            "length"
+          ],
+          "ttft": [
+            12.168698084075004,
+            12.071665124967694
+          ],
+          "visible_ttft": [
+            null,
+            null
+          ],
+          "wall": [
+            17.878900167066604,
+            17.776670249993913
+          ],
+          "completion_tokens": [
+            128,
+            128
+          ],
+          "tokens_per_second": [
+            21.171831160543032,
+            21.1952495196809
+          ],
+          "prefill_ms": [
+            11802.016139030457,
+            11706.063985824585
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "original-graded": {
+      "config_sha256": "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487",
+      "profile": "inkling-2-mini",
+      "source_runs": [
+        "pkg-026-grade-original",
+        "pkg-027-grade-original"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 22.083,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 21.992,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "7abf05f681102726b0c24107949e5a6b99dca9a7041d89b9b36abb7f0dba35c0",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            12.878566042054445,
+            12.246770040947013
+          ],
+          "visible_ttft": [
+            16.958395917085,
+            16.45902800001204
+          ],
+          "wall": [
+            16.958592000068165,
+            16.46125758299604
+          ],
+          "completion_tokens": [
+            95,
+            95
+          ],
+          "tokens_per_second": [
+            20.991018999464792,
+            20.412964876727678
+          ],
+          "prefill_ms": [
+            12375.498056411743,
+            11767.189979553223
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "b733f8e41f298106055a03b6ac29db7f5fef2c2d11500d8b1e11654632c577ca",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            12.29032508295495,
+            12.264824083074927
+          ],
+          "visible_ttft": [
+            16.504038874991238,
+            16.457864791038446
+          ],
+          "wall": [
+            16.504104833002202,
+            16.457925499998964
+          ],
+          "completion_tokens": [
+            96,
+            96
+          ],
+          "tokens_per_second": [
+            20.65495590626269,
+            20.752372781719544
+          ],
+          "prefill_ms": [
+            11847.486972808838,
+            11823.018074035645
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "d9d04027e0b370b38cc4cd9d883bd57ad2d90cbd0e28ebc4cbffd8628caf9aa5",
+          "prompt_tokens": 2031,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            12.283145583001897,
+            12.283290082938038
+          ],
+          "visible_ttft": [
+            16.996172875049524,
+            16.993662957916968
+          ],
+          "wall": [
+            16.99622812506277,
+            16.99371704191435
+          ],
+          "completion_tokens": [
+            108,
+            108
+          ],
+          "tokens_per_second": [
+            20.971985558660897,
+            20.984360777248764
+          ],
+          "prefill_ms": [
+            11816.274046897888,
+            11816.96105003357
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "compact-graded-near": {
+      "config_sha256": "4c35288a83e917d377c4d7649da6e2063448c03b52a5129198d5e949d9829585",
+      "profile": "inkling-2-mini-2bit",
+      "source_runs": [
+        "grade-compact-control-A-near",
+        "pkg-027-grade-compact-near-aligned"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 10.325,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 10.275,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "827681d6a5861e618fddff32c0b911a3146cbabf563ff5029a74a82d80eb014d",
+          "prompt_tokens": 3670,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            57.68969220796134,
+            54.866066792048514
+          ],
+          "visible_ttft": [
+            66.09673329093494,
+            61.955837042070925
+          ],
+          "wall": [
+            66.09687145799398,
+            61.95599337504245
+          ],
+          "completion_tokens": [
+            150,
+            150
+          ],
+          "tokens_per_second": [
+            16.76765284865865,
+            19.879198151302216
+          ],
+          "prefill_ms": [
+            57009.38701629639,
+            54275.4909992218
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "3b79662fd38624cc2334979e8ebac66f1c68cf250d738fe20f408fd5e102915d",
+          "prompt_tokens": 3670,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            57.575235875090584,
+            54.61571641708724
+          ],
+          "visible_ttft": [
+            65.9993672920391,
+            61.79610725003295
+          ],
+          "wall": [
+            65.99942400003783,
+            61.796160708065145
+          ],
+          "completion_tokens": [
+            150,
+            150
+          ],
+          "tokens_per_second": [
+            16.72985155958793,
+            19.61002963327944
+          ],
+          "prefill_ms": [
+            57016.5148973465,
+            54132.75992870331
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "200d715d4df6f09b1247ca5ceb1a682a22c165ec76c2d33888671d2493c95d6c",
+          "prompt_tokens": 3670,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            57.57523562491406,
+            54.63120354199782
+          ],
+          "visible_ttft": [
+            65.27726195892319,
+            61.202617166913114
+          ],
+          "wall": [
+            65.27731587493327,
+            61.20267137500923
+          ],
+          "completion_tokens": [
+            138,
+            138
+          ],
+          "tokens_per_second": [
+            16.740689513811684,
+            19.61987782649467
+          ],
+          "prefill_ms": [
+            57016.987919807434,
+            54160.3239774704
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    },
+    "q4-memory-graded-8k": {
+      "config_sha256": "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76",
+      "profile": "inkling-2-mini-mei-q4",
+      "source_runs": [
+        "pkg-q4-8k-old-memory",
+        "pkg-q4-8k-new-memory"
+      ],
+      "resources": [
+        {
+          "peak_GiB": 19.405,
+          "swap_growth_MiB": 0.0
+        },
+        {
+          "peak_GiB": 19.599,
+          "swap_growth_MiB": 0.0
+        }
+      ],
+      "rows": [
+        {
+          "label": "cold",
+          "prompt_sha256": "f31585c5b5b5e40ad63e8ff65d99b4fded6776f358f5ad11af09d2b11e383fd0",
+          "prompt_tokens": 5361,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            30.977003082982264,
+            31.289989750017412
+          ],
+          "visible_ttft": [
+            37.726220833021216,
+            38.20364112500101
+          ],
+          "wall": [
+            37.72757700004149,
+            38.379637417034246
+          ],
+          "completion_tokens": [
+            133,
+            133
+          ],
+          "tokens_per_second": [
+            18.354184333720415,
+            17.838085861242526
+          ],
+          "prefill_ms": [
+            30459.607005119324,
+            30687.883973121643
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        },
+        {
+          "label": "shared",
+          "prompt_sha256": "27afe5ed3d97b143f013769b4d17c83754c625af06a1707e5a9cb93c487ff12d",
+          "prompt_tokens": 5361,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            31.058066459023394,
+            25.633054540958256
+          ],
+          "visible_ttft": [
+            36.66770320897922,
+            31.281190125038847
+          ],
+          "wall": [
+            36.667762833996676,
+            31.28124779101927
+          ],
+          "completion_tokens": [
+            112,
+            112
+          ],
+          "tokens_per_second": [
+            18.356605558159455,
+            18.22976002334591
+          ],
+          "prefill_ms": [
+            30546.76103591919,
+            25057.968020439148
+          ],
+          "cached_tokens": [
+            0,
+            1024
+          ]
+        },
+        {
+          "label": "edited",
+          "prompt_sha256": "7a6d31859942f94da7e53a04fce1e6aa10ae347c24e35cb5f76cd47a3156b7a4",
+          "prompt_tokens": 5361,
+          "exact_trace": true,
+          "correct": [
+            true,
+            true
+          ],
+          "finish": [
+            "stop",
+            "stop"
+          ],
+          "ttft": [
+            31.071323957992718,
+            31.174088416970335
+          ],
+          "visible_ttft": [
+            37.107849541003816,
+            37.31965341698378
+          ],
+          "wall": [
+            37.10790562501643,
+            37.319705041940324
+          ],
+          "completion_tokens": [
+            120,
+            120
+          ],
+          "tokens_per_second": [
+            18.383079398807155,
+            18.07286869172999
+          ],
+          "prefill_ms": [
+            30560.427069664,
+            30657.912969589233
+          ],
+          "cached_tokens": [
+            0,
+            0
+          ]
+        }
+      ]
+    }
+  }
+}

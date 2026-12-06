@@ -220,7 +220,7 @@ function Page({ base }: { base: string }) {
               <div><h2 id="release-title">Latest release: Mei {release.version}</h2></div>
               <p>Choose a model and save its startup settings with <a href="#context">Mei setup ↗</a>.</p>
             </div>
-            <p><a href={release.url}>Read the full release notes ↗</a></p>
+            <p><a href={release.url}>Read the full release notes ↗</a> · <a href={`https://github.com/tijs/mei/blob/v${release.version}/docs/benchmarks/INKLING-0.27.0.md`}>Compare all three Inkling profiles with Mei 0.26.0 ↗</a></p>
           </section>
           <section class="section wrap engine">
             <div>
