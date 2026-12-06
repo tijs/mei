@@ -1,0 +1,57 @@
+[
+  {
+    "id": "thinkingmachines/Inkling-2-Mini",
+    "sha": "fcd43a4241eb71e9f56f5f4d4bb125438cc613d9",
+    "safetensors": null,
+    "tags": [
+      "transformers",
+      "safetensors",
+      "inkling2_loop",
+      "image-text-to-text",
+      "conversational",
+      "moe",
+      "license:apache-2.0",
+      "eval-results",
+      "endpoints_compatible",
+      "8-bit",
+      "modelopt",
+      "region:us"
+    ]
+  },
+  {
+    "id": "thinkingmachines/Inkling-2-Small",
+    "sha": "885d78bfca61a7e9a498e33cfa7ad35850533b8c",
+    "safetensors": null,
+    "tags": [
+      "transformers",
+      "safetensors",
+      "inkling2",
+      "image-text-to-text",
+      "conversational",
+      "moe",
+      "license:apache-2.0",
+      "eval-results",
+      "endpoints_compatible",
+      "8-bit",
+      "modelopt",
+      "region:us"
+    ]
+  },
+  {
+    "id": "thinkingmachines/Inkling-2-Small-MXFP8",
+    "sha": "14f2cb29a5d0f4c1fda8f645fa339e936c2147a2",
+    "safetensors": null,
+    "tags": [
+      "transformers",
+      "safetensors",
+      "inkling2",
+      "image-text-to-text",
+      "conversational",
+      "moe",
+      "license:apache-2.0",
+      "endpoints_compatible",
+      "fp8",
+      "region:us"
+    ]
+  }
+]

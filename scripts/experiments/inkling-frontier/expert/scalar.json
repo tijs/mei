@@ -1,0 +1,38 @@
+[
+  {
+    "layer": 6,
+    "projection": "gate",
+    "inner": 2304,
+    "output": 1152,
+    "rows_checked": 320,
+    "max_absolute_error": 0.0,
+    "bf16_mismatches": 0
+  },
+  {
+    "layer": 6,
+    "projection": "down",
+    "inner": 1152,
+    "output": 2304,
+    "rows_checked": 320,
+    "max_absolute_error": 0.0,
+    "bf16_mismatches": 0
+  },
+  {
+    "layer": 20,
+    "projection": "gate",
+    "inner": 2304,
+    "output": 1152,
+    "rows_checked": 320,
+    "max_absolute_error": 0.0,
+    "bf16_mismatches": 0
+  },
+  {
+    "layer": 20,
+    "projection": "down",
+    "inner": 1152,
+    "output": 2304,
+    "rows_checked": 320,
+    "max_absolute_error": 0.0,
+    "bf16_mismatches": 0
+  }
+]
