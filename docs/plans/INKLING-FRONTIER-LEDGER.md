@@ -10,10 +10,10 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | P3 | Implemented, research only: active parity tested; no promotion |
 | P4 | Rejected: balanced speed below threshold |
 | P5 | Rejected for promotion: exact gather; single-sample screen stopped |
-| P6 | Research int8 outward bounds and native candidate built; 2,052 vs 8,192 B/summary is geometry, not a held-out grade. See [paging](../../scripts/experiments/inkling-frontier/paging/README.md). |
+| P6 | Native candidate built; live int8 smoke started. Held-out, fixed-history KL and balanced timing are distinct gates; none has qualified. See [paging](../../scripts/experiments/inkling-frontier/paging/README.md). |
 | P7 | Replay mapped repeated visits to four leaders. A shared leader can lose a selected page; no live accuracy or ownership gate. |
 | P8 | Fixed-page codec oracle and native/key-only/value-only/joint replay implemented; measured multi-page KL and live format not qualified. |
-| P9 | Asymmetric 3-bit scalar codec validated; no qualified versioned live reader or measured SSD savings. |
+| P9 | Versioned research file rejects wrong visit/owner/geometry and matches scalar Q4→U3 expansion. No measured live SSD savings. |
 | P10 | Capacity estimates only. No context increase before the 49K retrieval/resource gate. |
 | Q1 | Blocked: pinned publisher Core is lossy; the BF16 GGUF is an upcast, not an independent oracle. See [donor audit](../../scripts/experiments/inkling-frontier/expert/README.md). |
 | Q2 | Blocked by Q1: no high-precision Core donor; no pack built. |
@@ -31,7 +31,7 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | C2 | Passed for unchanged prefixes at matching chunk boundaries: all 12 RAM/file restores matched 8 logit vectors and every greedy ID. Both rejection/isolation unit tests passed. Not a guarantee across different prefill chunking. [Native receipts](../../scripts/experiments/inkling-frontier/cartridge-result.json). |
 | C3 | Rejected: changed-prefix splice diverged from matched raw at **all five** tails (64/32/16/8/4); first different greedy ID at index 25 or 23, despite identical final visible answers. Re-prefill after edits. |
 | C4 | Same-prefix warm economics measured: two uses to amortize standalone build, RAM and warm file, on all four short prompts. C3 failed; do not integrate arbitrary splicing or combine it with paging. Retain the shipping exact-prefix policy. |
-| S1 | 0.27.0 stock control graded; current-release strength sweep in progress, not a quality result. See [steering](../../scripts/experiments/inkling-frontier/steering/README.md). |
-| S2 | Blocked by S1 for dense, D3 for draft and C2 for mounts. No request-scoped policy enabled. |
+| S1 | Stock and zero matched choices and token counts on math, code, prose and tools (including follow-up). Both exhausted the 16,384-token coding budget. Positive-arm quality remains open. See [steering](../../scripts/experiments/inkling-frontier/steering/README.md). |
+| S2 | Waiting on a useful positive S1 result for dense; D3 for draft, C2 already demonstrated same-prefix restore for mount testing. No request-scoped policy enabled. |
 | R1 | Waiting: at least one capability must qualify |
 | R2 | Waiting: reviewed production pin, packaged multi-model tests |
