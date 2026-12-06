@@ -4,7 +4,7 @@ The experiment applies [P6.patch](P6.patch) to backend revision `fa6b65e4c331480
 
 ## P6. Independent outward int8 bounds
 
-Each persisted host summary holds signed lower and upper codes plus one Float32 scale per page. The encoder rounds each endpoint outward and verifies the decoded endpoint using Float32 arithmetic. If its range cannot be represented, it keeps the original Float bounds. The scorer retains the existing GQA grouping, per-query normalization and lower-page-ID tie break. Outward bounds can change ordering even when every component is conservative.
+Each retained host summary holds signed lower and upper codes plus one Float32 scale per page. The encoder rounds each endpoint outward and verifies the decoded endpoint using Float32 arithmetic. If its range cannot be represented, it keeps the original Float bounds. The scorer retains the existing GQA grouping, per-query normalization and lower-page-ID tie break. Outward bounds can change ordering even when every component is conservative.
 
 At eight 128-channel KV heads, float endpoint payload is 8,192 B per page per visit. Int8 endpoint payload including scale is 2,052 B. This is a 74.95% payload reduction. The construction temporarily retains both Float arrays (8,192 B) and the two code arrays with scale (2,052 B). The indexed byte diagnostic adds the Swift struct stride. Allocator overhead and MLX reduction temporaries are outside that count. Native K/V, spill bytes and decode read geometry remain constant by design.
 
