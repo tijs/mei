@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import median
 
 CASES = {'whole','slice','near-twin','edited-prefix'}
+TAILS = (64, 32, 16, 8, 4)
 
 
 def grade(rows):
@@ -32,9 +33,11 @@ def grade(rows):
                            'standalone_build_s':build,'warm_build_break_even_uses':math.ceil(build/saving) if saving>0 else None}
         result[name] = {'mount_bit_exact_vs_matched_raw':True,'matched_raw_equals_c1_continuation':r['raw_equals_c1_ids'],'warm':modes}
     splices=rows['edited-prefix']['splice']
-    if not splices or len({s['tail'] for s in splices}) != len(splices):
-        raise ValueError('missing or duplicate changed-prefix control')
+    if sorted(s['tail'] for s in splices) != sorted(TAILS):
+        raise ValueError('incomplete changed-prefix tail sweep')
     for s in splices:
+        if not math.isfinite(s['max_abs_logit_delta']) or s['max_abs_logit_delta'] < 0:
+            raise ValueError('invalid changed-prefix logit delta')
         if s['raw_visible']!=rows['edited-prefix']['expected']:
             raise ValueError(f"tail {s['tail']}: raw attribution failed")
     return {'cases':result,'tested_changed_prefix':[{k:s[k] for k in ('tail','max_abs_logit_delta','first_greedy_mismatch','visible','raw_visible','initial_logits_bit_exact')} for s in splices],
