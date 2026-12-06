@@ -90,7 +90,8 @@ test("the historical engine comparison appears before model recommendations", as
   const chartAt = html.indexOf('id="engine-comparison"');
   assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
   const chart = html.slice(chartAt).split("</section>")[0];
-  assert.ok(chart.includes("oMLX 0.8.4"));
+  assert.ok(chart.includes("Mei 0.27.0 and oMLX 0.8.5"));
+  assert.equal(engineTimings.length, 6);
   assert.ok(chart.includes("six requests per engine and model"));
   for (const { id, model, mei, omlx } of engineTimings) {
     const row = chart.split(`<h4 id="engine-${id}">${model}</h4>`)[1]?.split("<h4")[0];

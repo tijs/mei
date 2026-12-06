@@ -1,0 +1,635 @@
+{
+  "date": "2026-12-06",
+  "host": "Mac Studio, M1 Max (24-core GPU), 32 GiB",
+  "mei": "0.27.0",
+  "mei_binary_sha256": "7797eb1189a9824d5d065e07f87d75801b924a1f37616059f1390987fa41db5d",
+  "omlx": "0.8.5",
+  "omlx_wheel_sha256": "97b89298d279ee1cad8b501cea2da539cce828d95f7faace339030a921a907cf",
+  "prompt_sha256": "6c8b21e19045ac2467c5a2a70ab57a916ed800f6d34885b8d67ade1dc8013343",
+  "measurements": [
+    {
+      "model": "groot",
+      "name": "Groot 19B-A3B",
+      "mei": [
+        {
+          "seconds": 12.094879,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.065871,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.062096,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.068163,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.035246,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.040892,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 22.541089,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 22.605479,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 22.521757,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 22.559925,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 22.60942,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 22.600585,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    },
+    {
+      "model": "qwen4",
+      "name": "Qwen3.6 35B-A3B, 4-bit text",
+      "mei": [
+        {
+          "seconds": 9.656619,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.475255,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.482304,
+          "launch": 1,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.558185,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.486947,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.473616,
+          "launch": 4,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 10.212018,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.060383,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.088401,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.305172,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.095415,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.092167,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    },
+    {
+      "model": "qwen3",
+      "name": "Qwen3.6 35B-A3B, 3-bit text",
+      "mei": [
+        {
+          "seconds": 9.806135,
+          "launch": 1,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.671322,
+          "launch": 1,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.663476,
+          "launch": 1,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.845338,
+          "launch": 4,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.684025,
+          "launch": 4,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.672421,
+          "launch": 4,
+          "reply_sha256": "29ea4a8e3b54b03dcc07fe28446bbfeebabaf23f9ad3b68bc94b02ef2c971b71",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 10.305942,
+          "launch": 2,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.260072,
+          "launch": 2,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.277351,
+          "launch": 2,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.339176,
+          "launch": 3,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.297012,
+          "launch": 3,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.308329,
+          "launch": 3,
+          "reply_sha256": "eda4b1772efb36104945535da88ae60fba32c956e531619837540b5472f4eb21",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    },
+    {
+      "model": "ornith",
+      "name": "Ornith 1.5 35B-A3B",
+      "mei": [
+        {
+          "seconds": 9.572002,
+          "launch": 1,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.477655,
+          "launch": 1,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.477921,
+          "launch": 1,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.504006,
+          "launch": 4,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.480567,
+          "launch": 4,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 9.49274,
+          "launch": 4,
+          "reply_sha256": "c9d495243dc5b0f3bd898bba17d8113a86094c4bae9d05b66ea2277ec63d27e6",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 10.150689,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.052585,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.047014,
+          "launch": 2,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.216502,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.05123,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 10.043547,
+          "launch": 3,
+          "reply_sha256": "93adbea9496193e2eaeb6935eb9f857e580602d720a5a0ce45e63c65e1cd62cb",
+          "prompt_tokens": 2049,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    },
+    {
+      "model": "inkling",
+      "name": "Inkling 2 Mini, original",
+      "mei": [
+        {
+          "seconds": 33.770647,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 33.647185,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 33.711886,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 33.762689,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 33.69844,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 33.639641,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 16.063643,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.656485,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.706346,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 14.166591,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.611824,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.754723,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    },
+    {
+      "model": "inkling-vocab",
+      "name": "Inkling 2 Mini, vocabulary Q4",
+      "mei": [
+        {
+          "seconds": 26.675751,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 26.592112,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 26.715783,
+          "launch": 1,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 26.789225,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 26.671762,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 26.553218,
+          "launch": 4,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ],
+      "omlx": [
+        {
+          "seconds": 13.21295,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.973523,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.13088,
+          "launch": 2,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.928685,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 12.955917,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        },
+        {
+          "seconds": 13.009911,
+          "launch": 3,
+          "reply_sha256": "4c4576683ddc020b3a7b72cafee9fbcc2803c7f1014769f9d7a3df1bcb257917",
+          "prompt_tokens": 2048,
+          "output_tokens": 512,
+          "finish": "length"
+        }
+      ]
+    }
+  ]
+}

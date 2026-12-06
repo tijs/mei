@@ -1,13 +1,16 @@
-export const engineTimings = [
-  { id: "groot", model: "Groot 19B-A3B", mei: 12.42, omlx: 22.63 },
-  { id: "qwen4", model: "Qwen3.6 35B-A3B, 4-bit text", mei: 9.52, omlx: 10.10 },
-  { id: "qwen3", model: "Qwen3.6 35B-A3B, 3-bit text", mei: 9.71, omlx: 10.30 },
-  { id: "ornith", model: "Ornith 1.5 35B-A3B", mei: 9.49, omlx: 10.09 },
-  { id: "inkling", model: "Inkling 2 Mini, original", mei: 24.94, omlx: 15.08 },
-  { id: "inkling-vocab", model: "Inkling 2 Mini, vocabulary Q4", mei: 20.21, omlx: 14.36 },
-] as const;
+import snapshot from "../../docs/benchmarks/mei-0.27.0-omlx-0.8.5.json";
 
-const scale = 30;
+// Three measured requests per launch, two launches per engine.
+function median(samples: { seconds: number }[]) {
+  const times = samples.map(({ seconds }) => seconds).sort((a, b) => a - b);
+  return (times[2] + times[3]) / 2;
+}
+
+export const engineTimings = snapshot.measurements.map((row) => ({
+  id: row.model, model: row.name, mei: median(row.mei), omlx: median(row.omlx),
+}));
+
+const scale = 10 * Math.ceil(Math.max(...engineTimings.flatMap(({ mei, omlx }) => [mei, omlx])) / 10);
 
 export function EngineComparison() {
   return (
@@ -23,7 +26,9 @@ export function EngineComparison() {
             <p>About 2,048 input tokens. Median of six requests per engine and model. Lower is faster.</p>
           </figcaption>
           <div class="engine-chart-scale" aria-hidden="true">
-            <span>0</span><span>10</span><span>20</span><span>30 s</span>
+            {Array.from({ length: scale / 10 + 1 }, (_, i) => (
+              <span>{i * 10}{i * 10 === scale ? " s" : ""}</span>
+            ))}
           </div>
           {engineTimings.map(({ id, model, mei, omlx }) => (
             <div class="engine-chart-model" role="group" aria-labelledby={`engine-${id}`}>
@@ -41,7 +46,7 @@ export function EngineComparison() {
           ))}
         </figure>
         <p class="chart-method">
-          December 2026 snapshot of local Mei builds and oMLX 0.8.4.
+          December 6, 2026: Mei {snapshot.mei} and oMLX {snapshot.omlx}.
           One request at a time, with the model already loaded and prompt caching off.
           Both engines completed the requested count from 1 to 100. Some replies differed after the list.
         </p>
