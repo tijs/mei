@@ -1,10 +1,12 @@
-"""Copy sixteen source experts per projection, preserving the original packed bytes."""
+"""Copy source experts per projection, preserving the original packed bytes."""
 import json
 import struct
 import sys
 from pathlib import Path
 
-source, dest = map(Path, sys.argv[1:])
+source, dest = map(Path, sys.argv[1:3])
+count = int(sys.argv[3]) if len(sys.argv) > 3 else 16
+assert count in (16, 128)
 index = json.loads((source / "model.safetensors.index.json").read_text())["weight_map"]
 for layer in (6, 20):
     header = {}
@@ -21,12 +23,12 @@ for layer in (6, 20):
                 experts = meta["shape"][0]
                 assert experts == 128 and (end - start) % experts == 0
                 stream.seek(8 + size + start)
-                length = (end - start) // experts * 16
+                length = (end - start) // experts * count
                 data = stream.read(length)
                 assert len(data) == length
                 offsets = [len(payload), len(payload) + length]
                 header[projection + "." + key.removeprefix(prefix)] = {
-                    "dtype": meta["dtype"], "shape": [16, *meta["shape"][1:]],
+                    "dtype": meta["dtype"], "shape": [count, *meta["shape"][1:]],
                     "data_offsets": offsets,
                 }
                 payload.extend(data)
