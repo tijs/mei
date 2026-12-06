@@ -19,7 +19,7 @@ def main():
         subprocess.run([sys.executable,guard,'--out',path/'guard','--deadline','900','--',xctest,'-XCTest','Inkling2FocusedTests.InklingFullWeightProbeTests/testPinnedFullWeightLogitDump',bundle],env=env,check=True)
         require('Executed 1 test, with 0 failures' in (path/'guard/stdout.log').read_text(),'Test not executed')
         r=json.loads((path/'run/cartridge-result.json').read_text());answer=lambda ids:visible_answer(tok.decode(ids,skip_special_tokens=False));require(r['status']=='completed' and all(m['ids_equal'] and m['first_8_logits_bit_exact'] for m in r['mounts']), 'Same-prefix restore differed')
-        summary[name]={'raw_visible':answer(r['greedy_ids']), 'expected':expected, 'raw_equals_c1_ids':r['greedy_ids']==oracle[name]['greedy_ids'], 'mounts':r['mounts'],**{k:r[k] for k in ('prefix_tokens','tail','raw_prefix_s','encode_s','write_s','cartridge_bytes','payload_sha256')}}
+        summary[name]={'raw_visible':answer(r['greedy_ids']), 'expected':expected, 'raw_equals_c1_ids':r['greedy_ids']==oracle[name]['greedy_ids'], 'mounts':r['mounts'],**{k:r[k] for k in ('prefix_tokens','tail','raw_prefix_s','encode_s','write_s','cartridge_bytes','payload_sha256','warm_to_first_id_s')}}
         for row in r.get('changed_prefix_splice',[]):
             summary[name].setdefault('splice',[]).append({**{k:row[k] for k in ('tail','seam','initial_logits_bit_exact','max_abs_logit_delta','first_greedy_mismatch')},'visible':answer(row['greedy_ids']),'raw_visible':answer(row['raw_ids'])})
         (out/'verdict.json').write_text(json.dumps(summary,indent=2)+'\n'); require(summary[name]['raw_visible']==expected,'Raw split attribution failed')
