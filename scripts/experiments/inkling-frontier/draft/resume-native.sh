@@ -12,6 +12,7 @@ umask 077
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 model=/Volumes/Expansion/mei-inkling-custom/pulled-q4
 prior=/Volumes/Expansion/mei-inkling-campaign-20261206
+bash "$lane/prepare-libraries.sh" "$scratch"
 cd "$scratch/backend"
 cmp "$lane/InklingDFlashProbeTests.swift" Tests/Inkling2FocusedTests/InklingDFlashProbeTests.swift
 patch -R -p1 --dry-run < "$lane/backend.patch" >/dev/null

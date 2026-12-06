@@ -13,17 +13,11 @@ scratch=$(mktemp -d "$root/draft-native.XXXXXXXX")
 echo "Native receipt directory $scratch"
 mkdir "$scratch/backend" "$scratch/sidecar"
 rsync -a --exclude=.git "$root/test-backend/" "$scratch/backend/"
-pin=fa6b65e4c331480aabc2267b7beb6e82145be6eb
-for file in Libraries/MLXLMCommon/KVCache.swift \
-    Libraries/MLXLMCommon/SpecDec/DFlash2DraftModel.swift \
-    Libraries/MLXLLM/Models/Inkling2Loop.swift; do
-    git -C "$root/backend" show "$pin:$file" > "$scratch/backend/$file"
-done
+bash "$lane/prepare-libraries.sh" "$scratch"
 cp "$lane/InklingDFlashProbeTests.swift" "$scratch/backend/Tests/Inkling2FocusedTests/"
 cp "$root/sidecar-config.json" "$scratch/sidecar/config.json"
 ln "$root/sidecar.safetensors" "$scratch/sidecar/model.safetensors"
 cd "$scratch/backend"
-patch -s -p1 < "$lane/backend.patch"
 python3 - <<'PY'
 from pathlib import Path
 import re

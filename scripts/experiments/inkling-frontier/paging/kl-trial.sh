@@ -15,6 +15,7 @@ compiled=$work/build/release
 shasum -a 256 "$compiled/libMeiCore.a" "$compiled/mei" "$compiled/mlx.metallib" "$lane/FixedHistory.swift" > "$out/build-inputs.sha256"
 cp "$compiled/mlx.metallib" "$out/mlx.metallib"
 includes=(-I "$compiled" -I "$work/vmlx-swift/Source/Cmlx/include")
+includes+=(-I "$work/vmlx-swift/Libraries/MLXCXGrammar/include" -Xcc "-fmodule-map-file=$work/build/out/Intermediates.noindex/GeneratedModuleMaps/CmlxGraphShim.modulemap")
 while IFS= read -r -d '' dir; do includes+=(-I "${dir%/module.modulemap}"); done < <(find "$work/build/checkouts" -name module.modulemap -print0)
 xcrun swiftc -O -target arm64-apple-macosx15.0 -module-cache-path "$out/module-cache" "${includes[@]}" "$lane/FixedHistory.swift" "$compiled/libMeiCore.a" -lc++ -framework Metal -framework Foundation -framework Accelerate -o "$out/probe"
 for fixture in "$out"/inputs/*.json; do
