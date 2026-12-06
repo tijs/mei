@@ -24,7 +24,7 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | D3 | Blocked by D2; no serving hookup or qualified dense request path. |
 | D4 | Blocked by D3; no qualified mixed-precision body or verification batch. |
 | D5 | Blocked by D2 and sparse-policy qualification; no draft+paging result. |
-| F1 | Scalar 1,280 rows exact. Two exclusive-host timeouts are not GPU tests; fresh admission queued for standalone M1 probe. See [expert evidence](../../scripts/experiments/inkling-frontier/expert/README.md). |
+| F1 | Standalone GPU screen complete: sorted full-table native output equaled unsorted on 32/32 actual projection shapes, but sorting was faster on only 7/32. No broad sort specialization, no full-request gain established. [Metal receipt](../../scripts/experiments/inkling-frontier/expert/metal-result.json). |
 | F2 | Blocked by D2: no speculative K/V+convolution parity result. |
 | F3 | Blocked by D3: no uninterrupted graph result or request-level speed measurement. |
 | C1 | Passed: all four native cold attributions |

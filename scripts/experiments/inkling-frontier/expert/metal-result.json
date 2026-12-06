@@ -1,0 +1,389 @@
+{
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/expert-run.nIevB3",
+  "source_log_sha256": "8423ea98a7b6bb08a1811cf0e4b1329c30de049801c443c748c9e4c5c5a95c73",
+  "native_archive_sha256": "59887c0c4b38d2fd788e7929cc10150097b908e2db81634d6f3612f736b3a401",
+  "physical_layers": [
+    6,
+    20
+  ],
+  "widths": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "measured_shapes": 32,
+  "all_finite": true,
+  "max_scaled_sorted_delta": 0.0,
+  "max_scaled_vs_dense_reference": 0.005235602,
+  "faster_sorted_cases": 7,
+  "median_sorted_time_reduction_pct": -2.568753627791509,
+  "rows": [
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "1",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "395.208",
+      "sorted_us": "466.25"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "2",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "395.041",
+      "sorted_us": "429.542"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "3",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "461.167",
+      "sorted_us": "495.334"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "4",
+      "finite": "true",
+      "max_scaled_error": "0.003937008",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "522.625",
+      "sorted_us": "562.208"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "5",
+      "finite": "true",
+      "max_scaled_error": "0.003937008",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "608.292",
+      "sorted_us": "624.375"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "6",
+      "finite": "true",
+      "max_scaled_error": "0.003937008",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "677.792",
+      "sorted_us": "692.5"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "7",
+      "finite": "true",
+      "max_scaled_error": "0.003937008",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "747.5",
+      "sorted_us": "755.25"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "gate",
+      "width": "8",
+      "finite": "true",
+      "max_scaled_error": "0.003937008",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.01171875",
+      "unsorted_us": "821.791",
+      "sorted_us": "825.083"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "1",
+      "finite": "true",
+      "max_scaled_error": "0.0009765625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "329.667",
+      "sorted_us": "380.667"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "2",
+      "finite": "true",
+      "max_scaled_error": "0.0009765625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "430.958",
+      "sorted_us": "463.042"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "3",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "534.541",
+      "sorted_us": "545.291"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "4",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "612.25",
+      "sorted_us": "622.708"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "5",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "720.417",
+      "sorted_us": "718.75"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "6",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "815.583",
+      "sorted_us": "790.416"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "7",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "913.875",
+      "sorted_us": "876.209"
+    },
+    {
+      "physical_layer": "6",
+      "projection": "down",
+      "width": "8",
+      "finite": "true",
+      "max_scaled_error": "0.00390625",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.013071896",
+      "unsorted_us": "996.25",
+      "sorted_us": "956.209"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "1",
+      "finite": "true",
+      "max_scaled_error": "3.8146973e-06",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "350.375",
+      "sorted_us": "438.708"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "2",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "432.583",
+      "sorted_us": "476.208"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "3",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "509.542",
+      "sorted_us": "554.667"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "4",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "604.458",
+      "sorted_us": "643.083"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "5",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "842.459",
+      "sorted_us": "870.5"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "6",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "784.709",
+      "sorted_us": "807.792"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "7",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "877.75",
+      "sorted_us": "881.084"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "gate",
+      "width": "8",
+      "finite": "true",
+      "max_scaled_error": "0.00024414062",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.00012207031",
+      "unsorted_us": "968.792",
+      "sorted_us": "976.709"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "1",
+      "finite": "true",
+      "max_scaled_error": "0.0",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "357.583",
+      "sorted_us": "400.333"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "2",
+      "finite": "true",
+      "max_scaled_error": "7.6293945e-06",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "461.542",
+      "sorted_us": "498.958"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "3",
+      "finite": "true",
+      "max_scaled_error": "7.6293945e-06",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "568.958",
+      "sorted_us": "589.875"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "4",
+      "finite": "true",
+      "max_scaled_error": "7.6293945e-06",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "688.417",
+      "sorted_us": "705.583"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "5",
+      "finite": "true",
+      "max_scaled_error": "6.1035156e-05",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "798.875",
+      "sorted_us": "799.833"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "6",
+      "finite": "true",
+      "max_scaled_error": "0.005235602",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "915.542",
+      "sorted_us": "900.959"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "7",
+      "finite": "true",
+      "max_scaled_error": "0.005235602",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.0",
+      "unsorted_us": "1034.916",
+      "sorted_us": "1004.292"
+    },
+    {
+      "physical_layer": "20",
+      "projection": "down",
+      "width": "8",
+      "finite": "true",
+      "max_scaled_error": "0.005235602",
+      "max_scaled_sorted_delta": "0.0",
+      "max_scaled_compact_delta": "0.00012207031",
+      "unsorted_us": "1113.042",
+      "sorted_us": "1078.375"
+    }
+  ],
+  "guard": {
+    "returncode": 0,
+    "guard_stop": null,
+    "pid": 87158,
+    "elapsed_s": 2.674104709,
+    "terminal_host": {
+      "pressure": 1,
+      "swap_mib": 1524.19
+    }
+  }
+}

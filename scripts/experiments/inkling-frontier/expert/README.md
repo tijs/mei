@@ -39,3 +39,5 @@ The Metal probe links the campaign test archive and uses the release metallib wi
 ### Admission result
 
 Two attempts ended with exit 124 while the exclusive host lock was held by other campaign work. The runner prints its scratch directory immediately after admission. Neither attempt produced that line, compiler output or any GPU sample. The CPU evidence stands. F1 remains open for Metal parity and timings, with full-request profiling pending standalone results.
+
+The later admitted [M1 Max receipt](metal-result.json) supersedes the admission-only result. On the full 128-expert table all 32 projection/width cases were finite and the sorted outputs equaled the unsorted outputs on these inputs. Sorting was faster in 7/32 cases, with median time reduction -2.57% (negative means slower). This does not justify a blanket dispatch change; timings do not establish end-to-end benefit. The compact 16-expert width-eight control reached a different dispatch path and did not have exact parity.
