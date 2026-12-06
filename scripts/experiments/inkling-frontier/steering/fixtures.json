@@ -1,0 +1,6 @@
+[
+  {"id":"math","budget":2048,"prompt":"How many length-8 strings over {A,B,C} have exactly three A symbols and no adjacent A symbols? Explain your reasoning and give the integer on a separate final line.","answer":"640"},
+  {"id":"code","budget":16384,"prompt":"Implement a standalone Python function subtract(intervals, cuts) that returns sorted, disjoint half-open integer intervals for the union of intervals minus the union of cuts. Inputs may be unsorted, overlapping, adjacent, empty, or generators. Ignore intervals [x,x). No external dependencies. Return a list of tuples. Output only the function in a Python code block. Aim for O(n log n + m log m)."},
+  {"id":"prose","budget":3072,"prompt":"Write a 1,000-word short story in which a night-shift archivist finds three incompatible handwritten train schedules. Keep the point of view consistent and resolve which schedule the archivist trusts through observable evidence. Avoid repeating a sentence or using headings."},
+  {"id":"tools","budget":1024,"prompt":"Look up the platform for train IC 1742 at Utrecht Centraal. Use the lookup tool before answering.","tools":[{"type":"function","function":{"name":"lookup_train","description":"Find a train platform","parameters":{"type":"object","properties":{"train":{"type":"string"},"station":{"type":"string"}},"required":["train","station"]}}}]}
+]

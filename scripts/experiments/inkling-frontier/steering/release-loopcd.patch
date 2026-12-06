@@ -1,0 +1,32 @@
+--- a/Libraries/MLXLLM/Models/Inkling2Loop.swift
++++ b/Libraries/MLXLLM/Models/Inkling2Loop.swift
+@@ -736,16 +736,29 @@
+         _finalInput.wrappedValue=InklingAttentionResidual(t);_norm.wrappedValue=RMSNorm(dimensions:t.hidden,eps:t.eps)
+         _messageInput.wrappedValue=InklingMessageAttention(t);super.init()
+     }
++    private static let loopCDStrength: Float? = {
++        switch ProcessInfo.processInfo.environment["MEI_EXPERIMENT_INKLING_LOOPCD"] {
++        case "0.15": return 0.15
++        case "0.2": return 0.2
++        default: return nil
++        }
++    }()
+     func callAsFunction(_ input:MLXArray,cache:[KVCache]?) throws -> MLXArray {
+         let sharedDepth = (cache?.first as? Inkling2VisitCache)?.sharedDepth ?? false
+         var x=embedNorm(embed(input)),blocks:[MLXArray]=[]
+         var preLoop:(MLXArray,[MLXArray])?,previous:([MLXArray],MLXArray)?
++        var reference: MLXArray?
+         for (visit,physical) in t.schedule.enumerated() {
+             if physical==t.loop.coreStart {
+                 if let saved=preLoop {
++                    if Self.loopCDStrength != nil && reference == nil { reference = x }
+                     previous=(Array(blocks.dropFirst(saved.1.count+1)),x)
+                     x=saved.0;blocks=saved.1
+                 } else { preLoop=(x,blocks) }
++            }
++            if physical == t.loop.coreEnd, let strength = Self.loopCDStrength, let reference {
++                let final = x.asType(.float32)
++                x = (final + strength * (final - reference.asType(.float32))).asType(x.dtype)
+             }
+             let messages:MLXArray?
+             if let previous, physical<t.loop.coreEnd {

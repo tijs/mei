@@ -1,0 +1,45 @@
+diff --git a/Libraries/MLXLLM/Models/Inkling2Loop.swift b/Libraries/MLXLLM/Models/Inkling2Loop.swift
+--- a/Libraries/MLXLLM/Models/Inkling2Loop.swift
++++ b/Libraries/MLXLLM/Models/Inkling2Loop.swift
+@@ -648,7 +648,9 @@ final class InklingTextModel:Module {
+         _finalInput.wrappedValue=InklingAttentionResidual(t);_norm.wrappedValue=RMSNorm(dimensions:t.hidden,eps:t.eps)
+         _messageInput.wrappedValue=InklingMessageAttention(t);super.init()
+     }
++    private static let loopCDStrength: Float? = ProcessInfo.processInfo.environment["MEI_EXPERIMENT_INKLING_LOOPCD"] == "0.2" ? 0.2 : nil
+     func callAsFunction(_ input:MLXArray,cache:[KVCache]?)->MLXArray {
++        if let strength = Self.loopCDStrength { return guided(input, cache: cache, strength: strength) }
+         let sharedDepth = (cache?.first as? Inkling2VisitCache)?.sharedDepth ?? false
+         var x=embedNorm(embed(input)),blocks:[MLXArray]=[]
+         var preLoop:(MLXArray,[MLXArray])?,previous:([MLXArray],MLXArray)?
+@@ -667,6 +669,31 @@ final class InklingTextModel:Module {
+         }
+         return norm(finalInput(blocks,x,sharedDepth:sharedDepth)[.ellipsis,0,0...]).asType(embedNorm.weight.dtype)
+     }
++    private func guided(_ input:MLXArray,cache:[KVCache]?,strength:Float)->MLXArray {
++        let sharedDepth = (cache?.first as? Inkling2VisitCache)?.sharedDepth ?? false
++        var x=embedNorm(embed(input)),blocks:[MLXArray]=[]
++        var preLoop:(MLXArray,[MLXArray])?,previous:([MLXArray],MLXArray)?
++        var reference: MLXArray?
++        for (visit,physical) in t.schedule.enumerated() {
++            if physical==t.loop.coreStart {
++                if let saved=preLoop {
++                    if strength != 0 && reference == nil { reference = x }
++                    previous=(Array(blocks.dropFirst(saved.1.count+1)),x)
++                    x=saved.0;blocks=saved.1
++                } else { preLoop=(x,blocks) }
++            }
++            if physical == t.loop.coreEnd, let reference {
++                let final = x.asType(.float32)
++                x = (final + strength * (final - reference.asType(.float32))).asType(x.dtype)
++            }
++            let messages:MLXArray?
++            if let previous, physical<t.loop.coreEnd {
++                messages=messageInput(previous.0,previous.1,layer:physical-t.loop.coreStart,sharedDepth:sharedDepth)
++            } else { messages=nil }
++            x=layers[physical](x,blocks:&blocks,cache:cache?[visit] as? Inkling2VisitCache,messages:messages)
++        }
++        return norm(finalInput(blocks,x,sharedDepth:sharedDepth)[.ellipsis,0,0...]).asType(embedNorm.weight.dtype)
++    }
+ }
+ final class InklingLanguageModel:Module {
+     @ModuleInfo var model:InklingTextModel
