@@ -35,7 +35,7 @@ bash "$lane/prepare.sh"
 python3 -B "$lane/../exclusive_host.py" python3 -B "$lane/deadline.py" 2700 bash "$lane/build.sh"
 bash "$lane/try-live.sh" int8
 bash "$lane/try-live.sh" capture
-"$py" -B "$lane/replay.py" paging-private/capture/numeric /Volumes/Expansion/mei-inkling-custom/pulled-q4/config.json
+"$py" -B "$lane/replay.py" paging-private/capture/numeric /Volumes/Expansion/mei-inkling-custom/pulled-q4/config.json --fact-page 3 --fact-page 4
 python3 -B "$lane/make_ledger.py" /Volumes/Expansion/mei-inkling-custom/pulled-q4/config.json "$lane/../control.json"
 ```
 

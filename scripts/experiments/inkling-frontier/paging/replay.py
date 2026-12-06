@@ -69,13 +69,15 @@ def codec(path, receipt):
         for qi in range(h * receipt["group"], (h + 1) * receipt["group"]):
             q = queries[qi]
             native = attention(k, v, q)
-            for mode, keys, values, query in (
-                ("rotated-keys-only", k4, v, rotation(q)),
-                ("q4-values-only", k, v4, q),
-                ("rotated-keys-plus-q4-values", k4, v4, rotation(q)),
-                ("u3-values-only", k, v3, q),
+            q4_attention = attention(k, v4, q)
+            for mode, keys, values, query, control in (
+                ("rotated-keys-only", k4, v, rotation(q), native),
+                ("q4-values-only", k, v4, q, native),
+                ("rotated-keys-plus-q4-values", k4, v4, rotation(q), native),
+                ("u3-values-only", k, v3, q, native),
+                ("u3-values-vs-q4", k, v3, q, q4_attention),
             ):
-                delta = attention(keys, values, query) - native
+                delta = attention(keys, values, query) - control
                 row = {"rmse": float(np.sqrt(np.mean(delta ** 2))), "query_head": qi}
                 if mode not in summary or row["rmse"] > summary[mode]["rmse"]:
                     summary[mode] = row
@@ -86,6 +88,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("capture", type=Path)
     parser.add_argument("config", type=Path)
+    parser.add_argument("--fact-page", type=int, action="append", default=[])
     args = parser.parse_args()
     leaders = visit_leaders(json.loads(args.config.read_text()))
     groups = {}
@@ -117,6 +120,11 @@ def main():
                 "int8_to_shared_replaced": len(set(int8_ids) - set(shared_ids)),
                 "int8_max_score_delta": float(max(abs(int8[1:] - reference[1:]))),
                 "shared_max_score_delta": float(max(abs(shared[1:] - int8[1:]))),
+                "fact_page_selected": [
+                    {"page": page, "float": page in float_ids, "int8": page in int8_ids,
+                     "shared": page in shared_ids}
+                    for page in args.fact_page
+                ],
                 "page_1_worst_query_output": codec(path.with_suffix(".f32"), r),
             }))
 
