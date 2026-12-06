@@ -1,0 +1,304 @@
+{
+  "mode": "int8",
+  "binary_sha256": "4685c5eb3de986ef8f0d7e3a532fdccfdb1f33f739394bf4664efc4e7958b5ba",
+  "metallib_sha256": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc",
+  "requests_sha256": "be101af59c7c4c484322b0c42982aa2393bbc898f976715e807ae082a301037a",
+  "activation": [
+    [
+      5,
+      36,
+      36,
+      75888
+    ],
+    [
+      11,
+      36,
+      36,
+      75888
+    ],
+    [
+      17,
+      36,
+      36,
+      75888
+    ],
+    [
+      23,
+      36,
+      36,
+      75888
+    ],
+    [
+      29,
+      36,
+      36,
+      75888
+    ],
+    [
+      35,
+      36,
+      36,
+      75888
+    ],
+    [
+      41,
+      36,
+      36,
+      75888
+    ],
+    [
+      47,
+      36,
+      36,
+      75888
+    ],
+    [
+      5,
+      36,
+      36,
+      75888
+    ],
+    [
+      11,
+      36,
+      36,
+      75888
+    ],
+    [
+      17,
+      36,
+      36,
+      75888
+    ],
+    [
+      23,
+      36,
+      36,
+      75888
+    ],
+    [
+      29,
+      36,
+      36,
+      75888
+    ],
+    [
+      35,
+      36,
+      36,
+      75888
+    ],
+    [
+      41,
+      36,
+      36,
+      75888
+    ],
+    [
+      47,
+      36,
+      36,
+      75888
+    ],
+    [
+      5,
+      47,
+      47,
+      99076
+    ],
+    [
+      11,
+      47,
+      47,
+      99076
+    ],
+    [
+      17,
+      47,
+      47,
+      99076
+    ],
+    [
+      23,
+      47,
+      47,
+      99076
+    ],
+    [
+      29,
+      47,
+      47,
+      99076
+    ],
+    [
+      35,
+      47,
+      47,
+      99076
+    ],
+    [
+      41,
+      47,
+      47,
+      99076
+    ],
+    [
+      47,
+      47,
+      47,
+      99076
+    ],
+    [
+      5,
+      47,
+      47,
+      99076
+    ],
+    [
+      11,
+      47,
+      47,
+      99076
+    ],
+    [
+      17,
+      47,
+      47,
+      99076
+    ],
+    [
+      23,
+      47,
+      47,
+      99076
+    ],
+    [
+      29,
+      47,
+      47,
+      99076
+    ],
+    [
+      35,
+      47,
+      47,
+      99076
+    ],
+    [
+      41,
+      47,
+      47,
+      99076
+    ],
+    [
+      47,
+      47,
+      47,
+      99076
+    ]
+  ],
+  "pairs": {
+    "36864-page_boundary-warmup": {
+      "prompt_matched": true,
+      "passed": true,
+      "same_choice": false,
+      "baseline_read_per_token": 872415232.0,
+      "int8_read_per_token": 872415232.0,
+      "wall_s": [
+        381.6535999580519,
+        386.7310837090481
+      ],
+      "wall_change_percent": 1.3303906347416294,
+      "retrieved": [
+        "80803",
+        "96688"
+      ],
+      "completion_tokens": [
+        48,
+        48
+      ],
+      "common_output_prefix_characters": 5
+    },
+    "36864-page_boundary-0": {
+      "prompt_matched": true,
+      "passed": true,
+      "same_choice": false,
+      "baseline_read_per_token": 872415232.0,
+      "int8_read_per_token": 872415232.0,
+      "wall_s": [
+        19.18265337496996,
+        20.038667125045322
+      ],
+      "wall_change_percent": 4.462436626167232,
+      "retrieved": [
+        "80803",
+        "96688"
+      ],
+      "completion_tokens": [
+        48,
+        48
+      ],
+      "common_output_prefix_characters": 5
+    },
+    "49024-updated_code-warmup": {
+      "prompt_matched": true,
+      "passed": true,
+      "same_choice": true,
+      "baseline_read_per_token": 872754165.6565657,
+      "int8_read_per_token": 872754165.6565657,
+      "wall_s": [
+        223.07179520907812,
+        227.11682650004514
+      ],
+      "wall_change_percent": 1.8133315720957555,
+      "retrieved": [
+        "78417"
+      ],
+      "completion_tokens": [
+        99,
+        99
+      ],
+      "common_output_prefix_characters": 378
+    },
+    "49024-updated_code-0": {
+      "prompt_matched": true,
+      "passed": true,
+      "same_choice": true,
+      "baseline_read_per_token": 872754165.6565657,
+      "int8_read_per_token": 872754165.6565657,
+      "wall_s": [
+        39.071141791995615,
+        39.95098195900209
+      ],
+      "wall_change_percent": 2.251892641608766,
+      "retrieved": [
+        "78417"
+      ],
+      "completion_tokens": [
+        99,
+        99
+      ],
+      "common_output_prefix_characters": 378
+    }
+  },
+  "host": {
+    "swap": "total = 2048.00M  used = 1524.19M  free = 523.81M  (encrypted)",
+    "peak_footprint": 20633024480
+  },
+  "receipt_path_from_campaign_root": "paging-private/int8/run",
+  "classification": "Unbalanced live screen against B0. Held-out quality, KL and balanced timing remain open.",
+  "index_bytes": {
+    "36": {
+      "visits": 8,
+      "int8_observed_total": 607104,
+      "release_computed_total": 2368512,
+      "release_computation": "8192-byte endpoint payload and 32-byte struct per visit/page"
+    },
+    "47": {
+      "visits": 8,
+      "int8_observed_total": 792608,
+      "release_computed_total": 3092224,
+      "release_computation": "8192-byte endpoint payload and 32-byte struct per visit/page"
+    }
+  }
+}
