@@ -9,7 +9,10 @@ checkpoint=/Volumes/Expansion/mei-inkling-custom/pulled-q4
 released=/Volumes/Expansion/mei-inkling-campaign-20261206/published/mei-0.27.0-macos-arm64/bin/mei
 py=$HOME/projects/local-model-bench/.venv/bin/python
 out=$root/paging-private/holdout
-mkdir -p "$out/bin"
+python3 -B "$here/smoke_gate.py" "$root/paging-private/int8"
+# Never overwrite evidence or continue a previous partial cohort by accident.
+mkdir "$out"
+mkdir "$out/bin"
 printf '#!/bin/sh\nexport MEI_PAGING_INT8_SUMMARIES=1\nexec "%s" "$@"\n' \
     "$root/paging-private/build/release/mei" > "$out/bin/mei"
 chmod 755 "$out/bin/mei"
