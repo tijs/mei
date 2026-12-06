@@ -1,0 +1,79 @@
+{
+  "gate": "C1 cold raw-prefill only; no mount or splice",
+  "checkpoint_identity": {
+    "xctest_path": "/Volumes/Expansion/mei-frontier-20261206/test-build/out/Products/Release/Inkling2FocusedTests.xctest",
+    "xctest_sha256": "9d326eaf2e3778f40a0213b8e71324f302cdada2e468fbbb7f25d6de0502f55f",
+    "checkpoint_manifest_sha256": "431a796eee9eb1f9df682c88c1d697ec9cef0823230ce2936be0344fabd0841b"
+  },
+  "q4_cases": {
+    "whole": {
+      "visible_answer": "coral",
+      "tokens": 40,
+      "raw_record_sha256": "0414948847ec055d9716ff4f727efa520934edfedf462b5ef92972cf5a109e44",
+      "guard_sha256": "88c20272d099417d6033f046289e847c46c5eb94564007e9056d0d3e793d4fb4",
+      "logits_sha256": [
+        "641a44cff38783d73cd021727fbe47c2a6189c9c3a4fbe72711b30b7a0f08a47",
+        "e9c83d4fecb2bfb350e78af925550161e85a1fe2eafab1ab1c9492c655a288f9",
+        "97451dd2ccd3d32a10d96593366f20edc0b547d259f5a164748cb3146d7b2e6b",
+        "8c8cf3321bcabe75cf2f2e62ba88d3502a5d15e2eb2bf3e76f8c3aad3c093afe",
+        "7c4662a6d50ff58c9cf2fa10b06b42009c2540117f07db5261a104bd020e7419",
+        "3996e22c236aaa8bf65d682e784a8e57ec12e69156b203b7a504c15b2aa0d856",
+        "d577ffb2a71ce3c5f5798c3bdb0b8fa79aa3d507a48831d125023971d65384a6",
+        "957d436c9cdb3806a47107e8f9cabe1a1c8df9c4df4a732d4c24196f7fb4a05a"
+      ]
+    },
+    "slice": {
+      "visible_answer": "amber",
+      "tokens": 57,
+      "raw_record_sha256": "7673fc840eedfae489f2e6ba47b444bf7c5c00c05b3171cbc43730c4eab4c5be",
+      "guard_sha256": "ef647decb260d3bf56c3403d6b875bdbc8e86adeed3e967b955964530484dd5f",
+      "logits_sha256": [
+        "d4f57471cc46892f3c58dca4e31a357ba1ea8ab061c4d1e5c0d1f3998b4ae7d7",
+        "84e9d1b9640b52cd50c9975588c023234a2ab16798b376a1167afd1825f385ed",
+        "d00f8b3277d3c03ec1dfd3cdcf22390041e68f1903146bfc3f4df467858a4b69",
+        "f57e8e45728b547ec4cdc17831624b21e2755ff67a68b1d95683bddc85300340",
+        "30bceafff7f846f7778422c11daed02f6fd415a14e36fd8fde3d3dd7f8f1536c",
+        "b3de56043529ead71da63f9f5feaf89f94096902cfe33f3b352e5ea8afa381cf",
+        "e4aad5ece7eb14af635cff37d9f727c946abf3c51856d919d2cb991640c1fb82",
+        "426336e493eefd030c7945d5ba5e8b7a52763aa88b5434acedf2f0cfbaea9122"
+      ]
+    },
+    "near-twin": {
+      "visible_answer": "amber",
+      "tokens": 71,
+      "raw_record_sha256": "731e1e3619da95f62b6f3809478238cf3ecc689f84ad15ba8ba3a5fa7f812c03",
+      "guard_sha256": "67b4c7986a65836cbad0eed64983da82454aabf3f0ac99fe2aaadb69625fd451",
+      "logits_sha256": [
+        "c4d1ecbf537b4d767c8572a1909be624b7d92768f954e5ec1cade1eb75773888",
+        "695a7acbd988713b05d5bd2f4157de1fea7a0e6d9ac9ab4df16f342ab84b478c",
+        "e626710f98e297fb3c1a214bd8288e3814624ca9869333a2a23035adc2e63347",
+        "51c4634efde31fca3b86bce9e09a76b72f967bf480ef14ffe69bc6dd103f86a3",
+        "232896575210d5fb0ec0efb27c17c3ab06a1445184711d03d301b1b27562d6ae",
+        "01df1e8069e4f289a2ed665aced6bc39a8e0b11f0f553a5cbf45c6e84f601177",
+        "e4d52a595278dabc8bffd8dfa1cb1118abda6acb12d59c57fb16b6f18bac1806",
+        "79d091d6c61863c8e53bb05b6a3e9cee769a84f92b939d848336e3e966d921ce"
+      ]
+    },
+    "edited-prefix": {
+      "visible_answer": "coral",
+      "tokens": 73,
+      "raw_record_sha256": "69caadf0aa22869f4f76dabf49e2ec130eaef814842a47106eea82a14ed920b1",
+      "guard_sha256": "094d40897c1206c7c26a530f91144b3e68a2e7561cec9be3aaec8556fc0e841d",
+      "logits_sha256": [
+        "3cececf8e2ab81bc02cd4fba8ef02432dbd4592249df22b9f67e878cbd2f9fcb",
+        "1b23e4480b7abc1341927295bedce5c9383fcfb60c26cae62e9e9f5b386e078b",
+        "e5f6c597c58202b9f0c535c072d480670e05eede47490c5e27bf1fab9bf90dd7",
+        "5dbfabf616f663161526dc5ac671fbb4117db6d1406f801b9db0bd252a46d378",
+        "cd61c7f4202a956cfcfea2a4627925c725897da9ca669ccce68a33180ea46974",
+        "b3af05af5071da2b7e3b07be030867e95d4ac019d99bc3a21b19d405bc4ee1b1",
+        "1d7f1e801af2c8a9d5c7c2efaebfc6279bdf0e6bd73112056e36a2494a16f1cc",
+        "48e7df4ef6cdfc6fd3e21edae43adc67cd2db360e2fd8d741872d1a8182ca7ca"
+      ]
+    }
+  },
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/c1-live-r3",
+  "verdict_sha256": "03497a7f164e6fde42550d4fd77ff2d65cc62be59f5b5e3f5dd5f686e793ed3d",
+  "max_greedy": 256,
+  "logits_per_case": 8,
+  "original_8_token_control": "inconclusive: all answers still in hidden reasoning. No oracle or mount claim from that run."
+}
