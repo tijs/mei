@@ -7,6 +7,18 @@ import MLXLMCommon
 struct Fixture: Decodable { let prompt: [Int32]; let forced: [Int32] }
 struct BadInput: Error {}
 
+// The serving iterator flips each history from full prefill to selective decode.
+// Calling model.generationForward alone for the whole prompt never does that.
+final class FirstRow: LogitProcessor {
+    var rows = [MLXArray]()
+    func prompt(_ prompt: MLXArray) {}
+    func process(logits: MLXArray) -> MLXArray {
+        let row = logits.reshaped([-1]).asType(.float32); eval(row)
+        rows.append(row); return logits
+    }
+    func didSample(token: MLXArray) {}
+}
+
 func run() throws {
     let args = CommandLine.arguments
     guard args.count == 5 else { throw BadInput() }
@@ -30,12 +42,20 @@ func run() throws {
         let last = try model.generationForward(.init(tokens: t), cache: cache, state: nil).logits[0, -1].asType(.float32)
         eval(last); return last
     }
-    var rows = [MLXArray]()
-    for i in stride(from: 0, to: f.prompt.count, by: 128) {
-        let end = min(i+128, f.prompt.count); let last = try forward(f.prompt[i..<end])
-        if end == f.prompt.count { rows.append(last) }
-    }
+    let first = FirstRow()
+    let iterator = try TokenIterator(input: LMInput(tokens: MLXArray(f.prompt)), model: model,
+        cache: cache, parameters: GenerateParameters(maxTokens: 1, temperature: 0, prefillStepSize: 128),
+        additionalProcessor: first)
+    guard first.rows.count == 1, first.rows[0].shape == [200058],
+          cache.allSatisfy({ $0.offset == f.prompt.count }), let before = iterator.activeKVSpillUsage else { throw BadInput() }
+    var rows = first.rows
     for i in f.forced.indices { rows.append(try forward(f.forced[i...i])) }
+    // Guard both modes against accidental full-history fallback independently of the int8 diagnostics.
+    guard let after = iterator.activeKVSpillUsage, after.bytesRead > before.bytesRead else { throw BadInput() }
+    let read = after.bytesRead - before.bytesRead
+    let selectedRead = UInt64(8 * (24 + 2) * (4 << 20)) * UInt64(f.forced.count)
+    guard read == selectedRead else { throw BadInput() }
+    print("teacher decode: forced=\(f.forced.count) selectedBytes=\(read)")
     let logits = stacked(rows)
     guard cache.count == 48, cache.allSatisfy({ $0.offset == f.prompt.count + f.forced.count }),
           logits.shape == [f.forced.count + 1, 200058], all(isFinite(logits)).item(Bool.self) else { throw BadInput() }
