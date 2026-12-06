@@ -13,7 +13,7 @@ python3 -B "$here/smoke_gate.py" "$root/paging-private/int8"
 # Never overwrite evidence or continue a previous partial cohort by accident.
 mkdir "$out"
 mkdir "$out/bin"
-printf '#!/bin/sh\nunset MEI_PAGING_CAPTURE_DIR\nexport MEI_PAGING_INT8_SUMMARIES=1\nexec /usr/bin/stdbuf -oL "%s" "$@"\n' \
+PYTHONPATH="$here" "$py" -B -c 'from index_timing import launcher; from pathlib import Path; import sys; print(launcher(Path(sys.argv[1]), "int8"), end="")' \
     "$root/paging-private/build/release/mei" > "$out/bin/mei"
 chmod 755 "$out/bin/mei"
 ln -sf "$root/paging-private/build/release/mlx.metallib" "$out/bin/mlx.metallib"
