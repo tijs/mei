@@ -1,0 +1,184 @@
+{
+  "metric": "warm end-to-end wall seconds, fixed completions",
+  "wall_reduction_by_pair": {
+    "36864-page_boundary": [
+      0.0010724158367099168,
+      0.0068739923195872965
+    ],
+    "49024-updated_code": [
+      -0.005082689910158145,
+      0.010146549289235862
+    ]
+  },
+  "clears_speed_screen": false,
+  "release_qualified": false,
+  "gate": "P4: research-only, do not integrate the selector",
+  "reason": "No pair cleared the predeclared 5% warm full-request threshold. No byte reduction was expected or observed. This is not a benchmark of a gather slab or a value codec.",
+  "backend": "d7bbdd15",
+  "identity": {
+    "mei": "ad3c7dfeb943bb8499a7f4de800a456cbda1b068942c46d00a017775f4253056",
+    "mlx.metallib": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc"
+  },
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/p4-live",
+  "decision_sha256": "f1e859d048b77bb49ef1e31e6502768f31ba1097e1d3511955a36cca38729eb9",
+  "samples_sha256": "8a964447198db5ba4aa16248b8721f41e5f2b915fffa813db1f64d5ddab228c0",
+  "scope": "M1 Max/32 GiB; cold page budget 24; one vocabulary-Q4 checkpoint. Warm-only speed screen; buffered completions, no first-visible-token claim.",
+  "arms": {
+    "0-cpu": {
+      "requests": 12,
+      "warm_wall_s_by_case": {
+        "36864-page_boundary": {
+          "samples": [
+            19.511369916959666,
+            19.25113104097545,
+            19.2752123340033,
+            19.255877166055143,
+            19.759642041986808
+          ],
+          "n": 5,
+          "median": 19.2752123340033,
+          "p95_nearest_rank": 19.759642041986808
+        },
+        "49024-updated_code": {
+          "samples": [
+            39.59359616704751,
+            39.52346995798871,
+            39.41526379203424,
+            39.877834125072695,
+            39.20431804202963
+          ],
+          "n": 5,
+          "median": 39.52346995798871,
+          "p95_nearest_rank": 39.877834125072695
+        }
+      },
+      "peak_footprint": 20578760888,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "requests.jsonl": "d01bc6ad114c3b4e71ca3e342c5c026e879a774dd3e4254b218b8c1120ba7db7",
+        "resources.jsonl": "c01967667b77f5269ada1878d66e7576dc30e9faf5cb5138951c9406653160ee",
+        "server.log": "9076ca82b03b1edaf675c295069ee6e46f7cb3170a86b4e83d713d78ad365145",
+        "run.json": "8852709d779a105c70b5f376f59a329530e5f14693a870a7d1df88e9e08a54ba",
+        "probes.json": "1c5bdc83be33903a5e4c5f44f25cc787c8b0b8808d1d7682e2aeb524cee46ef8",
+        "host-end.json": "bd441b06ea9137b54f6fc372fdb3f992cdf0dd26004136c8a28a2a1676eb36bc"
+      }
+    },
+    "1-metal": {
+      "requests": 12,
+      "warm_wall_s_by_case": {
+        "36864-page_boundary": {
+          "samples": [
+            19.45389837503899,
+            19.25454129104037,
+            19.19941449991893,
+            19.263785707997158,
+            19.207163500017487
+          ],
+          "n": 5,
+          "median": 19.25454129104037,
+          "p95_nearest_rank": 19.45389837503899
+        },
+        "49024-updated_code": {
+          "samples": [
+            39.72435549995862,
+            39.942522249999456,
+            39.36791083298158,
+            40.502486833021976,
+            39.435619583004154
+          ],
+          "n": 5,
+          "median": 39.72435549995862,
+          "p95_nearest_rank": 40.502486833021976
+        }
+      },
+      "peak_footprint": 20504000672,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "requests.jsonl": "7b180e5785d9d5043ea60d5054f6851e8207ec40267f13bfa47f745126c05f7a",
+        "resources.jsonl": "184ef2cec9510bbf1187ba4f0792280bba3368c691036951ff6c29bf096fdbb1",
+        "server.log": "26888c9ada54175b590d9b8da95d0e046a440f40ed3ed2c565c45a06f40b1aa2",
+        "run.json": "77199eb45d6507e806ab750f5b8291c2cf2055089c95b8aa97370e191cd857a3",
+        "probes.json": "f3f646fce8c1b364fe665c466bd52f7e569cafe555aa4b4dcd1db6d7055cc9f0",
+        "host-end.json": "c30a7bc5087835e3ec0371b2731693badcca6ddc25fa33ffd2873835c5abdc6b"
+      }
+    },
+    "2-metal": {
+      "requests": 12,
+      "warm_wall_s_by_case": {
+        "36864-page_boundary": {
+          "samples": [
+            19.90243187500164,
+            19.610732958070002,
+            19.559647250105627,
+            19.630724749993533,
+            20.066401166957803
+          ],
+          "n": 5,
+          "median": 19.630724749993533,
+          "p95_nearest_rank": 20.066401166957803
+        },
+        "49024-updated_code": {
+          "samples": [
+            40.52733487507794,
+            39.56981783302035,
+            39.64691433298867,
+            40.5665440420853,
+            39.46985329198651
+          ],
+          "n": 5,
+          "median": 39.64691433298867,
+          "p95_nearest_rank": 40.5665440420853
+        }
+      },
+      "peak_footprint": 20533721200,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "requests.jsonl": "a560ad566e51ba933a96596aba3139385cd525c036cbc2ea286c7a17d12790b2",
+        "resources.jsonl": "ce15b4f1a73bb145d0a04cc287851469a630615f8395711a09fc650ca327aab5",
+        "server.log": "43c318a4d6057d1db3e6a85a86905d3455d3bb69ed32f3aeb74db4463e9873ac",
+        "run.json": "33e6e8106a3742a7648257db5f3b275b16e942ed1a69ab49c3154c9d395d6cba",
+        "probes.json": "aed510898bc181bfbf015e486c7d62d01b510315a8a1a5b81abb5bf50363c0c2",
+        "host-end.json": "8ca4f20c35a67c25ffad8f9269599ee0fcbae95e0e9ca99051f949e30055b535"
+      }
+    },
+    "3-cpu": {
+      "requests": 12,
+      "warm_wall_s_by_case": {
+        "36864-page_boundary": {
+          "samples": [
+            20.092263041995466,
+            19.720477249938995,
+            19.76660020800773,
+            19.7182368329959,
+            20.228092500008643
+          ],
+          "n": 5,
+          "median": 19.76660020800773,
+          "p95_nearest_rank": 20.228092500008643
+        },
+        "49024-updated_code": {
+          "samples": [
+            40.054408916970715,
+            40.05331729108002,
+            40.0925635000458,
+            39.52465529204346,
+            39.84193745907396
+          ],
+          "n": 5,
+          "median": 40.05331729108002,
+          "p95_nearest_rank": 40.0925635000458
+        }
+      },
+      "peak_footprint": 20620294256,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "requests.jsonl": "e52a550a1c6f52c77180b4726f36bf4824567e774e5dffb5d841ed64c2133437",
+        "resources.jsonl": "6d569f6a7d54c332c1fc51e45b0ad119a6e1f18bff5b44db9248af1b0251fc06",
+        "server.log": "b5cd4372914078b5b69aa155495832e4d0d85be27d4fcfcf50fce353072e5c88",
+        "run.json": "87754a25c1be89e067f7d744e5e72ae4423ee7da0091e6c26e31a858804c9cdf",
+        "probes.json": "0ddaf242c5f571841649583dc06f2f3a67e9587f36ada8707e3fd0bc7eccb7ed",
+        "host-end.json": "55d2083a4d42f4d3027514080998b1a86c498fd4097b60ae7c6e0a6b3736a9e2"
+      }
+    }
+  }
+}
