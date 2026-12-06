@@ -104,15 +104,16 @@
          let nKVHeads = keys.dim(1)
 --- a/Libraries/MLXLMCommon/SpecDec/DFlash2DraftModel.swift
 +++ b/Libraries/MLXLMCommon/SpecDec/DFlash2DraftModel.swift
-@@ -53,6 +53,7 @@
+@@ -53,6 +53,8 @@
      public let inputEmbeddingScale: Float
      public let outputMultiplier: Float
      public let finalLogitSoftcapping: Float?
-+    public let selectorAfterCorrection: Bool
++    private let selectorSoftcapMode: String?
++    public var selectorAfterCorrection: Bool { selectorSoftcapMode == "after_correction" }
  
      enum CodingKeys: String, CodingKey {
          case blockSize = "block_size"
-@@ -64,6 +65,7 @@
+@@ -64,6 +66,7 @@
          case selectorTopK = "selector_top_k"
          case inputEmbeddingScale = "input_embedding_scale"
          case outputMultiplier = "output_multiplier"
@@ -120,7 +121,7 @@
          case finalLogitSoftcapping = "final_logit_softcapping"
      }
  
-@@ -79,6 +81,11 @@
+@@ -79,6 +82,11 @@
          self.inputEmbeddingScale =
              try c.decodeIfPresent(Float.self, forKey: .inputEmbeddingScale) ?? 1.0
          self.outputMultiplier = try c.decodeIfPresent(Float.self, forKey: .outputMultiplier) ?? 1.0
@@ -128,11 +129,11 @@
 +        guard mode == nil || mode == "before_correction" || mode == "after_correction" else {
 +            throw DFlash2LoadError.targetMismatch("Unsupported selector_softcap_mode")
 +        }
-+        self.selectorAfterCorrection = mode == "after_correction"
++        self.selectorSoftcapMode = mode
          self.finalLogitSoftcapping = try c.decodeIfPresent(
              Float.self, forKey: .finalLogitSoftcapping)
      }
-@@ -257,6 +264,7 @@
+@@ -257,6 +265,7 @@
              "conv_group_size": convGroupSize,
              "selector_rank": selectorRank,
              "selector_top_k": selectorTopK,
@@ -140,7 +141,7 @@
              "input_embedding_scale": inputEmbeddingScale,
              "output_multiplier": outputMultiplier,
          ]
-@@ -482,8 +490,10 @@
+@@ -482,8 +491,10 @@
          if let rotating = cache as? RotatingKVCache,
              let ordered = rotating.temporallyOrderedKV()
          {
@@ -153,7 +154,7 @@
          }
          let ctxLen = keys.dim(2)
          keys = concatenated([keys, propKeys], axis: 2)
-@@ -675,6 +685,7 @@
+@@ -675,6 +686,7 @@
  /// single LM-head projection that produced the logits.
  final class DFlash2CandidateSelector: Module {
      let topK: Int
@@ -161,7 +162,7 @@
  
      @ModuleInfo(key: "predecessor_codebook") var predecessorCodebook: Embedding
      @ModuleInfo(key: "successor_codebook") var successorCodebook: Embedding
-@@ -682,6 +693,7 @@
+@@ -682,6 +694,7 @@
  
      init(_ config: DFlash2Configuration) {
          self.topK = config.dflash.selectorTopK
@@ -169,7 +170,7 @@
          self._predecessorCodebook.wrappedValue = Embedding(
              embeddingCount: config.vocabSize, dimensions: config.dflash.selectorRank)
          self._successorCodebook.wrappedValue = Embedding(
-@@ -719,7 +731,10 @@
+@@ -719,7 +732,10 @@
              let h = projected[0..., position, 0...].expandedDimensions(axis: 1)
              let succ = successorCodebook(candidates[0..., position, 0...])
              let edges = (prev * h * succ).sum(axis: -1)
@@ -181,7 +182,7 @@
  
              let selected: MLXArray
              if temperature > 0 {
-@@ -826,7 +841,7 @@
+@@ -826,7 +842,7 @@
      private let rope: RoPE
  
      /// Whether this drafter can produce a draft-tree lattice (needs the DFlash 2 candidate selector).
@@ -190,7 +191,7 @@
  
      public init(_ config: DFlash2Configuration) {
          self.config = config
-@@ -914,7 +929,8 @@
+@@ -914,7 +930,8 @@
          if config.dflash.outputMultiplier != 1.0 {
              logits = logits * config.dflash.outputMultiplier
          }
@@ -200,7 +201,7 @@
              logits = tanh(logits / cap) * cap
          }
          return logits
-@@ -996,7 +1012,7 @@
+@@ -996,7 +1013,7 @@
          cache: [KVCache],
          embedder: any TokenEmbedderModel
      ) -> DFlash2LatticeArrays? {
