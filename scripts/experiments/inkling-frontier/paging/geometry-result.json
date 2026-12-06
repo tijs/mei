@@ -1,0 +1,333 @@
+{
+  "geometry": {
+    "heads": 8,
+    "width": 128,
+    "tokens": 1024,
+    "native_scalar_bytes": 2,
+    "visits": 8
+  },
+  "leader_map": {
+    "5": 5,
+    "11": 11,
+    "17": 17,
+    "23": 11,
+    "29": 17,
+    "35": 11,
+    "41": 17,
+    "47": 47
+  },
+  "workload": "B0 observed prompt lengths followed by modeled rungs",
+  "scope": "Full spilled pages only, native resident tail reported separately; no format headers or disk allocation overhead.",
+  "ledgers": {
+    "36892": {
+      "native": {
+        "far_key_page": 2097152,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1207959552,
+        "all_native_spill": 1207959552,
+        "decode_read": 872415232,
+        "resident_tail": 917504,
+        "separate_packed_input_scratch": 16777216,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_only": {
+        "far_key_page": 589824,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 797966336,
+        "all_native_spill": 1207959552,
+        "decode_read": 583008256,
+        "resident_tail": 917504,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_q4_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 797966336,
+        "all_native_spill": 1207959552,
+        "decode_read": 583008256,
+        "resident_tail": 917504,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_q4_values": {
+        "far_key_page": 589824,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 387973120,
+        "all_native_spill": 1207959552,
+        "decode_read": 293601280,
+        "resident_tail": 917504,
+        "separate_packed_input_scratch": 4718592,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_u3_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 409600,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 748945408,
+        "all_native_spill": 1207959552,
+        "decode_read": 548405248,
+        "resident_tail": 917504,
+        "separate_packed_input_scratch": 10027008,
+        "separate_native_output_scratch": 16777216
+      }
+    },
+    "49053": {
+      "native": {
+        "far_key_page": 2097152,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1577058304,
+        "all_native_spill": 1577058304,
+        "decode_read": 872415232,
+        "resident_tail": 30310400,
+        "separate_packed_input_scratch": 16777216,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_only": {
+        "far_key_page": 589824,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1034420224,
+        "all_native_spill": 1577058304,
+        "decode_read": 583008256,
+        "resident_tail": 30310400,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_q4_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1034420224,
+        "all_native_spill": 1577058304,
+        "decode_read": 583008256,
+        "resident_tail": 30310400,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_q4_values": {
+        "far_key_page": 589824,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 491782144,
+        "all_native_spill": 1577058304,
+        "decode_read": 293601280,
+        "resident_tail": 30310400,
+        "separate_packed_input_scratch": 4718592,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_u3_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 409600,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 969539584,
+        "all_native_spill": 1577058304,
+        "decode_read": 548405248,
+        "resident_tail": 30310400,
+        "separate_packed_input_scratch": 10027008,
+        "separate_native_output_scratch": 16777216
+      }
+    },
+    "65536": {
+      "native": {
+        "far_key_page": 2097152,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 2147483648,
+        "all_native_spill": 2147483648,
+        "decode_read": 905969664,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 16777216,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_only": {
+        "far_key_page": 589824,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1411907584,
+        "all_native_spill": 2147483648,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_q4_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1411907584,
+        "all_native_spill": 2147483648,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_q4_values": {
+        "far_key_page": 589824,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 676331520,
+        "all_native_spill": 2147483648,
+        "decode_read": 327155712,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 4718592,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_u3_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 409600,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1323958272,
+        "all_native_spill": 2147483648,
+        "decode_read": 581959680,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10027008,
+        "separate_native_output_scratch": 16777216
+      }
+    },
+    "131072": {
+      "native": {
+        "far_key_page": 2097152,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 4294967296,
+        "all_native_spill": 4294967296,
+        "decode_read": 905969664,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 16777216,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_only": {
+        "far_key_page": 589824,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 2787639296,
+        "all_native_spill": 4294967296,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_q4_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 2787639296,
+        "all_native_spill": 4294967296,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_q4_values": {
+        "far_key_page": 589824,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 1280311296,
+        "all_native_spill": 4294967296,
+        "decode_read": 327155712,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 4718592,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_u3_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 409600,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 2607415296,
+        "all_native_spill": 4294967296,
+        "decode_read": 581959680,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10027008,
+        "separate_native_output_scratch": 16777216
+      }
+    },
+    "262144": {
+      "native": {
+        "far_key_page": 2097152,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 8589934592,
+        "all_native_spill": 8589934592,
+        "decode_read": 905969664,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 16777216,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_only": {
+        "far_key_page": 589824,
+        "far_value_page": 2097152,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 5539102720,
+        "all_native_spill": 8589934592,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_q4_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 5539102720,
+        "all_native_spill": 8589934592,
+        "decode_read": 616562688,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10747904,
+        "separate_native_output_scratch": 16777216
+      },
+      "rotated_keys_q4_values": {
+        "far_key_page": 589824,
+        "far_value_page": 589824,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 2488270848,
+        "all_native_spill": 8589934592,
+        "decode_read": 327155712,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 4718592,
+        "separate_native_output_scratch": 16777216
+      },
+      "native_keys_u3_values": {
+        "far_key_page": 2097152,
+        "far_value_page": 409600,
+        "far_page_padding": 0,
+        "native_page": 4194304,
+        "total_spill": 5174329344,
+        "all_native_spill": 8589934592,
+        "decode_read": 581959680,
+        "resident_tail": 0,
+        "separate_packed_input_scratch": 10027008,
+        "separate_native_output_scratch": 16777216
+      }
+    }
+  }
+}

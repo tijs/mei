@@ -1,0 +1,180 @@
+--- a/Libraries/MLXLMCommon/Cache/ActiveKVSpillKeyBounds.swift
++++ b/Libraries/MLXLMCommon/Cache/ActiveKVSpillKeyBounds.swift
+@@ -1,5 +1,43 @@
+ #if canImport(Darwin)
++import Foundation
+ import MLX
++
++/// Symmetric signed codes, with a separate Float scale per page.
++/// The final comparison uses the same Float multiplication as scoring.
++struct OutwardInt8Bounds {
++    let lower: [Int8]
++    let upper: [Int8]
++    let scale: Float
++
++    init?(lower: [Float], upper: [Float]) {
++        guard lower.count == upper.count, !lower.isEmpty else { return nil }
++        var maximum: Float = 0
++        for (lo, hi) in zip(lower, upper) {
++            guard lo.isFinite, hi.isFinite, lo <= hi else { return nil }
++            maximum = max(maximum, abs(lo), abs(hi))
++        }
++        let step = max(Float.leastNonzeroMagnitude, (maximum / 127).nextUp)
++        guard (127 * step).isFinite else { return nil }
++        scale = step
++        self.lower = lower.map {
++            var code = Int(($0 / step).rounded(.down))
++            while Float(code) * step > $0 { code -= 1 }
++            return Int8(code)
++        }
++        self.upper = upper.map {
++            var code = Int(($0 / step).rounded(.up))
++            while Float(code) * step < $0 { code += 1 }
++            return Int8(code)
++        }
++    }
++
++    var payloadBytes: Int { lower.count + upper.count + MemoryLayout<Float>.size }
++
++    func component(_ index: Int, positive: Bool) -> Float {
++        Float(positive ? upper[index] : lower[index]) * scale
++    }
++}
++
+
+ /// Per-head component bounds on a cold page. The dot-product upper bound picks
+ /// the maximum key component for positive query channels and the minimum for
+@@ -10,15 +48,33 @@
+     private let lower: [Float]
+     private let upper: [Float]
+
++    private let compact: OutwardInt8Bounds?
++    private static let compactEnabled =
++        ProcessInfo.processInfo.environment["MEI_PAGING_INT8_SUMMARIES"] == "1"
++
+     init(keys: MLXArray) {
+         heads = keys.dim(1)
+         width = keys.dim(3)
+-        lower = min(keys, axis: 2).asType(.float32).asArray(Float.self)
+-        upper = max(keys, axis: 2).asType(.float32).asArray(Float.self)
++        let lo = min(keys, axis: 2).asType(.float32).asArray(Float.self)
++        let hi = max(keys, axis: 2).asType(.float32).asArray(Float.self)
++        compact = Self.compactEnabled ? OutwardInt8Bounds(lower: lo, upper: hi) : nil
++        lower = compact == nil ? lo : []
++        upper = compact == nil ? hi : []
++    }
++
++    var isCompact: Bool { compact != nil }
++
++    var captureBounds: [[Float]] {
++        if let compact {
++            return [compact.lower.map { Float($0) * compact.scale },
++                    compact.upper.map { Float($0) * compact.scale }]
++        }
++        return [lower, upper]
+     }
+
+     var residentBytes: Int {
+-        (lower.count + upper.count) * MemoryLayout<Float>.size + MemoryLayout<Self>.stride
++        (compact?.payloadBytes ?? (lower.count + upper.count) * MemoryLayout<Float>.size)
++            + MemoryLayout<Self>.stride
+     }
+
+     func score(_ query: [Float], group: Int) -> Float {
+@@ -31,7 +87,9 @@
+             for channel in 0..<width {
+                 let value = query[queryStart + channel]
+                 let index = keyStart + channel
+-                dot += value * (value >= 0 ? upper[index] : lower[index])
++                let bound = compact?.component(index, positive: value >= 0)
++                    ?? (value >= 0 ? upper[index] : lower[index])
++                dot += value * bound
+                 magnitude += abs(value)
+             }
+             if !dot.isFinite { return .nan }
+--- a/Libraries/MLXLMCommon/Cache/ActiveKVSpillHistory.swift
++++ b/Libraries/MLXLMCommon/Cache/ActiveKVSpillHistory.swift
+@@ -6,6 +6,9 @@
+ /// page is written once. A partial page stays in RAM, ready for the next append.
+ /// A failed append invalidates the generation that owns this history.
+ package final class ActiveKVSpillHistory {
++    private static let captureDirectory = ProcessInfo.processInfo.environment["MEI_PAGING_CAPTURE_DIR"]
++    private let visit: Int?
++    private var observedSelection = false
+     private let directory: URL
+     package let pageTokens: Int
+     private let byteLimit: Int
+@@ -33,9 +36,10 @@
+
+     package init(
+         directory: URL, pageTokens: Int, byteLimit: Int,
+-        coldPageBudget: Int = 0
++        coldPageBudget: Int = 0, visit: Int? = nil
+     ) {
+         precondition(pageTokens > 0 && byteLimit > 0)
++        self.visit = visit
+         self.directory = directory
+         self.pageTokens = pageTokens
+         self.byteLimit = byteLimit
+@@ -138,6 +142,32 @@
+         var selected = IndexSet(integersIn: firstRecent..<(pages + 1))
+         selected.insert(0)
+         for candidate in best { selected.insert(candidate.page) }
++        if !observedSelection, let visit {
++            observedSelection = true
++            let compactPages = keyBounds.filter(\.isCompact).count
++            if compactPages > 0 {
++                print("paging-int8 visit=\(visit) pages=\(pages) compact=\(compactPages) indexBytes=\(keyBoundBytes)")
++            }
++            if let capture = Self.captureDirectory, !FileManager.default.fileExists(atPath: "\(capture)/\(count)-\(visit).json") {
++                let out = URL(fileURLWithPath: capture)
++                let stem = "\(count)-\(visit)"
++                let receipt: [String: Any] = [
++                    "visit": visit, "count": count, "group": group,
++                    "heads": bounds.heads, "width": bounds.width,
++                    "budget": coldPageBudget, "firstRecent": firstRecent,
++                    "query": values, "bounds": keyBounds.prefix(firstRecent).map(\.captureBounds),
++                    "selected": Array(selected),
++                    "scores": ranked.map(\.score)
++                ]
++                try JSONSerialization.data(withJSONObject: receipt)
++                    .write(to: out.appendingPathComponent(stem + ".json"))
++                try forEachTile(selectedPages: IndexSet(integer: 1)) { _, keys, values in
++                    let keyData = keys.asType(.float32).asData().data
++                    let valueData = values.asType(.float32).asData().data
++                    try (keyData + valueData).write(to: out.appendingPathComponent(stem + ".f32"))
++                }
++            }
++        }
+         return selected
+     }
+
+@@ -182,7 +212,7 @@
+         let target = ActiveKVSpillHistory(
+             directory: empty?.directory ?? directory,
+             pageTokens: pageTokens, byteLimit: empty?.byteLimit ?? byteLimit,
+-            coldPageBudget: coldPageBudget)
++            coldPageBudget: coldPageBudget, visit: visit)
+         let currentBytes = file.map { $0.pageCount * $0.pageBytes } ?? 0
+         let totalBytes = inheritedBytes + currentBytes
+         guard totalBytes <= target.byteLimit else { return nil }
+--- a/Libraries/MLXLLM/Models/Inkling2Loop.swift
++++ b/Libraries/MLXLLM/Models/Inkling2Loop.swift
+@@ -886,7 +886,7 @@
+             throw GenerationFailure(stage: .preparation, cause: "Invalid Inkling SSD KV allowance")
+         }
+         let sharedDepth = Self.useSharedDepth(policy: Self.depthPolicy, step: parameters?.prefillStepSize)
+-        return configuration.text.schedule.map { physical in
++        return configuration.text.schedule.enumerated().map { visitID, physical in
+             if configuration.text.sliding(physical) {
+                 let visit = Inkling2VisitCache(window: configuration.text.window)
+                 visit.sharedDepth = sharedDepth
+@@ -896,7 +896,7 @@
+             visit.sharedDepth = sharedDepth
+             visit.spillHistory = ActiveKVSpillHistory(
+                 directory: directory, pageTokens: pageTokens, byteLimit: byteLimit / globalVisits,
+-                coldPageBudget: activeKVSpillColdPageBudget)
++                coldPageBudget: activeKVSpillColdPageBudget, visit: visitID)
+             return visit
+         }
+     }
