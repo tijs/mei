@@ -12,6 +12,7 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 python3 "$lane/extract.py" "$checkpoint" "$scratch" 128
 cp /Volumes/Expansion/mei-inkling-custom/binary/mlx.metallib .
 xcrun swiftc -O -target arm64-apple-macosx14.0 -module-cache-path "$scratch/module-cache" -I "$compiled" \
+    -I "$root/test-build/checkouts/swift-numerics/Sources/_NumericsShims/include" \
     -I "$root/test-backend/Source/Cmlx/include" \
     "$lane/Projection.swift" "$compiled/libMLXLLM.a" -lc++ \
     -framework Metal -framework Foundation -framework Accelerate -o "$scratch/projection"

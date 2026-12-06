@@ -1,0 +1,104 @@
+[
+  {
+    "path": ".eval_results",
+    "size": 0,
+    "oid": "de678082ec30552133d55d004667ad1506a144a3",
+    "lfs": null
+  },
+  {
+    "path": "tiktoken",
+    "size": 0,
+    "oid": "589a577b0373b121d16798f7ba61c7b76e5efdf6",
+    "lfs": null
+  },
+  {
+    "path": ".gitattributes",
+    "size": 1570,
+    "oid": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+    "lfs": null
+  },
+  {
+    "path": "README.md",
+    "size": 55148,
+    "oid": "b691cb4420be44b726cd8b71e3736b39592083ce",
+    "lfs": null
+  },
+  {
+    "path": "chat_template.jinja",
+    "size": 6868,
+    "oid": "cae99e08917fe3d9ff21551a7c9a835981c69032",
+    "lfs": null
+  },
+  {
+    "path": "config.json",
+    "size": 2722,
+    "oid": "e6c170c3fb666c50e3b509493b6b7a8f948b7d15",
+    "lfs": null
+  },
+  {
+    "path": "generation_config.json",
+    "size": 98,
+    "oid": "1b5d49d129001d2be58c2f254bfae3221eab6d96",
+    "lfs": null
+  },
+  {
+    "path": "hf_quant_config.json",
+    "size": 67924,
+    "oid": "ec915fa4d2b07bfe26240f71e981d34778022baf",
+    "lfs": null
+  },
+  {
+    "path": "model-00001-of-00001.safetensors",
+    "size": 19526019168,
+    "oid": "7f0fa8d80a5140de6e010c49c855be80ccbe86b1",
+    "lfs": {
+      "oid": "65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1",
+      "size": 19526019168,
+      "pointerSize": 136
+    }
+  },
+  {
+    "path": "model.safetensors.index.json",
+    "size": 109300,
+    "oid": "3b835a38066039133931b604a0734dfae89a644e",
+    "lfs": null
+  },
+  {
+    "path": "mtp.safetensors",
+    "size": 635801416,
+    "oid": "d4be15f6c0f8552e04f4278cd024afd36ad2042b",
+    "lfs": {
+      "oid": "7c3b651317f01f73bcf4e1dceba66ef8b7e1a1eac6bc171e882e690a4b10a1d2",
+      "size": 635801416,
+      "pointerSize": 134
+    }
+  },
+  {
+    "path": "processor_config.json",
+    "size": 461,
+    "oid": "0e6df76a75a15f8af795dc08346dad6741f6421e",
+    "lfs": null
+  },
+  {
+    "path": "special_tokens_map.json",
+    "size": 529,
+    "oid": "e4fe9735b528be1c630eb832d655fc8c4c2c309f",
+    "lfs": null
+  },
+  {
+    "path": "tokenizer.json",
+    "size": 26178678,
+    "oid": "5e55fd2939ffee98a8dd9f273b7e8c999e56f9c2",
+    "lfs": {
+      "oid": "7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6",
+      "size": 26178678,
+      "pointerSize": 133
+    }
+  },
+  {
+    "path": "tokenizer_config.json",
+    "size": 13235,
+    "oid": "abf8fb60451e6c33d2cfa3c4dfab9f8c1e7516aa",
+    "lfs": null
+  }
+]

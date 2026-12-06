@@ -4,6 +4,8 @@
 
 The [publisher's pinned Mini card](https://huggingface.co/thinkingmachines/Inkling-2-Mini/blob/fcd43a4241eb71e9f56f5f4d4bb125438cc613d9/README.md) describes one ~20 GB mixed NVFP4/MXFP8 checkpoint. The publisher catalog and Mini refs are captured alongside this note. The Small and Small-MXFP8 artifacts use the separate Inkling 2 Small architecture. The campaign's publisher-header audit found 24 U8 packed expert matrices across Core layers 6–17. The publisher links to [ggml-org's GGUF export](https://huggingface.co/ggml-org/Inkling-2-Mini-GGUF), whose card explicitly says its BF16 expert weights are upcasts of the shipped NVFP4/MXFP8 weights.
 
+The publisher catalog identifies the Mini release as Apache-2.0. The pinned tree lists one main weights file (19,526,019,168 bytes) and one MTP file (635,801,416 bytes). The main weights' LFS SHA-256 `65e60f51aa1284d4fb022584908c315270334d991828bb774af60584523539d1` matches the source recorded in the release Q4 conversion manifest at its older source revision `6e7c8248f75265bdd4fbab5273304243b5d8c2cb`. The current publisher tokenizer LFS hash and locally hashed release tokenizer also match, at `7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6`. The publisher tree is saved in `publisher-tree.json`.
+
 Q1 remains blocked on a genuine compatible higher-precision Core checkpoint and an independently verified logit oracle. Q2, Q3 and Q4 remain gated by Q1. The released Q4 vocabulary bundle retains the publisher's packed expert layouts. Its vocabulary quantization cannot establish a higher-precision donor.
 
 Catalog and refs can be reproduced with:
