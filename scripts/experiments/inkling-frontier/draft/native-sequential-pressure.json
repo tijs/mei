@@ -1,0 +1,25 @@
+{
+  "scope": "Co-resident Q4 target and BF16 sidecar, sequential initialization under release host limits.",
+  "receipt": "/Volumes/Expansion/mei-frontier-20261206/draft-native.Ld9mfcjw/resumed.gizphqFu",
+  "guard": {
+    "returncode": -15,
+    "guard_stop": "sustained warning pressure",
+    "pid": 99114,
+    "elapsed_s": 103.006928625,
+    "terminal_host": {
+      "pressure": 1,
+      "swap_mib": 1764.75
+    }
+  },
+  "last_stage": "checked ordinary forward",
+  "loaded_sidecar": false,
+  "proposal_saved": false,
+  "peak_sampled_footprint_bytes": 18451887808,
+  "sha256": {
+    "build.log": "156d0793c8047546cccb64c193919603207f0796b4a3321557498d39055c9d08",
+    "guard/manifest.json": "17c9de50ebcdc97a346e2092fb4070edb55d5080e2774919a0f8e384fc0e36f2",
+    "guard/resources.jsonl": "25a594b6031e761560c2259d3c5af084ac13ce771f806ed0ba0b1bb25e8079f6",
+    "guard/stdout.log": "1a7479d56224dcb4d357b58d6a2e5cf6af6803cb4fd80f4691772e0945737a30",
+    "guard/outcome.json": "124f31e5f3a31957c9bfba4fb66467677406df62047425da206a3ae6cf201d91"
+  }
+}
