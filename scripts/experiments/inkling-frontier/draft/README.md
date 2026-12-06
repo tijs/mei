@@ -29,3 +29,7 @@ bash "$lane/run-native.sh" /Volumes/Expansion/mei-inkling-custom/pulled-q4
 ```
 
 The native runner uses a private campaign directory and a time limit that includes host reservation. Its XCTest would verify native capture parity against ordinary forward, assert capped vocabulary geometry and export a real proposal with intermediate tensors. Independent end-to-end proposal and tap vectors from the reference runtime are still required for D1. The patch passed applicability checking. It has no completed Swift compiler or native execution receipt.
+
+### Independent real-weight reference
+
+[The guarded Python MLX result](target-reference-result.json) records the Q4 target anchor, seven trained-sidecar proposals in each embedding convention, and the digest of the full incoming/outgoing visit taps, draft hidden states and unary logits. Peak MLX memory was 18,685,952,140 bytes. This replaces the earlier synthetic-only reference limitation. The contract chosen **before** the trial is the raw embedding table and outgoing visits; using normalized inputs produced different proposals. Compare the native probe with `compare_proposal.py NATIVE.safetensors reference.safetensors output.json`. One reference block is not serving or rollback qualification.

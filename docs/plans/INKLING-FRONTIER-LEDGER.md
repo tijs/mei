@@ -19,7 +19,7 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | Q2 | Blocked by Q1: no high-precision Core donor; no pack built. |
 | Q3 | Blocked by Q1/Q2: no genuine unrotated higher-precision twin. |
 | Q4 | Blocked by Q2: no valid candidate/control pair to grade. |
-| D1 | Partial: authenticated BF16 draft, independent selector vectors and window oracle. Missing independent real proposal/tap parity. See [draft](../../scripts/experiments/inkling-frontier/draft/README.md). |
+| D1 | Partial: authenticated BF16 draft, selector/window oracles and [independent full-weight target + draft result](../../scripts/experiments/inkling-frontier/draft/target-reference-result.json). The two embedding conventions produced different seven-ID proposals. Native parity is still required against the predeclared raw-table reference. See [draft](../../scripts/experiments/inkling-frontier/draft/README.md). |
 | D2 | Native transaction/next-logit gate open; scalar fixture shows cursor-only rollback drops required history. Depends on D1. |
 | D3 | Blocked by D2; no serving hookup or qualified dense request path. |
 | D4 | Blocked by D3; no qualified mixed-precision body or verification batch. |

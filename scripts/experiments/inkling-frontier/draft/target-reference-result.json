@@ -1,0 +1,38 @@
+{
+  "prompt": [
+    1,
+    2,
+    3
+  ],
+  "anchor": 90,
+  "proposals": {
+    "normalized_target_input": [
+      [
+        261,
+        13,
+        261,
+        92,
+        92,
+        92,
+        92
+      ]
+    ],
+    "raw_embedding_table": [
+      [
+        32222,
+        159346,
+        165939,
+        31496,
+        150213,
+        190229,
+        64776
+      ]
+    ]
+  },
+  "peak_bytes": 18685952140,
+  "mlx": "0.32.4",
+  "sha256": "e960bf489809713178268497b85e60d686eaed2b64f1e374a2e69bd7f9ecae1b",
+  "reference_source_manifest_sha256": "bc4d1a4ba108bf49d4ea9a264160ed99f703886de2da93fb10afc168fa07bb66",
+  "guard_sha256": "e7c8f2d60ac995b9cc3323a8a44ccbe04503551c3247c399a342182e68c81ebf",
+  "scope": "Independent Python MLX reference; not native target or draft parity."
+}
