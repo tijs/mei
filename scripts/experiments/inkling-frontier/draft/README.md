@@ -37,3 +37,7 @@ The native runner uses a private campaign directory and a time limit that includ
 ### Guarded native build and pressure stop
 
 The clean release-based native XCTest **built** and entered `testRealProposal`. After 100.29 seconds the unchanged host guard killed it for sustained warning pressure. No proposal file was produced: this is a resource stop, **not** a numerical mismatch. See [guard receipt](native-pressure-result.json). For diagnosis the next probe materializes target capture, checks the ordinary forward and releases its cache **before** loading the BF16 sidecar. It retains the full target, same weights, same reference and same pressure/swap limits. A diagnostic retry cannot qualify real serving.
+
+### Final native disposition
+
+The [sequential co-resident retry](native-sequential-pressure.json) passed ordinary target-forward comparison but stopped under pressure during sidecar loading. Separately, `DRAFT_PROBE_VOCAB_ONLY=1` retains the *actual* Q4 input and output modules and asserts that they agree with the intact model before releasing the Core and evaluating the BF16 sidecar. This [real proposal comparison](native-vocab-only-result.json) failed the frozen contract: the first proposal matched; six of seven did not. The frozen raw-table reference and tolerance did not change. The earliest measured discrepant visit was 23; visit 5 was bit-identical. Do not treat either split execution or a passed XCTest tensor-export check as a deployable co-resident drafter.
