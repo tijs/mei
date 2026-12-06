@@ -11,7 +11,19 @@ mkdir "$work/followup"
 # Independent lanes: a failed file capture must not cancel an eligible index trial.
 status=0
 if [[ -s "$work/capture/numeric-sha256.json" ]]; then
-  python3 -B "$lane/../exclusive_host.py" "$py" -B "$lane/file_trial.py" "$work/capture" "$work/followup/far-file.json" || status=1
+  if python3 -B "$lane/../exclusive_host.py" "$py" -B "$lane/file_trial.py" "$work/capture" "$work/followup/far-file.json"; then
+    # The file gate authenticates each .json/.f32 pair. Keep page-local attention
+    # error and selector displacement separate from fixed-history model KL.
+    if python3 -B "$lane/../exclusive_host.py" "$py" -B "$lane/replay.py" \
+        "$work/capture/numeric" /Volumes/Expansion/mei-inkling-custom/pulled-q4/config.json \
+        > "$work/followup/replay.partial.jsonl"; then
+      mv "$work/followup/replay.partial.jsonl" "$work/followup/replay.jsonl"
+    else
+      echo 'P7/P8: real capture replay stopped; partial rows are diagnostic only' >&2; status=1
+    fi
+  else
+    echo 'P8/P9: file authentication or expansion failed' >&2; status=1
+  fi
 else
   echo 'P8/P9: no authenticated numeric capture' >&2; status=1
 fi
