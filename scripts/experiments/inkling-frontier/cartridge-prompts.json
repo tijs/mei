@@ -1,0 +1,22 @@
+{
+  "whole": {
+    "prompt_sha256": "dc863e4cd7ae60005f59bb5c74d35518834f9d55bd29b11b6c4b3680c14d2c6a",
+    "tokens": 95,
+    "expected": "coral"
+  },
+  "slice": {
+    "prompt_sha256": "43a546cc1637d15867b0fb32bdc82e73fb2900e3f7032f0f878ea4311ab6f27c",
+    "tokens": 91,
+    "expected": "amber"
+  },
+  "near-twin": {
+    "prompt_sha256": "ecf8aee591a98dd8f6d8f9c6935ce62ddb624fee9cc0f87e04d6815d1c2993b2",
+    "tokens": 162,
+    "expected": "amber"
+  },
+  "edited-prefix": {
+    "prompt_sha256": "0d068adda43fcdb6cb3cb0044d591fbb7cb34e23f0a031e874a78863eb9472e8",
+    "tokens": 162,
+    "expected": "coral"
+  }
+}
