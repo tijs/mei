@@ -30,7 +30,8 @@ def main():
         directory = a.output / "numeric"
         directory.mkdir(mode=0o700)
         flags["MEI_PAGING_CAPTURE_DIR"] = str(directory.resolve())
-    command = ["env", *(f"{k}={v}" for k, v in flags.items()), str(a.binary.resolve())]
+    # SIGTERM does not promise to flush stdout to the file-based guard.
+    command = ["env", *(f"{k}={v}" for k, v in flags.items()), "/usr/bin/stdbuf", "-oL", str(a.binary.resolve())]
     shim = bindir / "mei"
     shim.write_text("#!/bin/sh\nexec " + shlex.join(command) + ' "$@"\n')
     shim.chmod(0o755)

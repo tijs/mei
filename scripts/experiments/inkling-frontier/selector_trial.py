@@ -77,7 +77,7 @@ def launch_script(binary, mode):
     return '#!/bin/sh\nexport VMLX_DIAGNOSTICS_STDERR=1\n' + switch + 'exec ' + shlex.quote(str(binary)) + ' "$@"\n'
 
 
-def run(args, mode, name, repetitions):
+def run(args, mode, name, repetitions, *, launcher=launch_script):
     require(subprocess.check_output(['sysctl','-n','kern.memorystatus_vm_pressure_level']).strip()==b'1','Memory pressure')
     require(shutil.disk_usage('/private/tmp').free > 55 * 2**30, 'Startup SSD space')
     commands = subprocess.check_output(['ps','-Ao','comm='], text=True).splitlines()
@@ -85,7 +85,7 @@ def run(args, mode, name, repetitions):
     bindir = args.output/(name+'-bin'); bindir.mkdir()
     # The historical harness intentionally strips inherited VMLX_* variables. Insert
     # the trial switches *after* that boundary. The shim is not the measured binary.
-    shim = bindir/'mei'; shim.write_text(launch_script(args.binary, mode)); shim.chmod(0o755)
+    shim = bindir/'mei'; shim.write_text(launcher(args.binary, mode)); shim.chmod(0o755)
     (bindir/'mlx.metallib').symlink_to(args.binary.parent/'mlx.metallib')
     out=args.output/name
     with tempfile.TemporaryDirectory(dir='/private/tmp',prefix='mei-frontier-candidate-') as spill:
