@@ -1,0 +1,40 @@
+{
+  "gate": "P1-P2, not release or speed qualification",
+  "baseline": "Mei 0.27.0, B0 pages-24",
+  "candidate_backend": "d7bbdd15ef6d5a89a27ccc93ee69541740e027ef",
+  "candidate_sha256": {
+    "mei": "ad3c7dfeb943bb8499a7f4de800a456cbda1b068942c46d00a017775f4253056",
+    "mlx.metallib": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc"
+  },
+  "candidate_selection": "CPU chooses every page; Metal independently ranks the same candidates",
+  "test_receipt": {
+    "counts": "14 executed, 0 failures",
+    "sha256": "0fbaf742285c5cedb036fef54eeaa2907c1c8721a7e2046824448056d7b6e475"
+  },
+  "workload_count": 4,
+  "observed_reports": {
+    "[Inkling] spill-shadow n=1 mismatches=0 maxScoreError=0.0": 32,
+    "[Inkling] spill-shadow n=64 mismatches=0 maxScoreError=0.0": 16
+  },
+  "mismatch_logging": "every mismatch; matching decisions at first and every 64th in each history. Report count is NOT the number of rankings.",
+  "matched_vs_release": [
+    "page policy",
+    "prefix reuse",
+    "prompt hash",
+    "completion/finish",
+    "bytes per output token",
+    "short resident output",
+    "over-cap error"
+  ],
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/p2-live-r2",
+  "sha256": {
+    "run.json": "bb55bc90b93641c6990107450b2ffc0d244ea6e3efc77b73e67c4d7476dac940",
+    "requests.jsonl": "0dbc5077384325875b178d89c44cf8f9e88c403f63592b7c105c78bd2a0ed41d",
+    "probes.json": "543fde777d414ad9af609d0d891f99b739452d255c8f682e5c257b2c4d499f03",
+    "resources.jsonl": "ddf3078d4b11c2550876f4e93c1d4100c28c2e79cf54eb9a4ddd72243039bac4",
+    "host-end.json": "f20d12de13f9421774cb32cd2edde39f77fd5d9cf9b1223d40e441de3fd553c8",
+    "server.log": "789982eb8d4ac060a0a216a930f6e8d077e83ac0ab8034f7583fc10793cbd8de"
+  },
+  "first_attempt": "p2-live was inconclusive; native diagnostic events were not mirrored to stderr; fixed launcher only",
+  "next": "Run balanced active Metal selection and CPU on same candidate binary. Leave release pin and serving defaults unchanged."
+}
