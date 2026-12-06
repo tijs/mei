@@ -9,3 +9,7 @@ The first stock attempt verified the entire checkpoint and the B0 binary and lib
 ## S2 · Gate pending
 
 Request-scoped steering is deferred pending S1 and the independent draft and mount dependencies. The release port exposes only a per-process experiment setting.
+
+## S1 · Published stock control
+
+The guarded stock retry verified the four weight shards, ran all probes and exited cleanly on harness termination. The stock math result was correct (640 in 33.2 s). The coding request reached the 16,384-token ceiling in 950.7 s with empty answer text and failed. The 1,071-word prose probe completed in 140.3 s with a consistent first-person viewpoint, three distinct schedules and an evidence-based choice. The native tool emitted the expected station and train arguments and used the synthetic platform result successfully. Peak sampled physical footprint was 19.29 GiB, with normal pressure and stable swap. Raw receipts are under `steering-live-stock` in the campaign root.

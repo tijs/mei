@@ -86,7 +86,8 @@ def main(root):
                         follow_choices, follow_usage,
                     )
             if name == "prose":
-                sentences = [x.strip().casefold() for x in re.split(r"[.!?]+", content) if x.strip()]
+                fragments = re.split(r"(?<=[.!?])\s+", content)
+                sentences = [x.strip().casefold() for x in fragments if x.strip()]
                 row["word_count"] = len(content.split())
                 row["repeated_sentences"] = len(sentences) - len(set(sentences))
             result["cases"][name] = row
