@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import struct
 from pathlib import Path
 
 from cartridge_decision import grade
@@ -22,6 +23,15 @@ def read(p):
 def check(ok, msg):
     if not ok:
         raise ValueError(msg)
+
+
+def cold_payload_digest(file, expected):
+    blob = file.read_bytes()
+    check(hashlib.sha256(blob).hexdigest() == expected, 'Changed cold logit file')
+    size, = struct.unpack('<Q',blob[:8]); start = 8+size
+    spec = json.loads(blob[8:start])['logits']
+    check(spec == {'dtype':'F32','shape':[1,200058],'data_offsets':[0,800232]} and len(blob)-start == 800232, 'Unexpected cold tensor geometry')
+    return hashlib.sha256(blob[start:]).hexdigest()
 
 
 def collect(root, model, cold):
@@ -51,7 +61,7 @@ def collect(root, model, cold):
             for x,s in zip(native,seams):
                 check(all(s[k] == x[k] for k in ('tail','seam','initial_logits_bit_exact','max_abs_logit_delta','first_greedy_mismatch')) and answer(x['greedy_ids']) == s['visible'] and answer(x['raw_ids']) == s['raw_visible'], 'splice summary drift')
         files[name] = {n:sha(path/n) for n in ('ids.json','run/cartridge-result.json','guard/outcome.json','guard/manifest.json','guard/stdout.log')}
-        protocols[name] = {'visible':row['raw_visible'],'prefix_tokens':row['prefix_tokens'],'payload_bytes':row['cartridge_bytes'],'greedy_ids':len(raw['greedy_ids']), 'matched_raw_logit_vectors_equal_to_single_chunk_c1':sum(x==y for x,y in zip(raw['logit_sha256'],pinned_cold['q4_cases'][name]['logits_sha256']))}
+        protocols[name] = {'visible':row['raw_visible'],'prefix_tokens':row['prefix_tokens'],'payload_bytes':row['cartridge_bytes'],'greedy_ids':len(raw['greedy_ids']), 'matched_raw_logit_vectors_equal_to_single_chunk_c1':sum(x == cold_payload_digest(cold/name/'raw'/f'logits-{i:02d}.safetensors', y) for i,(x,y) in enumerate(zip(raw['logit_sha256'],pinned_cold['q4_cases'][name]['logits_sha256'])))}
     return dict(graded, protocols=protocols, test_bundle_sha256=units['test_bundle_sha256'],receipt_root=str(root.resolve()),verdict_sha256=sha(root/'verdict.json'),raw_receipt_sha256=files)
 
 
