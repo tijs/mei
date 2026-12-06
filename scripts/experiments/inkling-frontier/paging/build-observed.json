@@ -1,0 +1,12 @@
+{
+  "backend_base": "fa6b65e4c331480aabc2267b7beb6e82145be6eb",
+  "candidate_patch_sha256": "f7b768975172b5101128e331e633657bb53fa33c032947825d745bca079a4d4b",
+  "build_exit": 0,
+  "build_s": 608.38,
+  "artifact_sha256": {
+    "paging-private/build.log": "a0a931e41e8ba668a00d25ca6eae2242c1b2128f84425f3164ac989ab6a1aafb",
+    "paging-private/build/release/mei": "4685c5eb3de986ef8f0d7e3a532fdccfdb1f33f739394bf4664efc4e7958b5ba",
+    "paging-private/build/release/mlx.metallib": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc",
+    "paging-private/mei/Package.resolved": "1f9ea460bc7b28ab69d5e6a5f78578ada2e8f97718d0abeab7ffba8e9fa076a7"
+  }
+}
