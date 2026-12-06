@@ -21,3 +21,16 @@ This is the guard/control smoke (two resident requests, over-cap rejection, two 
 ## Far-value codec oracle (P8/P9 preliminary fixture only)
 
 `python3 -B -m unittest -v test_far_codec` tests scalar Q4_0, packing a 50-byte u3 far head **from** the 72-byte Q4_0 far value, and expanding it back to Q4_0. Based on the [published formula](https://github.com/godspede/inkling-llama-hive/blob/6feb01bb0d63895b46fc85c0540e3a177820a7c5/results/asym-far-v.md). With native BF16 keys a 128-channel far K+V head costs 256+72 vs 256+50 bytes; with Q4_0 keys it costs 72+72 vs 72+50. Neither estimate includes index, slab or near tail. These are unit tests, not evidence that compressing actual Inkling values preserves retrieval. No spill reader, key rotation, file-format compatibility, throughput or held-out claim.
+
+## Exact selector (P2–P4)
+
+After B0 and the focused backend tests, invoke `selector_trial.py --stage shadow` with
+`--baseline` pointing to B0, `--binary` to the actual candidate, and the same
+`--harness`, `--checkpoint` and a new `--output`. The runner hashes the real
+executable and library separately from the launch shim. It requires activation,
+no logged ranking mismatch and the same completion, finish, cache and byte
+accounting as released CPU. A passing run emits `shadow-pass.json`. Only then use
+`--stage balanced --shadow <shadow-output>` with a new output directory. It
+compares CPU/Metal then Metal/CPU on the **same** candidate executable. Cold
+rows are retained but excluded from the warm speed calculation. A positive
+screen alone is not R1/R2 qualification.

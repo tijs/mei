@@ -1,0 +1,95 @@
+"""Run the frozen M1 selector trials. Never changes the named profile or publishes a package."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import shlex
+import shutil
+from statistics import median
+import subprocess
+import sys
+import tempfile
+
+from control import require, verify
+
+PLAN = json.loads(Path(__file__).with_name('control.json').read_text())
+
+
+def digest(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def read_rows(directory, repetitions):
+    rows = {r['case']: r for r in map(json.loads, (directory/'requests.jsonl').read_text().splitlines())}
+    require(len(rows) == len(PLAN['cases']) * (1+repetitions), 'Incomplete trial')
+    for case, frozen in PLAN['cases'].items():
+        for trial in ['warmup', *range(repetitions)]:
+            r = rows[f'{case}-{trial}']
+            require(all(r[k] == v for k,v in frozen.items()) and r['passed'], 'Prompt or retrieval changed')
+            require(r['decode_bytes_per_output_token'] > 0 and r['spill']['reservedDiskBytes'] == 0, 'Invalid spill accounting')
+    require(0 < json.loads((directory/'host-end.json').read_text())['peak_footprint'] <= 24 * 2**30, 'Footprint budget')
+    return rows
+
+
+def compare(control, candidate):
+    require(control.keys() == candidate.keys(), 'Unpaired fixtures')
+    for name in control:
+        a, b = control[name], candidate[name]
+        for key in ('choice','decode_bytes_per_output_token','prompt_sha256','reply_budget'):
+            require(a[key] == b[key], f'{name}: changed {key}')
+        for key in ('completion_tokens','prompt_tokens_details'):
+            require(a['usage'][key] == b['usage'][key], f'{name}: changed {key}')
+
+
+def run(args, mode, name, repetitions):
+    require(subprocess.check_output(['sysctl','-n','kern.memorystatus_vm_pressure_level']).strip()==b'1','Memory pressure')
+    require(shutil.disk_usage('/private/tmp').free > 55 * 2**30, 'Startup SSD space')
+    commands = subprocess.check_output(['ps','-Ao','comm='], text=True).splitlines()
+    require(not any(Path(c.strip()).name in {'mei','CoCore','inkling','swift-frontend'} for c in commands), 'Qualification host busy')
+    bindir = args.output/(name+'-bin'); bindir.mkdir()
+    # The historical harness intentionally strips inherited VMLX_* variables. Insert
+    # exactly one switch *after* that boundary. The shim is not the measured binary.
+    shim = bindir/'mei'; shim.write_text('#!/bin/sh\n'+(f'export VMLX_INKLING_SPILL_SELECTOR={mode}\n' if mode!='cpu' else '')+'exec '+shlex.quote(str(args.binary))+' "$@"\n'); shim.chmod(0o755)
+    (bindir/'mlx.metallib').symlink_to(args.binary.parent/'mlx.metallib')
+    out=args.output/name
+    with tempfile.TemporaryDirectory(dir='/private/tmp',prefix='mei-frontier-candidate-') as spill:
+        cmd=[sys.executable,args.harness/'qualify_nested.py','--binary',shim,'--checkpoint',args.checkpoint,'--out',out,'--named','--seed',str(PLAN['seed']),'--pages','24','--spill-base',spill,'--resident-repetitions','2','--repetitions',str(repetitions)]
+        for case in PLAN['cases']: cmd.extend(['--case',case])
+        subprocess.run(cmd, check=True)
+    rows=read_rows(out,repetitions); logs=(out/'server.log').read_text()
+    if mode=='shadow':
+        import re
+        lines=[l for l in logs.splitlines() if 'spill-shadow' in l]
+        require(lines and all(re.search(r'spill-shadow n=\d+ mismatches=0 ',l) for l in lines),'Shadow did not activate or disagreed')
+    if mode=='metal':
+        require('spill-metal active:' in logs and 'spill-metal CPU fallback' not in logs,'Metal did not activate cleanly')
+    return rows
+
+
+def main():
+    ap=argparse.ArgumentParser(description=__doc__)
+    for n in ('binary','checkpoint','harness','output','baseline'): ap.add_argument('--'+n,type=Path,required=True)
+    ap.add_argument('--stage',choices=('shadow','balanced'),required=True); ap.add_argument('--shadow',type=Path)
+    a=ap.parse_args(); a.binary=a.binary.resolve(); a.output=a.output.absolute()
+    identity={p.name:digest(p) for p in (a.binary,a.binary.parent/'mlx.metallib')}
+    verify(a.harness,PLAN['driver']); verify(a.checkpoint,PLAN['checkpoint'])
+    for pages in (24,0):
+        directory=a.baseline/f'pages-{pages}'; read_rows(directory,1)
+        receipt=json.loads((directory/'run.json').read_text());require(receipt['pages']==pages and receipt['binary_sha256']==PLAN['package']['mei'] and receipt['metal_sha256']==PLAN['package']['mlx.metallib'],'Incorrect release baseline')
+    if a.stage=='balanced':
+        require(a.shadow and json.loads((a.shadow/'shadow-pass.json').read_text())==identity,'Need passing shadow of this exact binary and library')
+    a.output.mkdir(parents=True,exist_ok=False); (a.output/'identity.json').write_text(json.dumps(identity,indent=2)+'\n')
+    if a.stage=='shadow':
+        compare(read_rows(a.baseline/'pages-24',1),run(a,'shadow','shadow',1)); (a.output/'shadow-pass.json').write_text(json.dumps(identity)+'\n');return
+    # Five measured repeats in each of two fresh processes per mode and length.
+    results=[run(a,mode,f'{i}-{mode}',5) for i,mode in enumerate(('cpu','metal','metal','cpu'))]
+    gains={k:[] for k in PLAN['cases']}
+    for c,m in ((0,1),(3,2)):
+        compare(results[c],results[m]);
+        for case in gains:
+            med=lambda i: median(results[i][f'{case}-{n}']['wall_s'] for n in range(5))
+            gains[case].append(1-med(m)/med(c))
+    (a.output/'decision.json').write_text(json.dumps({'metric':'warm end-to-end wall seconds, fixed completions','wall_reduction_by_pair':gains,'clears_speed_screen':all(g>=0.05 for pair in gains.values() for g in pair),'release_qualified':False},indent=2)+'\n')
+
+if __name__=='__main__': main()
