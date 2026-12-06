@@ -14,5 +14,5 @@
     "native_alignment_increment_per_reply": 33554432,
     "reply_tokens": 99
   },
-  "scope": "The fixed-position ledger matches 36K reads and first-write bytes. The 49K run adds one eight-visit native page as decode reaches the page boundary. Neither observation measures an approximate format."
+  "scope": "The fixed-position ledger matches 36K reads and first-write bytes. The 49K run adds one eight-visit native page as decode reaches the page boundary. Both observations use the native format."
 }
