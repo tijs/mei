@@ -1,0 +1,14 @@
+{
+  "donor": "incoai/Inkling-2-Mini-DFlash2@4f9088ea66c21f2b99ed657d1941c306b03e84d2",
+  "declared_weight_bytes": 989966848,
+  "bf16_tensors": 81,
+  "valid_token_id_limit_exclusive": 200058,
+  "capture": [
+    "visit:5",
+    "visit:23",
+    "visit:41",
+    "final_norm"
+  ],
+  "metadata_only": true,
+  "serving_qualified": false
+}

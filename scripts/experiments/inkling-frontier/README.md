@@ -34,3 +34,7 @@ accounting as released CPU. A passing run emits `shadow-pass.json`. Only then us
 compares CPU/Metal then Metal/CPU on the **same** candidate executable. Cold
 rows are retained but excluded from the warm speed calculation. A positive
 screen alone is not R1/R2 qualification.
+
+## D1 sidecar preflight (metadata only)
+
+`python3 -B draft_preflight.py TARGET_DIR SIDECAR_CONFIG SAFETENSORS` checks the released target/tokenizer and the pinned BF16 donor’s entire tensor layout; `SAFETENSORS` can also be its decoded header JSON. `draft-preflight.json` is the actual **header-only** result. It does not authenticate tensor contents or execute any downloaded code. The fork’s `sglang_inkling_dflash2.py` at the pinned revision specifies post-residual target visits 5, 23, 41, **post-final-norm** 48, and softcapping **after** selector correction. The target has 201024 storage rows but only 200058 valid IDs. A loader that accepts the shapes while silently applying before-correction softcap or proposing padded IDs is not compatible. D1 still requires weight identity and independent numeric vectors, loaded-proposal parity and measured draft KV rollover. Do not enable this sidecar on the basis of metadata.
