@@ -46,3 +46,5 @@ With `transformers`, `jinja2`, and the B0 tokenizer installed, run `python cartr
 ### B0 result (0.27.0, M1 Max)
 
 `release-control-result.json` records the immutable receipt hashes, observed page modes, resident/over-cap probe receipts, one entry and one measured request per length and policy. Both modes passed all four long requests. The 49K entry *extends a cached 36K prefix*; it is not raw cold ingestion from zero. These paired artifacts qualify replay of the release control, not a candidate or a speed claim. Candidate promotion requires the separate tests, shadow and balanced trials above.
+
+Full-weight D1 intake: `draft-weight-identity.json` verifies the 989,975,616-byte file against the pinned donor LFS SHA-256, unlike the header-only receipt. No model code is executed; this does not establish numerical parity.

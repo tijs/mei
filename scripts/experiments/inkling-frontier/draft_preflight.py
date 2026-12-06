@@ -9,6 +9,9 @@ import struct
 DONOR = 'incoai/Inkling-2-Mini-DFlash2@4f9088ea66c21f2b99ed657d1941c306b03e84d2'
 
 
+WEIGHT_SHA256 = '217980ab00d116693fa5946df7bbfd967caf5fac1f529afd541fbd470ddb54ee'
+
+
 def require(value, message):
     if not value:
         raise ValueError(message)
@@ -64,6 +67,7 @@ def main():
     for name in ('config.json', 'tokenizer.json'):
         require(hashlib.sha256((a.target / name).read_bytes()).hexdigest() == plan['checkpoint'][name], 'target identity: ' + name)
     require(hashlib.sha256(a.config.read_bytes()).hexdigest() == 'd094e435eb939e01fca6297f637c5af35e3da4b552f8e1ab0a181cd278a1cefa', 'draft config identity')
+    digest = None
     if a.weights.suffix == '.json':
         h = json.loads(a.weights.read_bytes())
     else:
@@ -72,7 +76,13 @@ def main():
             require(2 <= length <= 2**20, 'unsafe header length')
             h = json.loads(f.read(length))
             require(a.weights.stat().st_size == 8 + length + 989966848, 'truncated or oversized file')
-    print(json.dumps(inspect(json.loads((a.target / 'config.json').read_bytes()), json.loads(a.config.read_bytes()), h), indent=2))
+            f.seek(0)
+            digest = hashlib.file_digest(f, 'sha256').hexdigest()
+            require(digest == WEIGHT_SHA256, 'draft weight identity')
+    report = inspect(json.loads((a.target / 'config.json').read_bytes()), json.loads(a.config.read_bytes()), h)
+    if digest:
+        report.update(metadata_only=False, weight_sha256=digest, numeric_parity_tested=False)
+    print(json.dumps(report, indent=2))
 
 
 if __name__ == '__main__':
