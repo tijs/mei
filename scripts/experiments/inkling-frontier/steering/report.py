@@ -15,7 +15,13 @@ def comparable(receipt):
     for choice in choices:
         for call in choice["message"].get("tool_calls") or []:
             call.pop("id", None)
-    return choices, response.get("usage")
+    usage = response.get("usage") or {}
+    token_usage = {
+        key: value for key, value in usage.items()
+        if key in {"prompt_tokens", "completion_tokens", "total_tokens",
+                   "prompt_tokens_details", "completion_tokens_details"}
+    }
+    return choices, token_usage
 
 
 def main(root):
@@ -44,7 +50,7 @@ def main(root):
             message = choice["message"]
             content = message.get("content") or ""
             row = {
-                "seconds": receipt["seconds"], "usage": usage,
+                "seconds": receipt["seconds"], "usage": receipt["response"].get("usage"),
                 "finish_reason": choice["finish_reason"],
                 "stock_exact": stock.get(name) == (choices, usage),
             }
