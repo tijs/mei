@@ -1,0 +1,31 @@
+{
+  "stock": {
+    "code-grade.json": "8f3560b07291692fabf3828ba47d98adcc317cfe4750c2e1aebcf10d2d30d1f6",
+    "code.json": "84ba9662ed9238120dd61a723167cd483f638ac238657d646ca618d932d7b1bb",
+    "fixtures.json": "2efb8ba96ebfd87f0e1085cb9271902451e7f2bc3d1d521673e4d09f8d3c8c7c",
+    "guard/manifest.json": "b2958ddba8313370a1328761dbfad0b2f1eecc464503a062169196df4b5344d1",
+    "guard/outcome.json": "a351812e31273a48e806bb566cc7263a0a4fce5f3d1683e5853784e20aeb42d1",
+    "guard/resources.jsonl": "13cb8dce41ffda8a7e205f606cb7d33bf7e29dd28bd1a3dece37920a161ec00e",
+    "guard/stdout.log": "30a14882dc829d062a430b56e570715386dcd6432bea6cde2cf1342201170707",
+    "identity.json": "86dd14b29c85ef3679ae0b587d9aaef259cc1d9446e6ec217d257718cc18698f",
+    "math.json": "e7b8c1b837a2b86e9ba188df5f99390833e540f60f90e538e8643fe2cc045681",
+    "prose.json": "9b56433395ed89d4dbd8c9b4b2aa5fb66059460892b4ff0496f1f11f765ca8d9",
+    "status.json": "7ec0e34171f0f17967e817dbfdb7a8bd640f5ae5bc9d11ef0b3c66cca573e688",
+    "tools-followup.json": "d8776c58e2eed26aab109fb73d39a8c35cafd8e78879efb673d3a9bb8186c5cd",
+    "tools.json": "d38df2566918574c55ec71bfb30a3ebecbace66345ae6c1d9b8e1d7f115721fd"
+  },
+  "0": {
+    "code.json": "0702109695fe43bb192107c46be6cb7afb2b7fb0900e886dc5bc0dabf21e1bb8",
+    "fixtures.json": "2efb8ba96ebfd87f0e1085cb9271902451e7f2bc3d1d521673e4d09f8d3c8c7c",
+    "guard/manifest.json": "a1a8315526509294a1b90942bca2a98e151b4f1822a6089137b5e7ca9b6eecd8",
+    "guard/outcome.json": "4960337fd84e1dd5db87f48c46c9e3f79094cf11b5f9032f56769b63af93346b",
+    "guard/resources.jsonl": "b75649bda6c39a0aea7755726ff70df68fca617573e7e2b53470214641ce17d1",
+    "guard/stdout.log": "f089c5018bbaddf129adcfd9d497879131d88ae788b60bf04b46340ac043b6df",
+    "identity.json": "a273595331fc4f7186de5b18716cbfe07b7b4d2e84a00dea48794f1d56a557a9",
+    "math.json": "888be8daf97b887d47927630b6b1a6d8a85101b2fb3ba46229e1325ec2bc7fb8",
+    "prose.json": "73d3e8f400698c96fb173df947534e48397dfbcef8f230d17d86871c2485beed",
+    "status.json": "7ec0e34171f0f17967e817dbfdb7a8bd640f5ae5bc9d11ef0b3c66cca573e688",
+    "tools-followup.json": "c5e6bf07c465c75bc936f1d9e3744c56256485c6130a50add4e76ece24c10994",
+    "tools.json": "eb47a58ff15408de9653c693c2de5eac8d18dde13ca103b6b96603275456690f"
+  }
+}
