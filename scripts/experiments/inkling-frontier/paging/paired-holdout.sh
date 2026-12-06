@@ -13,10 +13,11 @@ python3 -B "$here/smoke_gate.py" "$root/paging-private/int8"
 # Never overwrite evidence or continue a previous partial cohort by accident.
 mkdir "$out"
 mkdir "$out/bin"
-printf '#!/bin/sh\nexport MEI_PAGING_INT8_SUMMARIES=1\nexec "%s" "$@"\n' \
+printf '#!/bin/sh\nunset MEI_PAGING_CAPTURE_DIR\nexport MEI_PAGING_INT8_SUMMARIES=1\nexec /usr/bin/stdbuf -oL "%s" "$@"\n' \
     "$root/paging-private/build/release/mei" > "$out/bin/mei"
 chmod 755 "$out/bin/mei"
 ln -sf "$root/paging-private/build/release/mlx.metallib" "$out/bin/mlx.metallib"
+"$py" -B "$here/holdout_gate.py" verify "$root" "$released" "$harness" "$checkpoint"
 control=()
 candidate=()
 for cohort in 1 2 3 workflows; do
@@ -41,6 +42,7 @@ for cohort in 1 2 3 workflows; do
             --binary "$binary" --checkpoint "$checkpoint" --spill-base "$spill" \
             --policy-receipt "$harness/frozen-policy-24.json" \
             "${fixtures[@]}" --out "$out/$cohort-$arm"
+        "$py" -B "$here/holdout_gate.py" check "$out/$cohort-$arm" "$arm" > "$out/$cohort-$arm/activation.json"
         rmdir "$spill"
         trap - EXIT
     done
