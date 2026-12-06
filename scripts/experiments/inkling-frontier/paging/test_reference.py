@@ -25,6 +25,19 @@ class PagingReferenceTests(unittest.TestCase):
         self.assertEqual(visit_leaders(json.loads(config.read_text())),
                          {5: 5, 11: 11, 17: 17, 23: 11, 29: 17, 35: 11, 41: 17, 47: 47})
 
+    def test_leader_bounds_can_drop_follower_page(self):
+        follower = np.zeros((3, 2, 128), dtype="float32")
+        leader = np.zeros_like(follower)
+        follower[1, :, 0] = 4
+        follower[2, :, 0] = 1
+        leader[1, :, 0] = 1
+        leader[2, :, 0] = 4
+        follower_query = np.zeros((1, 128), dtype="float32")
+        follower_query[0, 0] = 1
+        self.assertEqual(rank(scores(outward(follower), follower_query, 1), 1), [1])
+        self.assertEqual(rank(scores(outward(leader), follower_query, 1), 1), [2])
+        self.assertEqual(follower[1, 1, 0], 4)
+
     def test_asymmetric_ledger(self):
         g = PageGeometry()
         native = g.ledger(46, 2, None, tail_tokens=37)
