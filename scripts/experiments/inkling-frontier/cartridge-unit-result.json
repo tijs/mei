@@ -1,0 +1,11 @@
+{
+  "gate": "C2 isolated format and rejection unit tests only",
+  "backend": "cbfc048d",
+  "test_bundle_sha256": "f32efc9bb2aec23b172e40a0e2e419c104a9fea5c50736b731aadb0b939ddec7",
+  "log_sha256": "8212dc34682803331bcfc2626c2f7d7aff4c496070b508a3c323b7c63611ec91",
+  "results": [
+    "testIntegrityIdentityIsolationAndImmutablePublication: passed",
+    "testPrecancelledPublicationLeavesNoFile: passed"
+  ],
+  "limits": "Synthetic arrays. No real-model parity, serving eligibility, SSD cold latency or interoperability claim."
+}

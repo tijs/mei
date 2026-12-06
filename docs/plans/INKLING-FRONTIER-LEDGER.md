@@ -28,7 +28,7 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | F2 | Assigned: drafter lane; not qualified |
 | F3 | Assigned: drafter lane; not qualified |
 | C1 | Passed: all four native cold attributions |
-| C2 | Implemented on research branch: integrity, immutable publish and per-visit restore. Native focused and full-weight runs queued, not passed. |
+| C2 | Implemented on research branch: integrity, immutable publish and per-visit restore. Both native integrity/cancellation tests passed; Q4 parity pending. |
 | C3 | Implemented for research: changed-prefix splice against matched chunked raw control at tail lengths 64, 32, 16, 8, 4. Awaiting live comparison. |
 | C4 | Implemented measurement: build, mount and alternating raw/RAM/file first-ID trials. Awaiting measurements. |
 | S1 | Assigned: steering lane; not qualified |
