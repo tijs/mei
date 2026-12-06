@@ -33,9 +33,12 @@ def main():
     with exe.open('rb') as f: identity = hashlib.file_digest(f, 'sha256').hexdigest()
     (out/'identity.json').write_text(json.dumps({'xctest_path':str(bundle),'xctest_sha256':identity,
         'checkpoint_manifest_sha256':plan['checkpoint']['checksums.json']}, indent=2)+'\n')
+    stop_id = tok.convert_tokens_to_ids('<|content_model_end_sampling|>')
+    require(stop_id == 200006, 'Unexpected end-sampling token')
     for name, _, _ in cases():
         path = out/name
-        probe_env = dict(env, VMLX_INKLING_FULL_PROBE='1', VMLX_INKLING_PROBE_MODEL=str(model),
+        probe_env = dict(env, VMLX_INKLING_FULL_PROBE='1', VMLX_INKLING_PROBE_MAX_GREEDY='256',
+                         VMLX_INKLING_PROBE_STOP_ID=str(stop_id), VMLX_INKLING_PROBE_MODEL=str(model),
                          VMLX_INKLING_PROBE_TOKENS=str(path/'ids.json'), VMLX_INKLING_PROBE_OUTPUT=str(path/'raw'),
                          BENCH_ADMITTED_CONFIG_SHA256=plan['checkpoint']['config.json'])
         subprocess.run([sys.executable, guard, '--out', path/'guard', '--deadline','600','--', xctest,'-XCTest',

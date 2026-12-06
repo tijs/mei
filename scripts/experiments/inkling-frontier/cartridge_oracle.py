@@ -52,6 +52,23 @@ def prepare(tok, dest):
     return fixtures
 
 
+def visible_answer(text):
+    # Match the actual Inkling transcript, not substrings in its reasoning.
+    model = '<|message_model|>'
+    end = '<|end_message|>'
+    thought = model + '<|content_thinking|>'
+    while text.startswith(thought):
+        _, separator, text = text[len(thought):].partition(end)
+        if not separator:
+            return None
+    if not text.startswith(model + '<|content_text|>'):
+        return None
+    body, separator, after = text[len(model + '<|content_text|>'):].partition(end)
+    if separator and after.startswith('<|content_model_end_sampling|>') and '<|' not in body:
+        return body.strip()
+    return None
+
+
 def grade(tok, dest):
     verdict = {}
     for name, messages, answer in cases():
@@ -61,15 +78,14 @@ def grade(tok, dest):
         if json.loads((folder/'ids.json').read_bytes()) != ids:
             raise ValueError(f'{name}: prompt drift')
         output = folder/'raw'; r = json.loads((output/'record.json').read_bytes())
-        if r['status'] != 'completed' or r['prefill_offsets'] != [len(ids)]*48 or len(r['greedy_ids']) != 8:
+        if r['status'] != 'completed' or r['prefill_offsets'] != [len(ids)]*48 or not (8 <= len(r['greedy_ids']) <= r.get('greedy_limit', 8) <= 256):
             raise ValueError(f'{name}: incomplete cold trace')
         files = [output/f'logits-{i:02}.safetensors' for i in range(8)]
         hashes = [hashlib.sha256(f.read_bytes()).hexdigest() for f in files]
         text = tok.decode(r['greedy_ids'], skip_special_tokens=False)
         # Do not accept substrings, hidden reasoning, or answers that mention both candidates.
-        prefix = '<|message_model|><|content_text|>'
-        body = text.removeprefix(prefix).partition('<|end_message|>')[0].strip()
-        verdict[name] = {'text': text, 'greedy_ids': r['greedy_ids'], 'passed': text.startswith(prefix) and body == answer,
+        body = visible_answer(text)
+        verdict[name] = {'visible': body, 'text': text, 'greedy_ids': r['greedy_ids'], 'passed': body == answer,
                          'logits_sha256': hashes}
     return verdict
 
