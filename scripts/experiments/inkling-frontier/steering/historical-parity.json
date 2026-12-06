@@ -1,0 +1,104 @@
+{
+  "mei": "0.18.0",
+  "backend": "c2d0cfa9725d4bdd77d83f48815bd4ff65a288b2",
+  "positive_strength": 0.1,
+  "archive": "/Volumes/Expansion/mei-loopcd-gYnk6wpe/evidence",
+  "vectors": [
+    {
+      "index": 0,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "91267e5dd7c18060bd046fbd425b2cf44f074e48a664d10f8b05a642b7f0bae3",
+      "positive_sha256": "7616242a34075c35486a9a77687b6fdcb6808d2749495ace7a0ab2f3e126c277"
+    },
+    {
+      "index": 1,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "7607152da0146be8629c926dcf34f0814fe501b4a0f3f33688e817fded118068",
+      "positive_sha256": "5ec7f4d94df609775742f1de99ac639bdbf2c32277002a21e3c4119fda0b9cbb"
+    },
+    {
+      "index": 2,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "55e4b7573d64272cb3fc550736df0dc7cfbb9416aa9c188b24de63a63e0fd164",
+      "positive_sha256": "36f23f38a0324a46ed468dd22b916f3bc610206fbe97ccfbe942c81defbd501d"
+    },
+    {
+      "index": 3,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "257ef4c210204f2b4e58e383a1f29e12ca4ae1ce35863744839c044f5fa534c0",
+      "positive_sha256": "48f2a2f54112c44a3207c6b85950e786bcbf9235b12f1698540fda88ac775039"
+    },
+    {
+      "index": 4,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "af2e60f1b6834d1c318c58b30f7d942369a63dc892b5c0ff8bd29353785221e8",
+      "positive_sha256": "72e6f01154378e68dcd8c5f44f99e6fe1a1bac9cb4089e1a345dfa4e167e4b43"
+    },
+    {
+      "index": 5,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "432661403859b72fcf99613a1de134283a6994291f580770c9481177d09b9263",
+      "positive_sha256": "fe243363dcceebc08c90f2a1256cc939154713a6662282c87f25784a19485bae"
+    },
+    {
+      "index": 6,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "edb57d09988de3dfdb55d338ed31d2c1c00e91d1413a828a6370bed046ae0381",
+      "positive_sha256": "a3fd18e5904d53119e5b622ee6892298259a9b4640ef4ebdf8d520b6358c47ac"
+    },
+    {
+      "index": 7,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "f7d0b1958328c042b3e9f31c4374c19ed9c895175ea20588ac4956ac13fe24db",
+      "positive_sha256": "21343a64827ffd4cf4ee7f7c3764e493a232771246e60d9b2fc6c7b75ecacdb5"
+    },
+    {
+      "index": 8,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "781520267165ba14576f6c4f9e85c1d8cea03d8b456388d47fe1820386be07f0",
+      "positive_sha256": "0b31a8368fef51ffd1c04065e0a8f3836d658efc2b52ffe7e618e8b04a4ad53c"
+    },
+    {
+      "index": 9,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "5c78ed0dd621f6397277b627f985ab79fe832a09565ce07e2d6ac74e3d4ca1c6",
+      "positive_sha256": "7bfcfac4c5c961a2089bb3964c50317842d0af9e9bbe13de00819a47c64c4ca0"
+    },
+    {
+      "index": 10,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "1f905a5f08f740c0342c54516a28f07e5c5e03037fbcf84af3778fcc79659daf",
+      "positive_sha256": "931883db42871aceb213941c8edcbaa7d2e1903492da4a7b03411a922aba9a32"
+    },
+    {
+      "index": 11,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "dad615f067c077e68e6486e34dd2912f68abef6548bdd8d1406d4a6148f52a5f",
+      "positive_sha256": "b510b6508a16c1fb16a3b9bb63cf44c18cee073923a89613e72b426998a86d12"
+    },
+    {
+      "index": 12,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "c1120465af51b11b898efd04723ae8492d658649c677bd0c1fb533fb42536fcb",
+      "positive_sha256": "c18aa870a424133df04d63c42cc5ab2f25799855b72be545a47b782a578afc5c"
+    },
+    {
+      "index": 13,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "33316e6da3259517b595d90a66bc5004ce27b09eb7279b95576dd3630acf415e",
+      "positive_sha256": "1e00edfb4b6a27633d5543f81b9b7fd69d43932bf0676b16f214fb44c09ca418"
+    },
+    {
+      "index": 14,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "6ac5e05e4422a32da6a16e8c97453678511a447b34e640da0fa39412eaa50898",
+      "positive_sha256": "adfc798e35469f1b9224f1bcb45e7c37c776fafaafac329a9c8565b9b2c549ba"
+    },
+    {
+      "index": 15,
+      "float32_values": 200058,
+      "stock_and_zero_sha256": "5ce0ee77132bbe830ed744b34d883117b32e14318ef9d54db41d4295dad9b9f6",
+      "positive_sha256": "fcb01b36e32480b90ddb5897a10f9236b11689fe1b360cf58cc58404b8ed921c"
+    }
+  ]
+}

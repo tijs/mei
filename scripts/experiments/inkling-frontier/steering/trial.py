@@ -141,6 +141,8 @@ def main():
     outcome = json.loads((args.output / "guard/outcome.json").read_text())
     if outcome["guard_stop"]:
         raise RuntimeError(outcome["guard_stop"])
+    if outcome["returncode"] not in (0, -signal.SIGTERM):
+        raise RuntimeError(f'Unexpected server exit: {outcome["returncode"]}')
 
 
 if __name__ == "__main__":

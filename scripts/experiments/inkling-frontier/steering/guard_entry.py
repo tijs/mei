@@ -5,6 +5,7 @@ import sys
 
 
 def terminate(signum, frame):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
     raise SystemExit(128 + signum)
 
 
