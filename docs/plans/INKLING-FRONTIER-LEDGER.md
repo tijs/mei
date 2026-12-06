@@ -10,7 +10,7 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | P3 | Implemented, research only: active parity tested; no promotion |
 | P4 | Rejected: balanced speed below threshold |
 | P5 | Rejected for promotion: exact gather; single-sample screen stopped |
-| P6 | Native candidate built; live int8 smoke started. Held-out, fixed-history KL and balanced timing are distinct gates; none has qualified. See [paging](../../scripts/experiments/inkling-frontier/paging/README.md). |
+| P6 | Live smoke passed: 4/4 correct, every global visit compact, minimum 74.27% fewer index bytes; both 36K completions differed, so this is not exact. [Receipt](../../scripts/experiments/inkling-frontier/paging/smoke-result.json). Held-out, fixed-history KL and balanced timing remain separate. See [paging](../../scripts/experiments/inkling-frontier/paging/README.md). |
 | P7 | Replay mapped repeated visits to four leaders. A shared leader can lose a selected page; no live accuracy or ownership gate. |
 | P8 | Fixed-page codec oracle and native/key-only/value-only/joint replay implemented; measured multi-page KL and live format not qualified. |
 | P9 | Versioned research file rejects wrong visit/owner/geometry and matches scalar Q4→U3 expansion. No measured live SSD savings. |

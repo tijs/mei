@@ -1,0 +1,11 @@
+{
+  "admit_holdout": true,
+  "errors": [],
+  "minimum_index_reduction": 0.74267578125,
+  "different_choices": [
+    "36864-page_boundary-warmup",
+    "36864-page_boundary-0"
+  ],
+  "scope": "smoke only",
+  "summary_sha256": "40d2433c7d3a3ec6e83aca814f0f1b18820e67d38a774cc56e381e1a42b3d074"
+}
