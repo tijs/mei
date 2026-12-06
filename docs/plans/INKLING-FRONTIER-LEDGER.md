@@ -10,28 +10,28 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | P3 | Implemented, research only: active parity tested; no promotion |
 | P4 | Rejected: balanced speed below threshold |
 | P5 | Rejected for promotion: exact gather; single-sample screen stopped |
-| P6 | Assigned: paging lane; not qualified |
-| P7 | Assigned: paging lane; not qualified |
-| P8 | Assigned: paging lane; not qualified |
-| P9 | Assigned: paging lane; not qualified |
-| P10 | Assigned: paging lane; not qualified |
+| P6 | Research int8 outward bounds and native candidate built; 2,052 vs 8,192 B/summary is geometry, not a held-out grade. See [paging](../../scripts/experiments/inkling-frontier/paging/README.md). |
+| P7 | Replay mapped repeated visits to four leaders. A shared leader can lose a selected page; no live accuracy or ownership gate. |
+| P8 | Fixed-page codec oracle and native/key-only/value-only/joint replay implemented; measured multi-page KL and live format not qualified. |
+| P9 | Asymmetric 3-bit scalar codec validated; no qualified versioned live reader or measured SSD savings. |
+| P10 | Capacity estimates only. No context increase before the 49K retrieval/resource gate. |
 | Q1 | Blocked: pinned publisher Core is lossy; the BF16 GGUF is an upcast, not an independent oracle. See [donor audit](../../scripts/experiments/inkling-frontier/expert/README.md). |
 | Q2 | Blocked by Q1: no high-precision Core donor; no pack built. |
 | Q3 | Blocked by Q1/Q2: no genuine unrotated higher-precision twin. |
 | Q4 | Blocked by Q2: no valid candidate/control pair to grade. |
-| D1 | Assigned: drafter lane; not qualified |
-| D2 | Assigned: drafter lane; not qualified |
-| D3 | Assigned: drafter lane; not qualified |
-| D4 | Assigned: drafter lane; not qualified |
-| D5 | Assigned: drafter lane; not qualified |
-| F1 | In progress: scalar packed/dense oracle matches on 1,280 rows; M1 projection benchmark still required. |
-| F2 | Assigned: drafter lane; not qualified |
-| F3 | Assigned: drafter lane; not qualified |
+| D1 | Partial: authenticated BF16 draft, independent selector vectors and window oracle. Missing independent real proposal/tap parity. See [draft](../../scripts/experiments/inkling-frontier/draft/README.md). |
+| D2 | Native transaction/next-logit gate open; scalar fixture shows cursor-only rollback drops required history. Depends on D1. |
+| D3 | Blocked by D2; no serving hookup or qualified dense request path. |
+| D4 | Blocked by D3; no qualified mixed-precision body or verification batch. |
+| D5 | Blocked by D2 and sparse-policy qualification; no draft+paging result. |
+| F1 | Scalar 1,280 rows exact. Two exclusive-host timeouts are not GPU tests; fresh admission queued for standalone M1 probe. See [expert evidence](../../scripts/experiments/inkling-frontier/expert/README.md). |
+| F2 | Blocked by D2: no speculative K/V+convolution parity result. |
+| F3 | Blocked by D3: no uninterrupted graph result or request-level speed measurement. |
 | C1 | Passed: all four native cold attributions |
 | C2 | Implemented on research branch: integrity, immutable publish and per-visit restore. Both native integrity/cancellation tests passed; Q4 parity pending. |
 | C3 | Implemented for research: changed-prefix splice against matched chunked raw control at tail lengths 64, 32, 16, 8, 4. Awaiting live comparison. |
 | C4 | Implemented measurement: build, mount and alternating raw/RAM/file first-ID trials. Awaiting measurements. |
-| S1 | Assigned: steering lane; not qualified |
-| S2 | Assigned: steering lane; not qualified |
+| S1 | 0.27.0 stock control graded; current-release strength sweep in progress, not a quality result. See [steering](../../scripts/experiments/inkling-frontier/steering/README.md). |
+| S2 | Blocked by S1 for dense, D3 for draft and C2 for mounts. No request-scoped policy enabled. |
 | R1 | Waiting: at least one capability must qualify |
 | R2 | Waiting: reviewed production pin, packaged multi-model tests |
