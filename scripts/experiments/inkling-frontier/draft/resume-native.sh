@@ -22,3 +22,9 @@ export BENCH_ADMITTED_CONFIG_SHA256=$(shasum -a 256 "$model/config.json" | cut -
 python3 "$prior/guard_native.py" --out "$out/guard" --deadline 600 -- "$(xcrun -f xctest)" -XCTest Inkling2FocusedTests.InklingDFlashProbeTests/testRealProposal "$scratch/build/release/Inkling2FocusedTests.xctest"
 grep -q 'testRealProposal.*passed' "$out/guard/stdout.log"; test -s "$out/proposal.safetensors"
 shasum -a 256 "$out/proposal.safetensors"
+# Cross-runtime grade: same pinned real weights and prompt, independent Python
+# reference. Never substitute a self-comparison if that reference is missing.
+ref="$root/d1-ref/reference.safetensors"
+expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$lane/target-reference-result.json")
+[[ -f "$ref" && $(shasum -a 256 "$ref" | cut -d' ' -f1) == "$expected" ]] || { echo 'Missing or changed independent proposal reference' >&2; exit 1; }
+"$HOME/projects/local-model-bench/.venv/bin/python" -B "$lane/compare_proposal.py" "$out/proposal.safetensors" "$ref" "$out/native-vs-reference.json"
