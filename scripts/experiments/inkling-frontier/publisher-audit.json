@@ -1,0 +1,19 @@
+{
+  "all_core_experts_bf16": false,
+  "core_expert_dtypes": {
+    "U8": 24
+  },
+  "dtype_counts": {
+    "BF16": 994,
+    "F32": 154,
+    "F8_E4M3": 48,
+    "U8": 48
+  },
+  "header_sha256": "4b1fa8297cb1a0f6484c707bef69e7f0f81d08325ccf2c5b25b86d528f64acf2",
+  "role_bytes": {
+    "coda": 5678051856,
+    "core": 7590675552,
+    "non-layer": 2490117120,
+    "prelude": 3767026224
+  }
+}
