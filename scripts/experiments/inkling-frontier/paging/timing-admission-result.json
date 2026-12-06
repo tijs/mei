@@ -1,0 +1,29 @@
+{
+  "admit_balanced_fixed_output": false,
+  "changed": [
+    {
+      "case": "36864-page_boundary-0",
+      "choice_changed": true,
+      "token_count_changed": false,
+      "prefix_reuse_changed": false
+    }
+  ],
+  "scope": "Eligibility only: 36K warm choice; no latency or held-out accuracy result.",
+  "receipts": {
+    "release": {
+      "requests_sha256": "7b5805ad02b3ed8976d73c1e9604b71b6c301d9d5296a192056a3e2a2c69ad28",
+      "run_sha256": "7aaf1a855e445d4246cbd0e0f21afefa16288b69d65d0a14349280801348e30c",
+      "server_log_sha256": "d8eb2f7f4e2d7514aea01e6c3baf6f83589a5f8188d553d3fd4704e1758bdc02"
+    },
+    "float": {
+      "requests_sha256": "d03ecb2c1ad86280664c682f0508bec3e17dace317d94f9640cd81f9d56d9fc8",
+      "run_sha256": "a9792c87d0409c00ab877986ed6a0223ffd3fafa16a1890d42365e467c2c143a",
+      "server_log_sha256": "fdf1008f2687dc4ce54b7a7e3e97bd4e9a2c29964f742942230ba91097a8bda0"
+    },
+    "int8": {
+      "requests_sha256": "be101af59c7c4c484322b0c42982aa2393bbc898f976715e807ae082a301037a",
+      "run_sha256": "73e9be2489a19cac815477dc9e400a9ceec8ccc9c8af72d1f9ec19b13ea86368",
+      "server_log_sha256": "84d1195e9928545e44a5e8d57802caf187f0f712fecba77d317e634fe00503b2"
+    }
+  }
+}

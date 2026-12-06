@@ -41,6 +41,12 @@ def main():
     for name in ('mei','mlx.metallib'): require(digest(a.binary.parent/name)==build['paging-private/build/release/'+name],'Different build: '+name)
     subprocess.run([sys.executable,here/'smoke_gate.py',private/'int8'],check=True)
     quality=json.loads((private/'holdout/paired-workflows.json').read_text());require(not quality['critical_losses'] and quality['baseline_passing_retrieval_units']>=60 and quality['unit_lower_bound']>-.05,'Paired holdout not accepted')
+    # Do not silently relax compare() after approximate retrieval has changed a completion.
+    from timing_admission import report
+    admission = report(root)
+    if not admission['admit_balanced_fixed_output']:
+        a.output.mkdir(); (a.output/'not-admitted.json').write_text(json.dumps(admission,indent=2)+'\n')
+        return 2
     a.output.mkdir(); samples=[];savings=[];order=['float','int8','int8','float'];ratios={c:[] for c in PLAN['cases']}
     for i,mode in enumerate(order):
         name=f'{i}-{mode}';r=run(a,mode,name,5,launcher=launcher);samples.append(r)
