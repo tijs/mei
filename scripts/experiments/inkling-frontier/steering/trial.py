@@ -73,7 +73,7 @@ def main():
         "--port", str(args.port), "--context-cap", "32768", "--max-tokens", "16384",
         "--cache-mode", "off", "--max-active-generations", "1",
     ]
-    env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin", "MEI_GUARD_GIB": "24"}
+    env = {"HOME": str(Path.home()), "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "MEI_GUARD_GIB": "24"}
     if args.arm != "stock":
         env["MEI_EXPERIMENT_INKLING_LOOPCD"] = args.arm
 
