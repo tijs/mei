@@ -4,7 +4,15 @@ root=$(cd "$(dirname "$0")/../../../../.." && pwd)
 lane="$root/mei/scripts/experiments/inkling-frontier/expert"
 checkpoint=/Volumes/Expansion/mei-inkling-custom/pulled-q4
 scratch=$(mktemp -d "$root/expert-run.XXXXXX")
-compiled="$root/test-build/release"
+compiled="$root/expert-deps"
+if [[ ! -f "$compiled/libMLXLLM.a" ]]; then
+    compiled="$root/test-build/release"
+fi
+archive_hash=$(shasum -a 256 "$compiled/libMLXLLM.a" | cut -d ' ' -f1)
+[[ "$archive_hash" == 59887c0c4b38d2fd788e7929cc10150097b908e2db81634d6f3612f736b3a401 ]] || {
+    echo "Unexpected compiled test archive SHA-256 $archive_hash" >&2
+    exit 1
+}
 echo "Scratch directory $scratch" >&2
 cd "$scratch"
 export TMPDIR="$scratch"
