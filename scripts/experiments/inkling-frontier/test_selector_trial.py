@@ -1,8 +1,16 @@
 import unittest
-from selector_trial import describe, summarize, PLAN
+from selector_trial import describe, summarize, launch_script, PLAN
 
 
 class SummaryTests(unittest.TestCase):
+    def test_harness_can_observe_activation_after_environment_scrub(self):
+        import subprocess
+        for mode in ('cpu','shadow','metal'):
+            script = launch_script('/usr/bin/env', mode)
+            env = dict(x.split('=',1) for x in subprocess.check_output(['/bin/sh','-c',script], env={},text=True).splitlines())
+            self.assertEqual(env['VMLX_DIAGNOSTICS_STDERR'], '1')
+            self.assertEqual(env.get('VMLX_INKLING_SPILL_SELECTOR'), None if mode=='cpu' else mode)
+
     def test_p95_at_small_n_is_descriptive(self):
         self.assertEqual(describe([3, 5, 1, 2, 4]), {'samples': [3, 5, 1, 2, 4], 'median': 3, 'p95_nearest_rank': 5, 'n': 5})
 

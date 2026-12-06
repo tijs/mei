@@ -68,6 +68,14 @@ def compare(control, candidate):
             require(a['usage'][key] == b['usage'][key], f'{name}: changed {key}')
 
 
+def launch_script(binary, mode):
+    require(mode in ('shadow','cpu','metal'), 'Unexpected selector mode')
+    # RuntimeDiagnostics writes privately to unified logging by default. Mirror
+    # it in all trial arms so the file-based activation oracle can see it.
+    switch = f'export VMLX_INKLING_SPILL_SELECTOR={mode}\n' if mode != 'cpu' else ''
+    return '#!/bin/sh\nexport VMLX_DIAGNOSTICS_STDERR=1\n' + switch + 'exec ' + shlex.quote(str(binary)) + ' "$@"\n'
+
+
 def run(args, mode, name, repetitions):
     require(subprocess.check_output(['sysctl','-n','kern.memorystatus_vm_pressure_level']).strip()==b'1','Memory pressure')
     require(shutil.disk_usage('/private/tmp').free > 55 * 2**30, 'Startup SSD space')
@@ -75,8 +83,8 @@ def run(args, mode, name, repetitions):
     require(not any(Path(c.strip()).name in {'mei','CoCore','inkling','swift-frontend'} for c in commands), 'Qualification host busy')
     bindir = args.output/(name+'-bin'); bindir.mkdir()
     # The historical harness intentionally strips inherited VMLX_* variables. Insert
-    # exactly one switch *after* that boundary. The shim is not the measured binary.
-    shim = bindir/'mei'; shim.write_text('#!/bin/sh\n'+(f'export VMLX_INKLING_SPILL_SELECTOR={mode}\n' if mode!='cpu' else '')+'exec '+shlex.quote(str(args.binary))+' "$@"\n'); shim.chmod(0o755)
+    # the trial switches *after* that boundary. The shim is not the measured binary.
+    shim = bindir/'mei'; shim.write_text(launch_script(args.binary, mode)); shim.chmod(0o755)
     (bindir/'mlx.metallib').symlink_to(args.binary.parent/'mlx.metallib')
     out=args.output/name
     with tempfile.TemporaryDirectory(dir='/private/tmp',prefix='mei-frontier-candidate-') as spill:
