@@ -39,4 +39,6 @@ bash "$lane/try-live.sh" capture
 python3 -B "$lane/make_ledger.py" /Volumes/Expansion/mei-inkling-custom/pulled-q4/config.json "$lane/../control.json"
 ```
 
+[paired-holdout.sh](paired-holdout.sh) compares the historical frozen dossiers and workflows against fresh 24-page release runs in alternating arm order. It retains the one-sided paired bound and dossier sensitivity from the existing grader. Run it only for a survivor of the smoke screen.
+
 The smoke uses 36K and 49K and compares to the campaign's released 24-page control. Capture uses the 36K boundary fixture in an independent float process. It saves the first selectable query, all eligible summaries and native page 1 for each global visit, then checks the reproducibility of the host float scores/rank before comparing candidates. Capture incurs extra raw reads and writes. Keep it separate from timing. All raw traces stay in the campaign's private scratch directory.
