@@ -1,0 +1,211 @@
+--- a/Libraries/MLXLLM/Models/Inkling2Loop.swift
++++ b/Libraries/MLXLLM/Models/Inkling2Loop.swift
+@@ -736,7 +736,9 @@
+         _finalInput.wrappedValue=InklingAttentionResidual(t);_norm.wrappedValue=RMSNorm(dimensions:t.hidden,eps:t.eps)
+         _messageInput.wrappedValue=InklingMessageAttention(t);super.init()
+     }
+-    func callAsFunction(_ input:MLXArray,cache:[KVCache]?) throws -> MLXArray {
++    func callAsFunction(
++        _ input: MLXArray, cache: [KVCache]?, capture: ((Int, MLXArray) -> Void)? = nil
++    ) throws -> MLXArray {
+         let sharedDepth = (cache?.first as? Inkling2VisitCache)?.sharedDepth ?? false
+         var x=embedNorm(embed(input)),blocks:[MLXArray]=[]
+         var preLoop:(MLXArray,[MLXArray])?,previous:([MLXArray],MLXArray)?
+@@ -752,8 +754,11 @@
+                 messages=messageInput(previous.0,previous.1,layer:physical-t.loop.coreStart,sharedDepth:sharedDepth)
+             } else { messages=nil }
+             x=try layers[physical](x,blocks:&blocks,cache:cache?[visit] as? Inkling2VisitCache,messages:messages)
+-        }
+-        return norm(finalInput(blocks,x,sharedDepth:sharedDepth)[.ellipsis,0,0...]).asType(embedNorm.weight.dtype)
++            capture?(visit, x)
++        }
++        let hidden = norm(finalInput(blocks,x,sharedDepth:sharedDepth)[.ellipsis,0,0...]).asType(embedNorm.weight.dtype)
++        capture?(t.schedule.count, hidden)
++        return hidden
+     }
+ }
+ final class InklingLanguageModel:Module {
+@@ -777,7 +782,7 @@
+ private final class InklingHeadProjectionCache {
+     var weight: MLXArray?
+ }
+-public final class Inkling2LoopModel:Module,LLMModel,KVCacheDimensionProvider,ThrowingWeightSanitizing {
++public final class Inkling2LoopModel:Module,LLMModel,KVCacheDimensionProvider,ThrowingWeightSanitizing,TokenEmbedderModel {
+     public let alignedVisitPrefixIdentity = UUID()
+     public let configuration:Inkling2LoopConfiguration
+     private let headProjectionCache = InklingHeadProjectionCache()
+@@ -821,7 +826,38 @@
+     }
+ 
+     private func forward(_ inputs: MLXArray, cache: [KVCache]?) throws -> MLXArray {
+-        let h = try language.model(inputs, cache: cache).asType(.float32)
++        let h = try language.model(inputs, cache: cache)
++        let logits = projectToLogits(h)
++        let cap = configuration.text.logitCap
++        return cap > 0 ? tanh(logits / cap) * cap : logits
++    }
++
++    /// Research capture uses zero-based visit output IDs and a final-norm sentinel.
++    /// This does not register with the serving speculative iterator.
++    public func captureInklingDFlash2(
++        _ inputs: MLXArray, cache: [KVCache]?
++    ) throws -> (logits: MLXArray, features: MLXArray) {
++        let ids = [5, 23, 41, 48]
++        guard configuration.text.schedule.count == 48, vocabularySize == 200058,
++              configuration.text.hidden == 2304 else {
++            throw DFlash2LoadError.targetMismatch("Expected Inkling Mini target geometry")
++        }
++        var taps: [MLXArray] = []
++        let h = try language.model(inputs, cache: cache) { visit, hidden in
++            if ids.contains(visit) { taps.append(hidden) }
++        }
++        let logits = projectToLogits(h)
++        let cap = configuration.text.logitCap
++        return (cap > 0 ? tanh(logits / cap) * cap : logits, concatenated(taps, axis: -1))
++    }
++
++    public func embed(_ tokenIds: MLXArray) -> MLXArray {
++        language.model.embed(tokenIds).asType(language.model.embedNorm.weight.dtype)
++    }
++
++    /// Draft projection uses raw unary logits truncated to the target vocabulary.
++    public func projectToLogits(_ hidden: MLXArray) -> MLXArray {
++        let h = hidden.asType(.float32)
+         // The reference retains one FP32 head projection; repeatedly promoting
+         // the full vocabulary table would rematerialize ~1.85GB every token.
+         var logits: MLXArray
+@@ -839,8 +875,6 @@
+             }
+             logits = matmul(h,headProjectionCache.weight!.T)
+         }
+-        let cap=configuration.text.logitCap
+-        if cap>0 { logits=tanh(logits/cap)*cap }
+         return logits[.ellipsis,0..<vocabularySize]
+     }
+     /// Convert only fully loaded attention projections in the vocabulary-Q4 profile.
+--- a/Libraries/MLXLMCommon/KVCache.swift
++++ b/Libraries/MLXLMCommon/KVCache.swift
+@@ -1048,6 +1048,16 @@
+         return (self.keys!, self.values!)
+     }
+ 
++    /// Draft attention uses the cache only after the entire context chunk
++    /// advances. Keep the final window and its absolute offset.
++    func boundDFlash2Context() {
++        guard keep == 0, let keys, let values, keys.dim(2) > maxCacheSize else { return }
++        let start = keys.dim(2) - maxCacheSize
++        self.keys = temporalOrder(keys)[.ellipsis, start..., 0...].contiguous()
++        self.values = temporalOrder(values)[.ellipsis, start..., 0...].contiguous()
++        idx = maxCacheSize
++    }
++
+     private func updateInPlace(keys: MLXArray, values: MLXArray) -> (MLXArray, MLXArray) {
+         let B = keys.dim(0)
+         let nKVHeads = keys.dim(1)
+--- a/Libraries/MLXLMCommon/SpecDec/DFlash2DraftModel.swift
++++ b/Libraries/MLXLMCommon/SpecDec/DFlash2DraftModel.swift
+@@ -53,6 +53,7 @@
+     public let inputEmbeddingScale: Float
+     public let outputMultiplier: Float
+     public let finalLogitSoftcapping: Float?
++    public let selectorAfterCorrection: Bool
+ 
+     enum CodingKeys: String, CodingKey {
+         case blockSize = "block_size"
+@@ -64,6 +65,7 @@
+         case selectorTopK = "selector_top_k"
+         case inputEmbeddingScale = "input_embedding_scale"
+         case outputMultiplier = "output_multiplier"
++        case selectorSoftcapMode = "selector_softcap_mode"
+         case finalLogitSoftcapping = "final_logit_softcapping"
+     }
+ 
+@@ -79,6 +81,11 @@
+         self.inputEmbeddingScale =
+             try c.decodeIfPresent(Float.self, forKey: .inputEmbeddingScale) ?? 1.0
+         self.outputMultiplier = try c.decodeIfPresent(Float.self, forKey: .outputMultiplier) ?? 1.0
++        let mode = try c.decodeIfPresent(String.self, forKey: .selectorSoftcapMode)
++        guard mode == nil || mode == "before_correction" || mode == "after_correction" else {
++            throw DFlash2LoadError.targetMismatch("Unsupported selector_softcap_mode")
++        }
++        self.selectorAfterCorrection = mode == "after_correction"
+         self.finalLogitSoftcapping = try c.decodeIfPresent(
+             Float.self, forKey: .finalLogitSoftcapping)
+     }
+@@ -257,6 +264,7 @@
+             "conv_group_size": convGroupSize,
+             "selector_rank": selectorRank,
+             "selector_top_k": selectorTopK,
++            "selector_softcap_mode": selectorAfterCorrection ? "after_correction" : "before_correction",
+             "input_embedding_scale": inputEmbeddingScale,
+             "output_multiplier": outputMultiplier,
+         ]
+@@ -482,8 +490,10 @@
+         if let rotating = cache as? RotatingKVCache,
+             let ordered = rotating.temporallyOrderedKV()
+         {
+-            keys = ordered.keys
+-            values = ordered.values
++            rotating.boundDFlash2Context()
++            let bounded = rotating.temporallyOrderedKV() ?? ordered
++            keys = bounded.keys
++            values = bounded.values
+         }
+         let ctxLen = keys.dim(2)
+         keys = concatenated([keys, propKeys], axis: 2)
+@@ -675,6 +685,7 @@
+ /// single LM-head projection that produced the logits.
+ final class DFlash2CandidateSelector: Module {
+     let topK: Int
++    let edgeSoftcap: Float?
+ 
+     @ModuleInfo(key: "predecessor_codebook") var predecessorCodebook: Embedding
+     @ModuleInfo(key: "successor_codebook") var successorCodebook: Embedding
+@@ -682,6 +693,7 @@
+ 
+     init(_ config: DFlash2Configuration) {
+         self.topK = config.dflash.selectorTopK
++        self.edgeSoftcap = config.dflash.selectorAfterCorrection ? config.dflash.finalLogitSoftcapping : nil
+         self._predecessorCodebook.wrappedValue = Embedding(
+             embeddingCount: config.vocabSize, dimensions: config.dflash.selectorRank)
+         self._successorCodebook.wrappedValue = Embedding(
+@@ -719,7 +731,10 @@
+             let h = projected[0..., position, 0...].expandedDimensions(axis: 1)
+             let succ = successorCodebook(candidates[0..., position, 0...])
+             let edges = (prev * h * succ).sum(axis: -1)
+-            let scores = unary[0..., position, 0...] + edges
++            var scores = unary[0..., position, 0...] + edges
++            if let cap = edgeSoftcap, cap > 0 {
++                scores = tanh(scores.asType(.float32) / cap) * cap
++            }
+ 
+             let selected: MLXArray
+             if temperature > 0 {
+@@ -826,7 +841,7 @@
+     private let rope: RoPE
+ 
+     /// Whether this drafter can produce a draft-tree lattice (needs the DFlash 2 candidate selector).
+-    public var supportsLattice: Bool { candidateSelector != nil }
++    public var supportsLattice: Bool { candidateSelector != nil && !config.dflash.selectorAfterCorrection }
+ 
+     public init(_ config: DFlash2Configuration) {
+         self.config = config
+@@ -914,7 +929,8 @@
+         if config.dflash.outputMultiplier != 1.0 {
+             logits = logits * config.dflash.outputMultiplier
+         }
+-        if let cap = config.dflash.finalLogitSoftcapping, cap > 0 {
++        if !config.dflash.selectorAfterCorrection,
++            let cap = config.dflash.finalLogitSoftcapping, cap > 0 {
+             logits = tanh(logits / cap) * cap
+         }
+         return logits
+@@ -996,7 +1012,7 @@
+         cache: [KVCache],
+         embedder: any TokenEmbedderModel
+     ) -> DFlash2LatticeArrays? {
+-        guard let candidateSelector else { return nil }
++        guard supportsLattice, let candidateSelector else { return nil }
+         let hidden = hiddenStates(
+             inputs: inputs, targetHidden: targetHidden, cache: cache,
+             embedder: embedder, logitsStart: 1)

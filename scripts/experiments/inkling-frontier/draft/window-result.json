@@ -1,0 +1,55 @@
+{
+  "logical_only": true,
+  "window": 2048,
+  "width": 2047,
+  "measurements": [
+    {
+      "offset": 2046,
+      "append": 2046,
+      "generic_rows": 2046,
+      "bounded_rows": 2046,
+      "bounded_bytes": 41902080
+    },
+    {
+      "offset": 2047,
+      "append": 1,
+      "generic_rows": 2047,
+      "bounded_rows": 2047,
+      "bounded_bytes": 41922560
+    },
+    {
+      "offset": 2055,
+      "append": 8,
+      "generic_rows": 2054,
+      "bounded_rows": 2047,
+      "bounded_bytes": 41922560
+    },
+    {
+      "offset": 2056,
+      "append": 1,
+      "generic_rows": 2047,
+      "bounded_rows": 2047,
+      "bounded_bytes": 41922560
+    },
+    {
+      "offset": 2064,
+      "append": 8,
+      "generic_rows": 2054,
+      "bounded_rows": 2047,
+      "bounded_bytes": 41922560
+    },
+    {
+      "offset": 4112,
+      "append": 2048,
+      "generic_rows": 4093,
+      "bounded_rows": 2047,
+      "bounded_bytes": 41922560
+    }
+  ],
+  "rejection_after_wrap": {
+    "restored_offset": 2047,
+    "rewound_cursor": 0,
+    "first_row_expected": 0,
+    "first_row_actual": 2047
+  }
+}
