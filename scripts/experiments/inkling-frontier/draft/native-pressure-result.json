@@ -1,0 +1,18 @@
+{
+  "build_complete": true,
+  "build_log_sha256": "41228144f971cecac7c2bc704a5b01c35154af24dcb3116c6ac8196352442d0c",
+  "guard": {
+    "returncode": -15,
+    "guard_stop": "sustained warning pressure",
+    "pid": 48782,
+    "elapsed_s": 100.290317833,
+    "terminal_host": {
+      "pressure": 1,
+      "swap_mib": 1640.12
+    }
+  },
+  "manifest_sha256": "4c49c027a56074cf35057b9748592d53e7d72f0b181df4a01d1fe738d39aa9f2",
+  "samples_sha256": "7bd5125409ba65afea32ac15f676e15ed5356b2a65c1eda7c1c4ca60e856d351",
+  "peak_sampled_footprint_bytes": 18244859344,
+  "proposal_saved": false
+}

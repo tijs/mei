@@ -33,3 +33,7 @@ The native runner uses a private campaign directory and a time limit that includ
 ### Independent real-weight reference
 
 [The guarded Python MLX result](target-reference-result.json) records the Q4 target anchor, seven trained-sidecar proposals in each embedding convention, and the digest of the full incoming/outgoing visit taps, draft hidden states and unary logits. Peak MLX memory was 18,685,952,140 bytes. This replaces the earlier synthetic-only reference limitation. The contract chosen **before** the trial is the raw embedding table and outgoing visits; using normalized inputs produced different proposals. Compare the native probe with `compare_proposal.py NATIVE.safetensors reference.safetensors output.json`. One reference block is not serving or rollback qualification.
+
+### Guarded native build and pressure stop
+
+The clean release-based native XCTest **built** and entered `testRealProposal`. After 100.29 seconds the unchanged host guard killed it for sustained warning pressure. No proposal file was produced: this is a resource stop, **not** a numerical mismatch. See [guard receipt](native-pressure-result.json). For diagnosis the next probe materializes target capture, checks the ordinary forward and releases its cache **before** loading the BF16 sidecar. It retains the full target, same weights, same reference and same pressure/swap limits. A diagnostic retry cannot qualify real serving.
