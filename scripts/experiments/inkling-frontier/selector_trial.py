@@ -69,10 +69,11 @@ def compare(control, candidate):
 
 
 def launch_script(binary, mode):
-    require(mode in ('shadow','cpu','metal'), 'Unexpected selector mode')
+    require(mode in ('shadow','cpu','metal','gather'), 'Unexpected selector mode')
     # RuntimeDiagnostics writes privately to unified logging by default. Mirror
     # it in all trial arms so the file-based activation oracle can see it.
-    switch = f'export VMLX_INKLING_SPILL_SELECTOR={mode}\n' if mode != 'cpu' else ''
+    switch = f'export VMLX_INKLING_SPILL_SELECTOR={mode}\n' if mode in ('shadow','metal') else ''
+    if mode == 'gather': switch = 'export VMLX_INKLING_SPILL_GATHER=1\n'
     return '#!/bin/sh\nexport VMLX_DIAGNOSTICS_STDERR=1\n' + switch + 'exec ' + shlex.quote(str(binary)) + ' "$@"\n'
 
 
@@ -98,13 +99,16 @@ def run(args, mode, name, repetitions):
         require(lines and all(re.search(r'spill-shadow n=\d+ mismatches=0 ',l) for l in lines),'Shadow did not activate or disagreed')
     if mode=='metal':
         require('spill-metal active:' in logs and 'spill-metal CPU fallback' not in logs,'Metal did not activate cleanly')
+    if mode == 'gather':
+        require('[Inkling] spill-far-slab active: slots=' in logs and 'spill-metal active:' not in logs,
+                'Gather did not activate or selector changed')
     return rows
 
 
 def main():
     ap=argparse.ArgumentParser(description=__doc__)
     for n in ('binary','checkpoint','harness','output','baseline'): ap.add_argument('--'+n,type=Path,required=True)
-    ap.add_argument('--stage',choices=('shadow','balanced'),required=True); ap.add_argument('--shadow',type=Path)
+    ap.add_argument('--stage',choices=('shadow','balanced','gather-smoke','gather-balanced'),required=True); ap.add_argument('--shadow',type=Path)
     a=ap.parse_args(); a.binary=a.binary.resolve(); a.output=a.output.absolute()
     identity={p.name:digest(p) for p in (a.binary,a.binary.parent/'mlx.metallib')}
     verify(a.harness,PLAN['driver']); verify(a.checkpoint,PLAN['checkpoint'])
@@ -113,12 +117,18 @@ def main():
         receipt=json.loads((directory/'run.json').read_text());require(receipt['pages']==pages and receipt['binary_sha256']==PLAN['package']['mei'] and receipt['metal_sha256']==PLAN['package']['mlx.metallib'],'Incorrect release baseline')
     if a.stage=='balanced':
         require(a.shadow and json.loads((a.shadow/'shadow-pass.json').read_text())==identity,'Need passing shadow of this exact binary and library')
+    if a.stage == 'gather-balanced':
+        require(a.shadow and json.loads((a.shadow/'gather-pass.json').read_text()) == identity, 'Need gather parity on same binary')
     a.output.mkdir(parents=True,exist_ok=False); (a.output/'identity.json').write_text(json.dumps(identity,indent=2)+'\n')
+    if a.stage=='gather-smoke':
+        compare(read_rows(a.baseline/'pages-24',1),run(a,'gather','gather',1)); (a.output/'gather-pass.json').write_text(json.dumps(identity)+'\n');return
     if a.stage=='shadow':
         compare(read_rows(a.baseline/'pages-24',1),run(a,'shadow','shadow',1)); (a.output/'shadow-pass.json').write_text(json.dumps(identity)+'\n');return
     # Five measured repeats in each of two fresh processes per mode and length.
-    results=[run(a,mode,f'{i}-{mode}',5) for i,mode in enumerate(('cpu','metal','metal','cpu'))]
-    (a.output/'samples.json').write_text(json.dumps({f'{i}-{mode}':summarize(results[i],5) for i,mode in enumerate(('cpu','metal','metal','cpu'))}, indent=2)+'\n')
+    candidate = 'gather' if a.stage=='gather-balanced' else 'metal'
+    order = ('cpu',candidate,candidate,'cpu')
+    results=[run(a,mode,f'{i}-{mode}',5) for i,mode in enumerate(order)]
+    (a.output/'samples.json').write_text(json.dumps({f'{i}-{mode}':summarize(results[i],5) for i,mode in enumerate(order)}, indent=2)+'\n')
     gains={k:[] for k in PLAN['cases']}
     for c,m in ((0,1),(3,2)):
         compare(results[c],results[m]);
