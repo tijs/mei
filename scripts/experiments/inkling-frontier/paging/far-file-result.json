@@ -1,0 +1,38 @@
+{
+  "scope": "One real far page per visit, warm local research files. Not physical SSD throughput, live attention, or answer quality.",
+  "source_sha256": "94bf5bcea886a35ec238dc5eda63199ef26dd981f49ad7cdde81b397a57b90eb",
+  "capture_sha256": "8e4b7d40829d3bdb5bd82f1f2a7940a90d90d27dcff99101d7e6b2eb43861216",
+  "visits": [
+    5,
+    11,
+    17,
+    23,
+    29,
+    35,
+    41,
+    47
+  ],
+  "file_page": 1,
+  "modes": {
+    "native": {
+      "file_bytes_read_across_eight_visits": 33555104,
+      "median_warm_read_expand_ms": 14.239916519727558,
+      "max_value_rmse": 0.0,
+      "max_abs": 0.0
+    },
+    "q4": {
+      "file_bytes_read_across_eight_visits": 21496480,
+      "median_warm_read_expand_ms": 10.752478963695467,
+      "max_value_rmse": 0.11893567772265362,
+      "max_abs": 0.6875
+    },
+    "u3": {
+      "file_bytes_read_across_eight_visits": 20054688,
+      "median_warm_read_expand_ms": 11.485687980894,
+      "max_value_rmse": 0.47080575108491873,
+      "max_abs": 2.015625
+    }
+  },
+  "u3_file_bytes_saved_vs_q4": 0.0670710739618765,
+  "u3_file_bytes_saved_vs_native": 0.4023356923584561
+}
