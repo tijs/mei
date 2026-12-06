@@ -1,0 +1,369 @@
+{
+  "replay_path": "paging-private/replay.jsonl",
+  "replay_sha256": "8fc83f27cd6ae58859dcf5930845b8eca601be18a90682be0cd38b81e24719f9",
+  "numeric_manifest_path": "paging-private/capture/numeric-sha256.json",
+  "numeric_manifest_sha256": "8e4b7d40829d3bdb5bd82f1f2a7940a90d90d27dcff99101d7e6b2eb43861216",
+  "scope": "First selectable query from the 36K boundary fixture; one native K/V page per visit for codec error.",
+  "visits": [
+    {
+      "count": 36893,
+      "visit": 5,
+      "leader": 5,
+      "float_to_int8_replaced": 0,
+      "int8_to_shared_replaced": 0,
+      "int8_max_score_delta": 0.08777141571044922,
+      "shared_max_score_delta": 0.0,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.1352632569332949,
+          "query_head": 5
+        },
+        "q4-values-only": {
+          "rmse": 0.08993883632823148,
+          "query_head": 1
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.14210612456552502,
+          "query_head": 5
+        },
+        "u3-values-only": {
+          "rmse": 0.6375789930871629,
+          "query_head": 1
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.6224372261799673,
+          "query_head": 1
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 11,
+      "leader": 11,
+      "float_to_int8_replaced": 1,
+      "int8_to_shared_replaced": 0,
+      "int8_max_score_delta": 0.05939483642578125,
+      "shared_max_score_delta": 0.0,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.10947041497366955,
+          "query_head": 13
+        },
+        "q4-values-only": {
+          "rmse": 0.04138914844924378,
+          "query_head": 3
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.1200102680224763,
+          "query_head": 13
+        },
+        "u3-values-only": {
+          "rmse": 0.25123040045974165,
+          "query_head": 4
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.24839149578696176,
+          "query_head": 4
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 17,
+      "leader": 17,
+      "float_to_int8_replaced": 0,
+      "int8_to_shared_replaced": 0,
+      "int8_max_score_delta": 0.058032989501953125,
+      "shared_max_score_delta": 0.0,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.09109511858597488,
+          "query_head": 21
+        },
+        "q4-values-only": {
+          "rmse": 0.0752451388056492,
+          "query_head": 12
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.10170825230938654,
+          "query_head": 13
+        },
+        "u3-values-only": {
+          "rmse": 0.37322286064442123,
+          "query_head": 8
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.3677787936246473,
+          "query_head": 8
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 23,
+      "leader": 11,
+      "float_to_int8_replaced": 1,
+      "int8_to_shared_replaced": 2,
+      "int8_max_score_delta": 0.058873653411865234,
+      "shared_max_score_delta": 0.3216743469238281,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.14740199907415868,
+          "query_head": 18
+        },
+        "q4-values-only": {
+          "rmse": 0.051992923700715114,
+          "query_head": 20
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.14944308004453927,
+          "query_head": 18
+        },
+        "u3-values-only": {
+          "rmse": 0.3707478955254671,
+          "query_head": 20
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.36825456349355046,
+          "query_head": 20
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 29,
+      "leader": 17,
+      "float_to_int8_replaced": 0,
+      "int8_to_shared_replaced": 2,
+      "int8_max_score_delta": 0.0688166618347168,
+      "shared_max_score_delta": 0.3447089195251465,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.18342499169374737,
+          "query_head": 0
+        },
+        "q4-values-only": {
+          "rmse": 0.056542668113875115,
+          "query_head": 15
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.1968632570050839,
+          "query_head": 0
+        },
+        "u3-values-only": {
+          "rmse": 0.45351063513128564,
+          "query_head": 5
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.4472534096489042,
+          "query_head": 5
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 35,
+      "leader": 11,
+      "float_to_int8_replaced": 0,
+      "int8_to_shared_replaced": 5,
+      "int8_max_score_delta": 0.052538394927978516,
+      "shared_max_score_delta": 0.44934654235839844,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.15382376693593341,
+          "query_head": 9
+        },
+        "q4-values-only": {
+          "rmse": 0.08480199353068811,
+          "query_head": 18
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.1632854001468944,
+          "query_head": 9
+        },
+        "u3-values-only": {
+          "rmse": 0.34450771015986686,
+          "query_head": 18
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.3288784697167915,
+          "query_head": 18
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 41,
+      "leader": 17,
+      "float_to_int8_replaced": 0,
+      "int8_to_shared_replaced": 2,
+      "int8_max_score_delta": 0.06847715377807617,
+      "shared_max_score_delta": 0.5040626525878906,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.1310799408228268,
+          "query_head": 3
+        },
+        "q4-values-only": {
+          "rmse": 0.0895904320894826,
+          "query_head": 19
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.1410844302759295,
+          "query_head": 3
+        },
+        "u3-values-only": {
+          "rmse": 0.3394737470240031,
+          "query_head": 3
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.31745609597439517,
+          "query_head": 3
+        }
+      }
+    },
+    {
+      "count": 36893,
+      "visit": 47,
+      "leader": 47,
+      "float_to_int8_replaced": 1,
+      "int8_to_shared_replaced": 0,
+      "int8_max_score_delta": 0.06691122055053711,
+      "shared_max_score_delta": 0.0,
+      "fact_page_selected": [
+        {
+          "page": 3,
+          "float": true,
+          "int8": true,
+          "shared": true
+        },
+        {
+          "page": 4,
+          "float": true,
+          "int8": true,
+          "shared": true
+        }
+      ],
+      "page_1_worst_query_output": {
+        "rotated-keys-only": {
+          "rmse": 0.05608194083626967,
+          "query_head": 1
+        },
+        "q4-values-only": {
+          "rmse": 0.0609404268323057,
+          "query_head": 14
+        },
+        "rotated-keys-plus-q4-values": {
+          "rmse": 0.06082785994640257,
+          "query_head": 14
+        },
+        "u3-values-only": {
+          "rmse": 0.4061953854243404,
+          "query_head": 3
+        },
+        "u3-values-vs-q4": {
+          "rmse": 0.40458018807936713,
+          "query_head": 3
+        }
+      }
+    }
+  ]
+}
