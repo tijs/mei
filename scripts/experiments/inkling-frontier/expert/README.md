@@ -35,3 +35,7 @@ timeout 1200 python3 "$(dirname "$lane")/exclusive_host.py" timeout 180 bash "$l
 ```
 
 The Metal probe links the campaign test archive and uses the release metallib with SHA-256 `56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc`. It compares the full 128-expert dispatcher shape and a secondary 16-expert grouped-path probe against dequantized FP32 gather matmul rounded to BF16. It times end-to-end projection evaluation with a host clock, pre-warms both paths and alternates their timing order. Full-request speed and capability gating require separate qualification before any integration.
+
+### Admission result
+
+Two attempts ended with exit 124 while the exclusive host lock was held by other campaign work. The runner prints its scratch directory immediately after admission. Neither attempt produced that line, compiler output or any GPU sample. The CPU evidence stands. F1 remains open for Metal parity and timings, with full-request profiling pending standalone results.

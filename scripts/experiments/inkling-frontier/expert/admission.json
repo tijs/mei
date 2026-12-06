@@ -1,0 +1,19 @@
+[
+  {
+    "attempt": 1,
+    "outer_timeout_seconds": 240,
+    "exit_status": 124,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "stage": "waiting-for-exclusive-host"
+  },
+  {
+    "attempt": 2,
+    "outer_timeout_seconds": 1500,
+    "admitted_work_timeout_seconds": 180,
+    "exit_status": 124,
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "stage": "waiting-for-exclusive-host"
+  }
+]
