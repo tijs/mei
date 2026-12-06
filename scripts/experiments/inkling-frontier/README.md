@@ -42,3 +42,7 @@ screen alone is not R1/R2 qualification.
 ## C1 cold cartridge oracle
 
 With `transformers`, `jinja2`, and the B0 tokenizer installed, run `python cartridge_oracle.py prepare TARGET_DIR NEW_DIR`. The four real-Q4-tokenizer prompt hashes and lengths are in `cartridge-prompts.json`. For each generated directory run the backend `InklingFullWeightProbeTests/testPinnedFullWeightLogitDump` in its **own cold, supervised process**, with `VMLX_INKLING_FULL_PROBE=1`, `VMLX_INKLING_PROBE_MODEL=TARGET_DIR`, `VMLX_INKLING_PROBE_TOKENS=<case>/ids.json`, `VMLX_INKLING_PROBE_OUTPUT=<case>/raw`, and `BENCH_ADMITTED_CONFIG_SHA256` set to the verified config hash. No prefix snapshot. `python cartridge_oracle.py grade TARGET_DIR NEW_DIR` requires the self-contained raw answer, completion IDs, all 48 visit offsets and eight numeric dumps for every case. The token fixture alone is not a pass. If any raw answer fails, do not interpret a mounted run as a relocation result.
+
+### B0 result (0.27.0, M1 Max)
+
+`release-control-result.json` records the immutable receipt hashes, observed page modes, resident/over-cap probe receipts, one entry and one measured request per length and policy. Both modes passed all four long requests. The 49K entry *extends a cached 36K prefix*; it is not raw cold ingestion from zero. These paired artifacts qualify replay of the release control, not a candidate or a speed claim. Candidate promotion requires the separate tests, shadow and balanced trials above.

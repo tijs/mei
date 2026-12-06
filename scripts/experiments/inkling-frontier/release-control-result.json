@@ -1,0 +1,101 @@
+{
+  "scope": "B0 released controls only, not a Metal candidate or a promotion timing sample",
+  "release": "0.27.0",
+  "binary_sha256": "7797eb1189a9824d5d065e07f87d75801b924a1f37616059f1390987fa41db5d",
+  "metallib_sha256": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc",
+  "backend": "fa6b65e4c331480aabc2267b7beb6e82145be6eb",
+  "platform": "M1 Max / 32 GiB / macOS 27.2.1 (26B131)",
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/b0-live",
+  "arms": {
+    "24": {
+      "peak_footprint": 20549842912,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "run.json": "7aaf1a855e445d4246cbd0e0f21afefa16288b69d65d0a14349280801348e30c",
+        "probes.json": "a1a7c77d7fcb97a434f91ec0983e5eb990eec4eadf1ec69cea94bee6c2f44733",
+        "requests.jsonl": "7b5805ad02b3ed8976d73c1e9604b71b6c301d9d5296a192056a3e2a2c69ad28",
+        "resources.jsonl": "328527b3c5d3342600f2d382d998b0d3ca7759dcca41d0057cefae5e2bd3dd64",
+        "host-end.json": "dcd918eb5b9338d3ea49c0c3f60337d1d7db5131378e04a833063fc54de38a07"
+      },
+      "rows": [
+        {
+          "case": "36864-page_boundary-warmup",
+          "passed": true,
+          "expected_cached_tokens": 0,
+          "wall_s": 381.6535999580519,
+          "decode_bytes_per_output_token": 872415232.0,
+          "completion_tokens": 48
+        },
+        {
+          "case": "36864-page_boundary-0",
+          "passed": true,
+          "expected_cached_tokens": 36864,
+          "wall_s": 19.18265337496996,
+          "decode_bytes_per_output_token": 872415232.0,
+          "completion_tokens": 48
+        },
+        {
+          "case": "49024-updated_code-warmup",
+          "passed": true,
+          "expected_cached_tokens": 36864,
+          "wall_s": 223.07179520907812,
+          "decode_bytes_per_output_token": 872754165.6565657,
+          "completion_tokens": 99
+        },
+        {
+          "case": "49024-updated_code-0",
+          "passed": true,
+          "expected_cached_tokens": 49024,
+          "wall_s": 39.071141791995615,
+          "decode_bytes_per_output_token": 872754165.6565657,
+          "completion_tokens": 99
+        }
+      ]
+    },
+    "0": {
+      "peak_footprint": 20537833728,
+      "max_pressure": 1,
+      "receipts_sha256": {
+        "run.json": "bdccb69a16c4a9cce89bc2e30863cbf66f6566673852ca0c10f46f26de64679b",
+        "probes.json": "799c6c9d1d7f5832792a5b0c5387475b7c1a2765014e4b3885d41e8f59c18c5e",
+        "requests.jsonl": "5d589cb8c8ffc1740efe71025070f90c2c98ed8d4786c4efc049ea7ecdf60d33",
+        "resources.jsonl": "d152a4b68a73de8804c224cee17984e06cd7ef234bb9b9faa34ea847d5388bec",
+        "host-end.json": "651a540305af48b3ef2c8cc800d55078a66e03311ed3724e63815da43ff801c6"
+      },
+      "rows": [
+        {
+          "case": "36864-page_boundary-warmup",
+          "passed": true,
+          "expected_cached_tokens": 0,
+          "wall_s": 385.37575329106767,
+          "decode_bytes_per_output_token": 1207959552.0,
+          "completion_tokens": 48
+        },
+        {
+          "case": "36864-page_boundary-0",
+          "passed": true,
+          "expected_cached_tokens": 36864,
+          "wall_s": 24.035087332944386,
+          "decode_bytes_per_output_token": 1207959552.0,
+          "completion_tokens": 48
+        },
+        {
+          "case": "49024-updated_code-warmup",
+          "passed": true,
+          "expected_cached_tokens": 36864,
+          "wall_s": 243.9408427500166,
+          "decode_bytes_per_output_token": 1577397237.6565657,
+          "completion_tokens": 99
+        },
+        {
+          "case": "49024-updated_code-0",
+          "passed": true,
+          "expected_cached_tokens": 49024,
+          "wall_s": 62.286909500020556,
+          "decode_bytes_per_output_token": 1577397237.6565657,
+          "completion_tokens": 99
+        }
+      ]
+    }
+  }
+}
