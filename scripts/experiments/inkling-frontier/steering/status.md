@@ -21,3 +21,7 @@ The rebuilt binary with strength 0 matched the published stock choices and token
 ## S1 · Strength-zero control completed
 
 All four choices and token-usage records, including the follow-up tool answer, matched stock after normalizing tool call IDs. The coding case exhausted its 16,384-token allowance on both and failed the sandbox grader on both; identical failure counts as parity only. Zero peak sampled physical footprint was 20,705,655,184 B vs stock 20,717,730,144 B. Both guards ended normally at harness termination. Exactness here is response-level, not a byte-level logit assertion. Positive arms are evaluated separately.
+
+## S1 · Strength 0.15 completed
+
+Math passed with the expected derivation in 27.1 s and 605 completion tokens, versus 33.2 s and 737 stock. Coding still reached 16,384 tokens with empty answer text in 949.4 s. The prose output preserved the viewpoint and resolved the schedule through observable evidence, with no exact repeated sentence detected. It came in at 854 words against the requested 1,000, versus 1,071 for stock. The native tool emitted the expected arguments and returned the fixture platform. Peak physical footprint was 19.31 GiB. Guard pressure and swap were stable. The 0.15 arm provides no reason to widen the implementation. Strength 0.2 remains queued.
