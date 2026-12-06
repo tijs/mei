@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.27.0] - 2026-12-06
+
+- Compact Inkling uses the fused attention mask on the measured M1 Max (32 GiB or more) at up to 4,096 tokens. On the near-window retrieval fixture decode rose from 16.7 to 19.9 tokens/s with identical greedy output. Other hardware retains its existing default.
+- `--cache-mode memory` can reuse a 1,024-token exact prefix for compact Inkling at 4K and for longer vocabulary-Q4 prompts on the measured host. Divergent prefixes and insufficient retained budgets fall back to prefill. Cache remains off by default for compact.
+- See the [release notes](docs/RELEASE-0.27.0.md) for limits and estimated versus measured memory.
+
 ## [0.26.0] - 2026-12-05
 
 - Run `mei setup` to choose a model, see how its prompt and reply window fits your Mac, and save it as the startup default. Run `mei` to start with those settings.

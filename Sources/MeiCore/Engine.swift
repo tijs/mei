@@ -344,6 +344,9 @@ public actor Engine {
                 enableSSMReDerive: config.enableSSMReDerive,
                 modelKey: stableIdentity ?? PrefixCacheNamespace.instanceKey())
             cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
+            if config.isInklingMini {
+                cacheConfig.visitPrefixPolicy = config.compactModel == .inkling ? .compact4K : .vocabularyQ4At8K
+            }
             await container.enableCachingAsync(config: cacheConfig)
             let topology = await container.cacheTopologySnapshot()
             let memoryTier = config.isInklingMini ? "aligned visit snapshot" : "paged in-memory"

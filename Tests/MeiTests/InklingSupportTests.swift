@@ -14,6 +14,31 @@ final class InklingSupportTests: XCTestCase {
         config.enableInklingMini = true; config.contextCap = 4096; config.cacheMode = .off
         return config
     }
+
+    func testMeasuredFusedMaskScope() {
+        XCTAssertTrue(InklingSupport.Profile.compact.usesMeasuredFusedMask(contextCap: 4096))
+        XCTAssertFalse(InklingSupport.Profile.compact.usesMeasuredFusedMask(contextCap: 4097))
+        XCTAssertFalse(InklingSupport.Profile.original.usesMeasuredFusedMask(contextCap: 4096))
+        XCTAssertTrue(InklingSupport.Profile.vocabularyQ4.usesMeasuredFusedMask(contextCap: 8192))
+        XCTAssertTrue(InklingSupport.Profile.publishedOriginal.usesMeasuredFusedMask(contextCap: 8192))
+    }
+
+    func testCompactVisitPrefixScope() {
+        func eligible(_ profile: InklingSupport.Profile = .compact, _ chip: String = "Apple M1 Max",
+                      _ memory: UInt64 = 32 << 30, _ cap: Int = 4096,
+                      _ step: Int = 16, _ budget: Int = 512 << 20) -> Bool {
+            InklingSupport.supportsCompactVisitPrefix(profile: profile, cpuBrand: chip, memory: memory,
+                                                       cap: cap, step: step, budget: budget)
+        }
+        XCTAssertTrue(eligible())
+        XCTAssertFalse(eligible(.publishedOriginal))
+        XCTAssertFalse(eligible(.compact, "Apple M5"))
+        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 16 << 30))
+        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4097))
+        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4096, 32))
+        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4096, 16, (512 << 20) + 1))
+    }
+
     func testGreedyCompletionPrefillEligibility() throws {
         func step(_ profile: InklingSupport.Profile = .vocabularyQ4, _ cpu: String = "Apple M1 Max",
                   _ memory: UInt64 = 32 << 30, _ cap: Int = 26_624) -> Int? {

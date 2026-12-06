@@ -148,3 +148,7 @@ grammar-constrained response formats are outside this profile.
 
 The [tested model bundle](https://huggingface.co/nativ-community/Inkling-2-Mini-nvfp4/tree/26f71eef259a1dd7fc476778d67020351e0dfb8c)
 is a conversion of [Thinking Machines Lab's Inkling 2 Mini](https://thinkingmachines.ai/news/inkling-2-mini/).
+
+### Compact kernels and opt-in memory reuse (0.27.0)
+
+On an M1 Max with at least 32 GiB, the recognized compact checkpoint uses the fused mask up to 4,096 tokens. The default cache remains off. Use `--cache-mode memory` for exact reuse of a shared 1,024-token prefix on the 16-token prefill path. The Q4 memory tier also recognizes prefixes on prompts through 8,192 tokens. See the [release measurements and limits](RELEASE-0.27.0.md); these are not physical 16 GB qualifications.
