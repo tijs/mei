@@ -28,9 +28,9 @@ One row per [gate](INKLING-FRONTIER.md). Published stable remains 0.27.0; resear
 | F2 | Blocked by D2: no speculative K/V+convolution parity result. |
 | F3 | Blocked by D3: no uninterrupted graph result or request-level speed measurement. |
 | C1 | Passed: all four native cold attributions |
-| C2 | Implemented on research branch: integrity, immutable publish and per-visit restore. Both native integrity/cancellation tests passed; Q4 parity pending. |
-| C3 | Implemented for research: changed-prefix splice against matched chunked raw control at tail lengths 64, 32, 16, 8, 4. Awaiting live comparison. |
-| C4 | Implemented measurement: build, mount and alternating raw/RAM/file first-ID trials. Awaiting measurements. |
+| C2 | Passed for unchanged prefixes at matching chunk boundaries: all 12 RAM/file restores matched 8 logit vectors and every greedy ID. Both rejection/isolation unit tests passed. Not a guarantee across different prefill chunking. [Native receipts](../../scripts/experiments/inkling-frontier/cartridge-result.json). |
+| C3 | Rejected: changed-prefix splice diverged from matched raw at **all five** tails (64/32/16/8/4); first different greedy ID at index 25 or 23, despite identical final visible answers. Re-prefill after edits. |
+| C4 | Same-prefix warm economics measured: two uses to amortize standalone build, RAM and warm file, on all four short prompts. C3 failed; do not integrate arbitrary splicing or combine it with paging. Retain the shipping exact-prefix policy. |
 | S1 | 0.27.0 stock control graded; current-release strength sweep in progress, not a quality result. See [steering](../../scripts/experiments/inkling-frontier/steering/README.md). |
 | S2 | Blocked by S1 for dense, D3 for draft and C2 for mounts. No request-scoped policy enabled. |
 | R1 | Waiting: at least one capability must qualify |

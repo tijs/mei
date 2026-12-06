@@ -1,0 +1,182 @@
+{
+  "cases": {
+    "whole": {
+      "mount_bit_exact_vs_matched_raw": true,
+      "matched_raw_equals_c1_continuation": true,
+      "warm": {
+        "ram": {
+          "median_paired_saving_s": 1.3217290208558552,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.4671157500706613,
+          "warm_build_break_even_uses": 2
+        },
+        "file": {
+          "median_paired_saving_s": 1.3221551250317134,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.4733963750768453,
+          "warm_build_break_even_uses": 2
+        }
+      }
+    },
+    "slice": {
+      "mount_bit_exact_vs_matched_raw": true,
+      "matched_raw_equals_c1_continuation": true,
+      "warm": {
+        "ram": {
+          "median_paired_saving_s": 1.2754711041925475,
+          "faster_pairs": 10,
+          "standalone_build_s": 1.632768916664645,
+          "warm_build_break_even_uses": 2
+        },
+        "file": {
+          "median_paired_saving_s": 1.2735354584292509,
+          "faster_pairs": 10,
+          "standalone_build_s": 1.6398326667258516,
+          "warm_build_break_even_uses": 2
+        }
+      }
+    },
+    "near-twin": {
+      "mount_bit_exact_vs_matched_raw": true,
+      "matched_raw_equals_c1_continuation": true,
+      "warm": {
+        "ram": {
+          "median_paired_saving_s": 2.127976104209665,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.453899124986492,
+          "warm_build_break_even_uses": 2
+        },
+        "file": {
+          "median_paired_saving_s": 2.1270370209240355,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.4607582499738783,
+          "warm_build_break_even_uses": 2
+        }
+      }
+    },
+    "edited-prefix": {
+      "mount_bit_exact_vs_matched_raw": true,
+      "matched_raw_equals_c1_continuation": false,
+      "warm": {
+        "ram": {
+          "median_paired_saving_s": 2.1327091666753404,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.4557609166949987,
+          "warm_build_break_even_uses": 2
+        },
+        "file": {
+          "median_paired_saving_s": 2.128994375059847,
+          "faster_pairs": 10,
+          "standalone_build_s": 2.46242216671817,
+          "warm_build_break_even_uses": 2
+        }
+      }
+    }
+  },
+  "tested_changed_prefix": [
+    {
+      "tail": 64,
+      "max_abs_logit_delta": 6.714107513427734,
+      "first_greedy_mismatch": 25,
+      "visible": "coral",
+      "raw_visible": "coral",
+      "initial_logits_bit_exact": false
+    },
+    {
+      "tail": 32,
+      "max_abs_logit_delta": 14.3998441696167,
+      "first_greedy_mismatch": 23,
+      "visible": "coral",
+      "raw_visible": "coral",
+      "initial_logits_bit_exact": false
+    },
+    {
+      "tail": 16,
+      "max_abs_logit_delta": 16.165416717529297,
+      "first_greedy_mismatch": 23,
+      "visible": "coral",
+      "raw_visible": "coral",
+      "initial_logits_bit_exact": false
+    },
+    {
+      "tail": 8,
+      "max_abs_logit_delta": 15.727415084838867,
+      "first_greedy_mismatch": 23,
+      "visible": "coral",
+      "raw_visible": "coral",
+      "initial_logits_bit_exact": false
+    },
+    {
+      "tail": 4,
+      "max_abs_logit_delta": 14.618341445922852,
+      "first_greedy_mismatch": 23,
+      "visible": "coral",
+      "raw_visible": "coral",
+      "initial_logits_bit_exact": false
+    }
+  ],
+  "note": "Same-prefix exactness compares equal chunking. Warm file is not cold physical SSD. Build costs assume one standalone build; economics exclude external invalidation and request scheduling.",
+  "protocols": {
+    "whole": {
+      "visible": "coral",
+      "prefix_tokens": 91,
+      "payload_bytes": 21750883,
+      "greedy_ids": 40,
+      "matched_raw_logit_vectors_equal_to_single_chunk_c1": 0
+    },
+    "slice": {
+      "visible": "amber",
+      "prefix_tokens": 87,
+      "payload_bytes": 20964425,
+      "greedy_ids": 57,
+      "matched_raw_logit_vectors_equal_to_single_chunk_c1": 0
+    },
+    "near-twin": {
+      "visible": "amber",
+      "prefix_tokens": 158,
+      "payload_bytes": 34923820,
+      "greedy_ids": 71,
+      "matched_raw_logit_vectors_equal_to_single_chunk_c1": 0
+    },
+    "edited-prefix": {
+      "visible": "coral",
+      "prefix_tokens": 158,
+      "payload_bytes": 34923822,
+      "greedy_ids": 77,
+      "matched_raw_logit_vectors_equal_to_single_chunk_c1": 0
+    }
+  },
+  "test_bundle_sha256": "f32efc9bb2aec23b172e40a0e2e419c104a9fea5c50736b731aadb0b939ddec7",
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/c2-live",
+  "verdict_sha256": "bd01e87c0107d5cb383df8c1d629036d73a37ad459e9b83e9d9e420a36f8633e",
+  "raw_receipt_sha256": {
+    "whole": {
+      "ids.json": "59b50da19f369704d5b47dadbffe5e48e60990ca9c908c5d70ba119d29f7fc4b",
+      "run/cartridge-result.json": "60219fc0e488b27f702c58eba4828718947d10a1f247ec5b1eb8420b64623ff6",
+      "guard/outcome.json": "5f99263480371f4d5764ad31aa2b3140d5dd06996c75cee1896c02c846bd46f8",
+      "guard/manifest.json": "37a02f569baacbc9f6d517912014755a02f2d306ea45ac4d6f33a028cfb473af",
+      "guard/stdout.log": "b70108bdec5cc635d96c8d7d8a90604961d0a40740cea0bdff007e2bfa1e3f02"
+    },
+    "slice": {
+      "ids.json": "ddb55bdd32cdc4eb92d98a6d24de578d152c00607e606f300d250c09739e15c4",
+      "run/cartridge-result.json": "8417dc04f2cbdb3abfd4375fd0778fc32d90023f8d85145961b42fe3db6272d8",
+      "guard/outcome.json": "aa1003c1d22f012de914a013d5741d091d41e6cc66384e06331891daeeede705",
+      "guard/manifest.json": "37a02f569baacbc9f6d517912014755a02f2d306ea45ac4d6f33a028cfb473af",
+      "guard/stdout.log": "e7f269994b3c7afd566c1e274ae651879929e3e50df4ec882bc484770c012c72"
+    },
+    "near-twin": {
+      "ids.json": "59656d5740e5b919c4da2fd6b948ba2ca0c08e8f709f4c7e200d24428f0ce651",
+      "run/cartridge-result.json": "8ce64fd8615b44d0f3c7c17aca7066ffe3f8fdfcdb1864041fa45a277b08201f",
+      "guard/outcome.json": "24b8b0f7f42e4886c01682e4be624c3bc9c7ba995e55470746dbc9738072e680",
+      "guard/manifest.json": "37a02f569baacbc9f6d517912014755a02f2d306ea45ac4d6f33a028cfb473af",
+      "guard/stdout.log": "256bbfbc26a2eafd5fd69c39439b689695996824fe4e22ec74c5ecb51dadebc9"
+    },
+    "edited-prefix": {
+      "ids.json": "aa26deb6526f91149c06f7e2fae1374c7e2c9baa1887c30d9afeb032946e1ff4",
+      "run/cartridge-result.json": "eb195c7b24058d4e00da97a3552cf9ba46687ca7428919b2ca36a4053606e727",
+      "guard/outcome.json": "032635f31018f59ccb61fb1d0351fda74e337c461b97c9b0584518884223a39a",
+      "guard/manifest.json": "37a02f569baacbc9f6d517912014755a02f2d306ea45ac4d6f33a028cfb473af",
+      "guard/stdout.log": "98b930143249ceb16230d753053d6a7c8a8e14b485011646a02115f86672036f"
+    }
+  }
+}

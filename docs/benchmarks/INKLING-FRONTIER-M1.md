@@ -14,7 +14,13 @@ The vocabulary-Q4 controls used 24 cold pages or full history. Both passed the s
 
 Positive percentages mean a reduction in full-request wall time at fixed output. Neither change reduces the bytes on disk; both still read roughly 0.87 GB per output token on these workloads. Compression is a separate **quality-changing** experiment, not a free extension of selector parity.
 
-## Other gates
+## Follow-up: cartridge decision
+
+The [native cartridge receipt](../../scripts/experiments/inkling-frontier/cartridge-result.json) and [31-step ledger](../plans/INKLING-FRONTIER-LEDGER.md) supersede the open cartridge statuses in the initial checkpoint below. On all four prompts (87–158 saved tokens), **every same-prefix RAM and file restore** matched its split-prefill control through eight full-vocabulary logit vectors and the complete greedy continuation. Different raw chunking was *not* numerically neutral: none of the 32 compared logit vectors matched the single-chunk C1 payload bit-for-bit. The edited prompt produced a 77-ID rather than 73-ID continuation, though both ended with `coral`.
+
+For changed-prefix reuse, matching only the printed answer would have produced five false positives. At replay lengths 64/32/16/8/4 the first-step maximum logit differences were 6.71/14.40/16.17/15.73/14.62. The greedy traces first diverged at zero-based indices 25/23/23/23/23. **Reject arbitrary splicing; use fresh prefill after edits.** On an unchanged prefix, warm file and RAM mounts saved median 1.27–2.13 seconds through the first generated ID vs raw split prefill. All 80 paired comparisons favored restore; standalone creation amortized at two uses. These are process-local microbenchmarks using 21–35 MB payloads, not cold-device or API measurements against the shipping aligned cache. Retain the normal exact-prefix policy; no changed-prefix capability enters R1.
+
+## Other gates at the initial checkpoint
 
 - **C1 passed:** four fresh native processes using the exact Q4 tokenizer returned `coral`, `amber`, `amber`, `coral` for whole, slice, near-twin and edited-prefix reads. Completions took 40, 57, 71 and 73 tokens. Each receipt records all 48 visit offsets, greedy IDs and the first eight vocabulary logit vectors. The first probe had an invalid test-only quantized embedding load; the next stopped inside reasoning at eight tokens. Neither failed attempt measures mount quality. **C2–C4 are open:** no cartridge mount, changed-prefix splice or amortization result.
 - **Q1 blocked before the numerical oracle:** all 24 Core expert matrices of the audited publisher donor were already packed. No genuine BF16 reference logits or higher-precision Core were established. Do not generate Q2–Q4 by widening those weights.
