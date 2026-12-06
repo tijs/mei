@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import shlex
 import shutil
@@ -21,15 +22,40 @@ def digest(path):
 
 
 def read_rows(directory, repetitions):
-    rows = {r['case']: r for r in map(json.loads, (directory/'requests.jsonl').read_text().splitlines())}
-    require(len(rows) == len(PLAN['cases']) * (1+repetitions), 'Incomplete trial')
+    raw = list(map(json.loads, (directory/'requests.jsonl').read_text().splitlines()))
+    rows = {r['case']: r for r in raw}
+    require(len(raw) == len(rows) == len(PLAN['cases']) * (1+repetitions), 'Incomplete or duplicated trial')
+    pages = json.loads((directory/'run.json').read_text())['pages']
+    require(pages in (0, 24), 'Unexpected page budget')
+    probes = json.loads((directory/'probes.json').read_text())
+    require(probes['over_cap']['http'] == 400 and probes['over_cap']['error']['error']['code'] == 'context_length_exceeded', 'Missing context guard')
+    require(len(probes['resident_trials']) == 2, 'Missing resident trials')
+    for result in [probes['resident'], *(t['result'] for t in probes['resident_trials'])]:
+        require(result['choices'] == [{'finish_reason': 'length', 'index': 0, 'text': '86731\n\nThe field test passcode is'}], 'Changed resident completion')
     for case, frozen in PLAN['cases'].items():
         for trial in ['warmup', *range(repetitions)]:
             r = rows[f'{case}-{trial}']
             require(all(r[k] == v for k,v in frozen.items()) and r['passed'], 'Prompt or retrieval changed')
-            require(r['decode_bytes_per_output_token'] > 0 and r['spill']['reservedDiskBytes'] == 0, 'Invalid spill accounting')
+            spill = r['spill']
+            require(spill['coldPageBudget'] == pages and spill['decodeMode'] == ('selectedColdPages' if pages else 'fullHistory'), 'Wrong active policy')
+            require(r['usage']['prompt_tokens_details']['cached_tokens'] == r['expected_cached_tokens'], 'Changed prefix reuse')
+            require(r['decode_bytes_per_output_token'] > 0 and spill['reservedDiskBytes'] == 0, 'Invalid spill accounting')
     require(0 < json.loads((directory/'host-end.json').read_text())['peak_footprint'] <= 24 * 2**30, 'Footprint budget')
     return rows
+
+
+def describe(samples):
+    """Nearest-rank p95 is descriptive; preserve individual process samples."""
+    return {'samples': samples, 'n': len(samples), 'median': median(samples),
+            'p95_nearest_rank': sorted(samples)[math.ceil(.95 * len(samples)) - 1]}
+
+
+def summarize(rows, repetitions):
+    metrics = {'wall_s': lambda r: r['wall_s'], 'prefill_ms': lambda r: r['usage']['prefill_ms'],
+               'generate_ms': lambda r: r['usage']['generate_ms'], 'decode_bytes_per_token': lambda r: r['decode_bytes_per_output_token']}
+    return {case: {phase: {metric: describe([extract(rows[f'{case}-{n}']) for n in trials])
+                          for metric, extract in metrics.items()}
+                   for phase, trials in [('entry', ['warmup']), ('warm', range(repetitions))]} for case in PLAN['cases']}
 
 
 def compare(control, candidate):
@@ -84,6 +110,7 @@ def main():
         compare(read_rows(a.baseline/'pages-24',1),run(a,'shadow','shadow',1)); (a.output/'shadow-pass.json').write_text(json.dumps(identity)+'\n');return
     # Five measured repeats in each of two fresh processes per mode and length.
     results=[run(a,mode,f'{i}-{mode}',5) for i,mode in enumerate(('cpu','metal','metal','cpu'))]
+    (a.output/'samples.json').write_text(json.dumps({f'{i}-{mode}':summarize(results[i],5) for i,mode in enumerate(('cpu','metal','metal','cpu'))}, indent=2)+'\n')
     gains={k:[] for k in PLAN['cases']}
     for c,m in ((0,1),(3,2)):
         compare(results[c],results[m]);
