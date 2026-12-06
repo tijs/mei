@@ -1,6 +1,6 @@
 # Inkling frontier: implementation and qualification plan
 
-**Status: proposed, not implemented by this plan.** The goal is to improve Mei on Apple silicon without trading away a known-good serving path. Start with one question: **can Metal choose exactly the same SSD pages as the shipping selector, and does that reduce request time?** This can ship or stop independently of every other idea here. The first independent model-quality question is whether spending more bits on the repeatedly visited Core helps at a fixed weight budget.
+**Status: partial implementation; no release.** Read the [M1 Max execution and no-promotion record](../benchmarks/INKLING-FRONTIER-M1.md) for completed, blocked and open gates. The goal is to improve Mei on Apple silicon without trading away a known-good serving path. Start with one question: **can Metal choose exactly the same SSD pages as the shipping selector, and does that reduce request time?** This can ship or stop independently of every other idea here. The first independent model-quality question is whether spending more bits on the repeatedly visited Core helps at a fixed weight budget.
 
 ## Starting point and ownership
 

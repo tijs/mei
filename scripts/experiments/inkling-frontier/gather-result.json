@@ -1,0 +1,58 @@
+{
+  "gate": "P5 native gather trial; stop before balanced timing, do not release",
+  "backend": "d0d05259",
+  "identity": {
+    "mei": "c5a71d92957a493d68712b088a2fe12ac94710d8f7af3fb5f5848f98614b0faa",
+    "mlx.metallib": "56289ad54445d717bce56d7b964927dc092b5face4428db7881ab8f1ad5269cc"
+  },
+  "receipt_root": "/Volumes/Expansion/mei-frontier-20261206/p5-live",
+  "native_test_log_sha256": "624be7bc6efce7542d2eef63a131f3180a2b96722a2fc304de3baa1697da7a0d",
+  "native_tests": "16 passed, 0 failures; includes fork/cancel isolation and byte-exact selected attention across relative bias and tail boundaries",
+  "selector": "original CPU, 24 cold pages; no key/value quantization or page budget change",
+  "events": {
+    "[Inkling] spill-far-slab active: slots=4 bytes=16777216": 32
+  },
+  "wall_s_and_bytes": [
+    {
+      "case": "36864-page_boundary-warmup",
+      "wall_s": 389.8753507080255,
+      "decode_bytes_per_output_token": 872415232.0,
+      "passed": true
+    },
+    {
+      "case": "36864-page_boundary-0",
+      "wall_s": 18.983822542009875,
+      "decode_bytes_per_output_token": 872415232.0,
+      "passed": true
+    },
+    {
+      "case": "49024-updated_code-warmup",
+      "wall_s": 228.36727791605517,
+      "decode_bytes_per_output_token": 872754165.6565657,
+      "passed": true
+    },
+    {
+      "case": "49024-updated_code-0",
+      "wall_s": 40.97549395810347,
+      "decode_bytes_per_output_token": 872754165.6565657,
+      "passed": true
+    }
+  ],
+  "receipts_sha256": {
+    "run.json": "5408e162f5560f33e11bc15795600e40c4f84611e98b96e5fc214988526d65c9",
+    "probes.json": "936c4ce499819c4dc7c5835db168fe06756d280f872c14a2084a3a18a2d9b434",
+    "requests.jsonl": "580b486354979139bc263e087093e994355d8808102e34402b64620e1fbff1d4",
+    "resources.jsonl": "95e4a2345c416690bdab3f379fc219b354e5e2074488f11f705b5eff0d9ef37b",
+    "host-end.json": "785e50c01cda4e9c6f1cec42f73cdfb360e479a1d7b4ec44db9849ac271853fd",
+    "server.log": "da2d23d98007f9758323890a41725a14429cdacccee980941e0bfe1c8e0ba0b1"
+  },
+  "decision": {
+    "warm_wall_reduction_vs_released_single_sample": {
+      "36864-page_boundary-0": 0.010365137141013281,
+      "49024-updated_code-0": -0.04874063256830641
+    },
+    "promote": false,
+    "continue_to_balanced": false
+  },
+  "limitations": "One warm sample per length compared to released B0, unbalanced. Useful as a stop screen, not proof of a regression or gain. 16 MiB bounds a host staging slab, not total process footprint."
+}

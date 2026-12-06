@@ -50,3 +50,9 @@ With `transformers`, `jinja2`, and the B0 tokenizer installed, run `python cartr
 Full-weight D1 intake: `draft-weight-identity.json` verifies the 989,975,616-byte file against the pinned donor LFS SHA-256, unlike the header-only receipt. No model code is executed; this does not establish numerical parity.
 
 `cold_probe.py --checkpoint Q4 --bundle Inkling2FocusedTests.xctest --guard guard_native.py --output NEW_DIR` automates C1. Use a bundle built with `InklingFullWeightProbeTests.swift`, not the selector-only test bundle. It rehashes the complete checkpoint before admitting it, clears unrelated runtime switches, requires one executed native test per fresh process and leaves raw logits and resource journals alongside the grade. A guard interruption stops the arm; it is not an attribution verdict.
+
+### Follow-up results
+
+For P5, run `selector_trial.py --stage gather-smoke` with the same arguments as shadow and a fresh output directory. It requires a real slab activation, CPU page selection and control parity. `gather-balanced` requires a successful `gather-pass.json` for the same binary and library. This campaign stopped at the warm screening gate: the balanced gather trial was **not run**. See [the decision record](../../../docs/benchmarks/INKLING-FRONTIER-M1.md).
+
+C1 now keeps all greedy IDs up to the pinned end-sampling token or a 256-token ceiling, and the first eight logit vectors. Only a **completed visible text message** is graded. Do not count a word seen in hidden reasoning, a tool message or a truncated answer.
