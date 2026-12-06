@@ -1,0 +1,18 @@
+{
+  "arm": "released Mei 0.27.0, startup SSD, 24 far pages",
+  "receipt_path_from_campaign_root": "b0-live/pages-24/requests.jsonl",
+  "receipt_sha256": "7b5805ad02b3ed8976d73c1e9604b71b6c301d9d5296a192056a3e2a2c69ad28",
+  "boundary_36k": {
+    "prompt_tokens": 36892,
+    "fact_pages": [3, 4],
+    "first_request_write_bytes": 1207959552,
+    "decode_read_bytes_per_token": 872415232
+  },
+  "updated_code_49k": {
+    "prompt_tokens": 49053,
+    "decode_read_bytes_per_token": 872754165.6565657,
+    "native_alignment_increment_per_reply": 33554432,
+    "reply_tokens": 99
+  },
+  "scope": "The fixed-position ledger matches 36K reads and first-write bytes. The 49K run adds one eight-visit native page as decode reaches the page boundary. Neither observation measures an approximate format."
+}
