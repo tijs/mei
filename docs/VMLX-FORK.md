@@ -15,6 +15,10 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Published dependency pin: 0.28.0
+
+The fork pin is `d0b6e02b264135dbb8527c08797ac8bf1413f33e`. Its MLX and mlx-c gitlinks are `81695ed76fc36b0241e517eea5355446479c1ad9` and `f7f0454bbed5ab691576e5be133985db1af0b05e`, respectively. This is a selective integration reviewed through upstream `c7e01ca1`, not a whole-tree merge. The previous rollback pin is `fa6b65e4c331480aabc2267b7beb6e82145be6eb` (Mei 0.27.0). See [release notes](RELEASE-0.28.0.md) for runtime coverage, opt-ins and exclusions. `scripts/integration/upstream_ab.py --help` describes the bounded HTTP smoke on a staged Groot model.
+
 ## Published dependency pin: 0.11.1
 
 Mei 0.11.1 pins vMLX to `e280bd2b87dff614991cb6f9213adaf797eb2db4`.

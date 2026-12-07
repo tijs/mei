@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.27.0 release notes](docs/RELEASE-0.27.0.md) cover faster compact Inkling generation and opt-in exact prefix reuse on the tested M1 Max.
+[Mei 0.28.0 release notes](docs/RELEASE-0.28.0.md) cover native Qwen4 MoE loading, the MLX 0.33 backend, and cache compatibility.
 
 ## What you need
 

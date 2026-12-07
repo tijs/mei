@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.28.0] - 2026-12-07
+
+- Load native Qwen4 MoE checkpoints, including the tested JANGHT2.3 bundle with its SSD-backed n-gram table. Fix tiny Qwen image resizing and carry tokenizer, streaming stop, and tool argument ordering fixes.
+- Move to the MLX 0.33 backend while preserving bounded allocator admission, M1 Max decode defaults, active KV spill, and legacy disk-prefix compatibility. The new KV growth, QSA projection, router, disk reader, and GPU sampler paths remain opt-in.
+- See [release notes](docs/RELEASE-0.28.0.md) for measured Groot throughput and scope.
+
 ## [0.27.0] - 2026-12-06
 
 - Compact Inkling uses the fused attention mask on the measured M1 Max (32 GiB or more) at up to 4,096 tokens. On the near-window retrieval fixture decode rose from 16.7 to 19.9 tokens/s with identical greedy output. Other hardware retains its existing default.
