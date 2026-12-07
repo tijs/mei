@@ -167,9 +167,8 @@ function Page({ base }: { base: string }) {
               <p>Choose a model family, then pick the version that fits your Mac and the work you do.</p>
             </div>
             <p class="model-memory-note">
-              <strong>16 GB options</strong> are expected fits based on measurements on a 32 GiB M1 Max.
-              The estimate reserves 4 GiB for macOS and apps and 1 GiB for uncertainty.
-              Start with a 16 GB option on a 24 GB Mac to leave more room for other apps.{" "}
+              <strong>On 16 GB Macs, start with Gemma.</strong> Its fit estimate uses measurements on a 32 GiB M1 Max and reserves 4 GiB for macOS and apps and 1 GiB for uncertainty.
+              Gemma also leaves more room for other apps on a 24 GB Mac.{" "}
               <a href="#context">Set up Mei ↗</a>{" · "}
               <a href="#benchmarks">Compare benchmark results ↗</a>
             </p>

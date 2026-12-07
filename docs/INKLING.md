@@ -18,11 +18,10 @@ Mei downloads the text weights and
 tokenizer. Inference uses a 16-token prefill step and a 128 MiB MLX allocator
 cache. Setup offers up to 4,096 tokens for input and reply combined.
 
-**Expected fit on 16 GB.** Mei peaked at 10.37 GiB of process memory on a
-32 GiB M1 Max with macOS 27.2.1 using the 4,096-token profile. The estimate
-reserves 4 GiB for macOS and apps and 1 GiB for uncertainty. That leaves
-0.63 GiB of margin below the 11 GiB process budget. Setup checks the Mac’s
-Metal working set and current headroom before offering this profile.
+**Lower-memory option for 32 GB and larger Macs.** Mei peaked at 10.37 GiB
+of process memory on a 32 GiB M1 Max with macOS 27.2.1 using the 4,096-token
+profile. Setup checks the Mac’s Metal working set and current headroom before
+offering this profile. Choose Gemma on a 16 GB Mac.
 
 In the tested 4,096-token window, short requests began streaming in
 0.69–0.80 seconds and a 128-token completion ran at about 25 tokens per

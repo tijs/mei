@@ -133,11 +133,11 @@ Setup shows the model ID, context window and reply allowance for your client.
 `mei --model <model>` also starts a named model directly. Startup logs show
 the selected settings. Explicit server flags take precedence.
 
-On a 16 GB Mac, start with Gemma. Mei peaked at 5.11 GiB with an 8,192-token
-Gemma window and 10.37 GiB with a 4,096-token Inkling 2-bit window on a
-32 GiB M1 Max. The estimated 16 GB fit reserves 4 GiB for macOS and apps
-and 1 GiB for uncertainty. On a 24 GB Mac, both profiles leave room for
-other apps. See the [Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
+On a 16 GB Mac, start with Gemma. It peaked at 5.11 GiB of process memory
+with an 8,192-token window on a 32 GiB M1 Max. On a 32 GB or larger Mac,
+choose Inkling 2-bit if you want Inkling with more memory left for other apps.
+It peaked at 10.37 GiB with a 4,096-token window on the same Mac. See the
+[Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
 [Inkling guide](docs/INKLING.md#visualinference-2-bit) for the tested workloads.
 
 For the Qwen vision bundle, send images to `POST /v1/chat/completions` as

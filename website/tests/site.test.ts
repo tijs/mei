@@ -24,7 +24,7 @@ test("current release matches the binary version and model examples use automati
   assert.ok(!html.includes("--model-profile"));
   assert.ok(html.includes("/assets/model-inkling-cobalt.png"));
   assert.ok(readFileSync(new URL("../public/assets/model-inkling-cobalt.png", import.meta.url)).length > 0);
-  assert.ok(html.includes("expected fits based on measurements on a 32 GiB M1 Max"));
+  assert.ok(html.includes("On 16 GB Macs, start with Gemma."));
   assert.ok(html.includes("mei setup\nmei"));
   const quickstart = html.split('id="get-started"')[1];
   assert.ok(quickstart.includes(modelCommands(starterModel)));
@@ -39,6 +39,9 @@ test("current release matches the binary version and model examples use automati
 
 test("model families group their available memory tiers and share artwork", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
+  assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma"]);
+  assert.doesNotMatch(html, /id="family-inkling-16"/);
+  assert.match(html, /id="family-inkling-32"[^>]*>[^<]*<\/h4>.*?id="inkling-2bit"/s);
   for (const family of modelFamilies) {
     const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
       ?.split("</section>")[0];
