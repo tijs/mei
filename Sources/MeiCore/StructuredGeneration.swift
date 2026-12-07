@@ -119,7 +119,7 @@ public enum StructuredGeneration {
     public static func enableThinking(request: ChatRequest, configEnableThinking: Bool?) -> Bool? {
         if request.responseFormat != .text { return false }
         if let reasoningEffort = request.reasoningEffort, configEnableThinking == nil {
-            return reasoningEffort != "none"
+            return reasoningEffort != "none" && reasoningEffort != "off"
         }
         return configEnableThinking
     }

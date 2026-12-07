@@ -69,6 +69,33 @@ final class ModelPullTests: XCTestCase {
         ])
     }
 
+    func testQwen4TextPullPinsTheBundleAndOmitsMediaAndDrafters() throws {
+        let name = "qwen4-35b-a3b-jang4m-text"
+        let artifact = try XCTUnwrap(ModelPull.Artifact.named(name))
+        let plan = ModelPull.Plan(artifact: artifact, destination: "/tmp/qwen4-text")
+        XCTAssertTrue(ModelPull.names.contains(name))
+        XCTAssertEqual(plan.arguments, [
+            "download", "OsaurusAI/Qwen4-35B-A3B-JANG_4M",
+            "--revision", "47b7d57d6f04aa05bb1113034962e064a2caa16c",
+            "--exclude", "preprocessor_config.json", "--exclude", "processor_config.json",
+            "--exclude", "video_preprocessor_config.json", "--exclude", "dflash2/*",
+            "--exclude", "mtp_draft/*", "--local-dir", "/tmp/qwen4-text",
+        ])
+    }
+
+    func testNamedQwen4LaunchRejectsAnIncompleteBundle() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let model = root.appendingPathComponent(Qwen4TextProfile.name)
+        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try Data("{}".utf8).write(to: model.appendingPathComponent("config.json"))
+        XCTAssertThrowsError(try ServerConfig.parse(
+            arguments: ["--model", Qwen4TextProfile.name], modelCache: root
+        )) { error in
+            XCTAssertTrue(error.localizedDescription.contains("incomplete"), error.localizedDescription)
+        }
+    }
+
     func testUnknownProfileFailsWithoutTouchingTheNetwork() {
         XCTAssertEqual(ModelPull.run(profileName: "not-a-model",
                                      destination: "/tmp/should-not-appear"), 2)

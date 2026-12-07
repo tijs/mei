@@ -21,11 +21,12 @@ public enum ModelPull {
         let revision: String
         let directoryName: String
         let requiresAlignedWeights: Bool
-        var excludedFile: String? = nil
+        var excludedFiles: [String] = []
         var includedFiles: [String] = []
 
         static func named(_ name: String) -> Self? {
             if let profile = CompactModel(rawValue: name) { return profile.artifact }
+            if name == Qwen4TextProfile.name { return Qwen4TextProfile.artifact }
             if name == "inkling-2-mini-mei-q4" {
                 return Self(name: name, repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
                             revision: "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",
@@ -35,7 +36,7 @@ public enum ModelPull {
                 return Self(name: name, repo: "nativ-community/Inkling-2-Mini-nvfp4",
                             revision: "26f71eef259a1dd7fc476778d67020351e0dfb8c",
                             directoryName: name, requiresAlignedWeights: false,
-                            excludedFile: "mtp.safetensors")
+                            excludedFiles: ["mtp.safetensors"])
             }
             return ModelTuningRegistry.named(name).map(fromTuning)
         }
@@ -57,7 +58,7 @@ public enum ModelPull {
 
     public static var names: [String] {
         ModelTuningRegistry.names + ["inkling-2-mini", "inkling-2-mini-mei-q4"]
-            + CompactModel.allCases.map(\.rawValue)
+            + CompactModel.allCases.map(\.rawValue) + [Qwen4TextProfile.name]
     }
 
     public struct Plan: Sendable {
@@ -75,7 +76,7 @@ public enum ModelPull {
 
         var arguments: [String] {
             var args = ["download", artifact.repo] + artifact.includedFiles + ["--revision", artifact.revision]
-            if let excludedFile = artifact.excludedFile {
+            for excludedFile in artifact.excludedFiles {
                 args += ["--exclude", excludedFile]
             }
             return args + ["--local-dir", destination]
@@ -143,14 +144,20 @@ public enum ModelPull {
 
     /// Downloading the right repo is not the same as having the right bytes.
     private static func verify(_ plan: Plan) -> Int32 {
+        let directory = URL(fileURLWithPath: plan.destination)
+        let complete: Bool
         if let compact = CompactModel(rawValue: plan.artifact.name) {
-            let directory = URL(fileURLWithPath: plan.destination)
-            guard CompactModel.recognized(directory: directory) == compact,
-                  compact.isComplete(directory: directory) else {
-                FileHandle.standardError.write(Data(
-                    "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
-                return 4
-            }
+            complete = CompactModel.recognized(directory: directory) == compact
+                && compact.isComplete(directory: directory)
+        } else if plan.artifact.name == Qwen4TextProfile.name {
+            complete = Qwen4TextProfile.isComplete(directory: directory)
+        } else {
+            complete = true
+        }
+        guard complete else {
+            FileHandle.standardError.write(Data(
+                "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
+            return 4
         }
         switch ModelArtifactCheck.alignment(ofModelDirectory: plan.destination) {
         case .aligned:
@@ -247,11 +254,60 @@ enum CompactModel: String, CaseIterable {
     }
 
     static func recognized(directory: URL) -> Self? {
-        guard let digest = digest(directory.appendingPathComponent("config.json")) else { return nil }
+        guard let digest = ModelArtifactCheck.digest(directory.appendingPathComponent("config.json")) else { return nil }
         return allCases.first { $0.configHash == digest }
     }
 
-    private static func digest(_ url: URL) -> String? {
+    func isComplete(directory: URL) -> Bool {
+        ModelArtifactCheck.hasShards(shards, directory: directory)
+            && FileManager.default.isReadableFile(atPath: directory.appendingPathComponent("tokenizer.json").path)
+            && metadataHashes.allSatisfy { filename, hash in
+                ModelArtifactCheck.digest(directory.appendingPathComponent(filename)) == hash
+            }
+    }
+}
+
+enum Qwen4TextProfile {
+    static let name = "qwen4-35b-a3b-jang4m-text"
+    static let context = 4096
+    private static let processors = ["preprocessor_config.json", "processor_config.json",
+                                     "video_preprocessor_config.json"]
+    static let artifact = ModelPull.Artifact(name: name, repo: "OsaurusAI/Qwen4-35B-A3B-JANG_4M",
+        revision: "47b7d57d6f04aa05bb1113034962e064a2caa16c", directoryName: name,
+        requiresAlignedWeights: false, excludedFiles: processors + ["dflash2/*", "mtp_draft/*"])
+
+    static func isComplete(directory: URL) -> Bool {
+        // The text profile uses the published language weights and n-gram
+        // shards, with no processor files so the runtime skips the vision tower.
+        let files = FileManager.default
+        guard processors.allSatisfy({ !files.fileExists(atPath: directory.appendingPathComponent($0).path) }),
+              !files.fileExists(atPath: directory.appendingPathComponent("audio_preprocessor/preprocessor_config.json").path)
+        else { return false }
+        let sizes = [
+            4_227_869_680, 4_227_869_752, 4_227_869_768, 4_227_869_768, 4_292_138_928,
+            1_679_150_656, 4_220_112_216, 4_290_113_816, 4_290_113_896,
+        ]
+        let shards = Dictionary(uniqueKeysWithValues: sizes.enumerated().map { index, size in
+            (String(format: "model-%05d-of-00009.safetensors", index + 1), size)
+        })
+        let hashes = [
+            "config.json": "140799da951d6177cd6f77543c30bf8f9765949d53cc6e587ba6b061fdf0c310",
+            "model.safetensors.index.json": "f38859ea7e88ed2df40ccc0e64840f2bbcf9d7994f614247481640a196cc3e06",
+            "chat_template.jinja": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
+            "tokenizer_config.json": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
+            "generation_config.json": "de6fc43e85148089ac8039609c1f5a00f5fc9e9b3e03830551efde55370e640f",
+            "jang_config.json": "dd06e24f0db5e0a7a9d0a81f659dd84cfb4de5037d25c4ddb520bd7016a87af7",
+        ]
+        return ModelArtifactCheck.hasShards(shards, directory: directory)
+            && files.isReadableFile(atPath: directory.appendingPathComponent("tokenizer.json").path)
+            && hashes.allSatisfy { filename, hash in
+                ModelArtifactCheck.digest(directory.appendingPathComponent(filename)) == hash
+            }
+    }
+}
+
+private extension ModelArtifactCheck {
+    static func digest(_ url: URL) -> String? {
         guard let file = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? file.close() }
         let maximumMetadata = 256 << 10
@@ -261,7 +317,7 @@ enum CompactModel: String, CaseIterable {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
-    func isComplete(directory: URL) -> Bool {
+    static func hasShards(_ shards: [String: Int], directory: URL) -> Bool {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: directory.resolvingSymlinksInPath(),
                                                                          includingPropertiesForKeys: [.fileSizeKey])
         else { return false }
@@ -269,9 +325,6 @@ enum CompactModel: String, CaseIterable {
         return local.count == shards.count && local.allSatisfy {
             guard let size = shards[$0.lastPathComponent] else { return false }
             return (try? $0.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey]).fileSize) == size
-        } && FileManager.default.isReadableFile(atPath: directory.appendingPathComponent("tokenizer.json").path)
-            && metadataHashes.allSatisfy { filename, hash in
-                Self.digest(directory.appendingPathComponent(filename)) == hash
-            }
+        }
     }
 }

@@ -29,6 +29,9 @@ public struct ResolvedServingPlan: Sendable {
             InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
             print("mei: Inkling 2 Mini text profile selected")
         }
+        if config.selectedQwen4TextPreset {
+            setenv("VMLX_QWEN4_PLE_NOCACHE", "1", 0)
+        }
         let routedText = config.routedTextEnvironment(environment: ProcessInfo.processInfo.environment)
         config.optimizationProfile.applyRuntimeEnvironment(
             force: config.requestedOptimizationProfile.isQwen35MoE && !config.modelTuningWasDetected,

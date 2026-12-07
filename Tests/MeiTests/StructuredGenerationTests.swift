@@ -179,6 +179,8 @@ final class StructuredGenerationTests: XCTestCase {
         XCTAssertEqual(StructuredGeneration.enableThinking(request: effort, configEnableThinking: nil), true)
         let none = try chatRequest(reasoningEffort: "none")
         XCTAssertEqual(StructuredGeneration.enableThinking(request: none, configEnableThinking: nil), false)
+        let off = try chatRequest(reasoningEffort: "off")
+        XCTAssertEqual(StructuredGeneration.enableThinking(request: off, configEnableThinking: nil), false)
         let plain = try chatRequest()
         XCTAssertNil(StructuredGeneration.enableThinking(request: plain, configEnableThinking: nil))
         XCTAssertEqual(StructuredGeneration.enableThinking(request: plain, configEnableThinking: true), true)

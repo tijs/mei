@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.28.0 release notes](docs/RELEASE-0.28.0.md) cover native Qwen4 MoE loading, the MLX 0.33 backend, and cache compatibility.
+[Mei 0.29.0 release notes](docs/RELEASE-0.29.0.md) cover the optional Qwen4 JANG_4M text profile, its measured context, and model loading improvements.
 
 ## What you need
 

@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.29.0] - 2026-12-07
+
+- Add an optional text-only Qwen4-35B-A3B JANG_4M profile with SSD-backed n-gram reads for Macs with 32 GiB of unified memory or more.
+- Keep owned safetensors reads page-aligned to reduce filesystem cache duplication during model load.
+- Accept `reasoning_effort: "off"` without sending a conflicting thinking flag to the Qwen4 template.
+
 ## [0.28.0] - 2026-12-07
 
 - Load native Qwen4 MoE checkpoints, including the tested JANGHT2.3 bundle with its SSD-backed n-gram table. Fix tiny Qwen image resizing and carry tokenizer, streaming stop, and tool argument ordering fixes.
