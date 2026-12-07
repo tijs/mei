@@ -2,6 +2,12 @@
 
 **No release.** On the 32 GiB M1 Max, two ways of processing the same selected pages preserved the tested outputs. Neither justified changing Mei 0.27.0. All candidate changes are on isolated research branches; no public dependency pin, named profile, package, tag or Homebrew formula changed.
 
+## Final decision, 2026-12-07
+
+The last outstanding live run closed. The int8 candidate and the published release each passed **97/105** paired checks: 76/84 retrievals, seven coding tasks and all 14 turns across seven tool workflows. No new critical losses. Under the frozen grader, the one-sided 95% lower bound was −3.01 percentage points across 98 units, above the −5 pp threshold; grouping by 28 dossiers/workflows widened the sensitivity bound to −10.15 pp. This is a quality pass on the registered units, not equivalence on every dossier. The index used at least 74.27% fewer bytes; **this is not a reduction in total process memory or SSD traffic**.
+
+The timing runner then emitted `not-admitted.json` as designed: the 36K warm completion had already diverged at equal output length. The campaign did not relax fixed-output timing after seeing quality. **R1 and R2 remain closed: no eligible serving change, no new archive, no tag.** See the [redacted held-out receipt](../../scripts/experiments/inkling-frontier/paging/heldout-result.json), [timing admission](../../scripts/experiments/inkling-frontier/paging/timing-admission-result.json), and [31 dispositions](../plans/INKLING-FRONTIER-LEDGER.md). These supersede the historical checkpoint notes below.
+
 ## What the long requests established
 
 The vocabulary-Q4 controls used 24 cold pages or full history. Both passed the short resident and over-cap probes and all eight long requests (36K and 49K prefix fixtures). The longer entry extends a 36K prefix. It is not a cold prefill from zero.

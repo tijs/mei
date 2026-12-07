@@ -1,5 +1,7 @@
 # Paging checkpoint
 
+**Final disposition (2026-12-07).** The entries below are historical. See the [31-step ledger](../../../../docs/plans/INKLING-FRONTIER-LEDGER.md), [fixed-history KL](fixed-history-result.json), [paired held-out quality](heldout-result.json), [real file sizes](far-file-result.json) and [timing admission](timing-admission-result.json). No paging variant advanced to production.
+
 | Gate | State |
 | --- | --- |
 | P6 | Private release build, scalar tests and guarded live smoke passed. Four expected answers retrieved. Release continuations diverged on both 36K requests after the required answer. Model KL and held-out gates remain open. |

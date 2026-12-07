@@ -1,0 +1,131 @@
+{
+  "result": "passed: paired quality only",
+  "cumulative_cohorts": [
+    {
+      "cohort": "1",
+      "paired_sha256": "9c8d4b56a45780b5aec2a987f5b0291009bd5f7a34e94c48ca37278ee1026eeb",
+      "arms": {
+        "control": {
+          "arm": "control",
+          "peak_footprint": 21113895000,
+          "minimum_index_reduction": null,
+          "requests_sha256": "006f32ed90543ab7d6e0eefd7d20fd012de3057901179db1896fbb74943a99ea",
+          "run_sha256": "e7e7f7c2c3b46e9024bd380d8023791ab8f4b829fafd5f204e143d938baed1d8",
+          "server_log_sha256": "9f9afd7151fe7806fab333c4da547d33aec88cc411e5e6518cdc160cb2c02077"
+        },
+        "candidate": {
+          "arm": "candidate",
+          "peak_footprint": 21182986520,
+          "minimum_index_reduction": 0.74267578125,
+          "requests_sha256": "f29e1de5d23e6bb5dcad56b076622137f7cf1b7fab25b57ad5b24224eec31760",
+          "run_sha256": "8cd2e525ab48696c16c58d0ef2e323c8d9bbae383be22600af8ce4f86c252d7f",
+          "server_log_sha256": "4b567aeb8a7d8f547d110f31b8711f75a28f3ab0ded15ec03069dcf0cc6122f9"
+        }
+      },
+      "critical_losses": 0,
+      "pairs": 24,
+      "control_pass": 22,
+      "candidate_pass": 22,
+      "baseline_passing_retrieval_units": 22,
+      "independent_units": 24,
+      "unit_lower_bound": -0.11734615615494877,
+      "dossier_units": 4,
+      "dossier_sensitivity_lower_bound": -0.5271291954984121
+    },
+    {
+      "cohort": "2",
+      "paired_sha256": "f03e8058cdbf6d433d8b20f1ce3b9b22cd1743c86b75c4d7cdeafb0d32c7d65d",
+      "arms": {
+        "control": {
+          "arm": "control",
+          "peak_footprint": 21199091920,
+          "minimum_index_reduction": null,
+          "requests_sha256": "9abf5c6971da171d27e514373961a4a187ee73733d99bde764de08c600875cc5",
+          "run_sha256": "4f2bb8250ed6f725a75a9f3ad357bef4b258c9cb5ffcff9833e8d83b757f9e00",
+          "server_log_sha256": "eecbc95ba916e138a7eb6185f196d3e3d7f1045991b3ee0c16441adf60c1ff0f"
+        },
+        "candidate": {
+          "arm": "candidate",
+          "peak_footprint": 21076981800,
+          "minimum_index_reduction": 0.74267578125,
+          "requests_sha256": "5f86ec4d68e054bb183acea44fd05b8f389493cef951e6050aa2e218ce2bb8a0",
+          "run_sha256": "52b50b94ca1950202eb043c01aa0590231984f12e90dccfba523e1a0bda72fe5",
+          "server_log_sha256": "cedd2d2db3de6d187ff565c330119d7fb0534f1881b8bceb33c3af410ddb1aa0"
+        }
+      },
+      "critical_losses": 0,
+      "pairs": 54,
+      "control_pass": 50,
+      "candidate_pass": 50,
+      "baseline_passing_retrieval_units": 50,
+      "independent_units": 54,
+      "unit_lower_bound": -0.05396576709737627,
+      "dossier_units": 9,
+      "dossier_sensitivity_lower_bound": -0.2831288355631136
+    },
+    {
+      "cohort": "3",
+      "paired_sha256": "1a03c66ecf088a39ab64346d2fc20398c3d9687d479d77e146879a20d502adf1",
+      "arms": {
+        "control": {
+          "arm": "control",
+          "peak_footprint": 21196290280,
+          "minimum_index_reduction": null,
+          "requests_sha256": "5c1a0bb64552b985047c2a2be217c52fac2366a75a2c396d399ab66fdddbe4c6",
+          "run_sha256": "95d2a658da63193b5ad10cffcbcf59e9423cf0ab5785590dacc00fd652d4d7a1",
+          "server_log_sha256": "42c839aa8beee27aab0aef4e58c8afdd63a04333eccf2f17846ff1b26c992765"
+        },
+        "candidate": {
+          "arm": "candidate",
+          "peak_footprint": 21233711216,
+          "minimum_index_reduction": 0.74267578125,
+          "requests_sha256": "3ab5186c0858a71a578aa517489a860a80ddedce956168ffef1389f22dba74f4",
+          "run_sha256": "ac06b582314dd1b278e662a41e7357ede63a6fed8a3ec7fdb84f9b6499644846",
+          "server_log_sha256": "13f5cfe1e9ef1d0c757c6ebc3c3410c5bdae34f92a950754a4bc6c3305a480aa"
+        }
+      },
+      "critical_losses": 0,
+      "pairs": 84,
+      "control_pass": 76,
+      "candidate_pass": 76,
+      "baseline_passing_retrieval_units": 76,
+      "independent_units": 84,
+      "unit_lower_bound": -0.035035030604942126,
+      "dossier_units": 14,
+      "dossier_sensitivity_lower_bound": -0.1926361756501353
+    },
+    {
+      "cohort": "workflows",
+      "paired_sha256": "582f1873df786aa04e1c779cb271d7458556aa43cc80e9ae2437c105f81b6389",
+      "arms": {
+        "control": {
+          "arm": "control",
+          "peak_footprint": 21190408328,
+          "minimum_index_reduction": null,
+          "requests_sha256": "36e648ca1a328b4551204c54995c66bfeaaa8df8fc4a409be6e93f1b341d39a3",
+          "run_sha256": "825196a55a9e275b33bbe2d44c795d99ae5d27a85da6f990a6756b348281bee7",
+          "server_log_sha256": "3c460fa91912dfb23c66c762a24631fdd08946092c10110c93f88cc50beabed2"
+        },
+        "candidate": {
+          "arm": "candidate",
+          "peak_footprint": 21252012216,
+          "minimum_index_reduction": 0.74267578125,
+          "requests_sha256": "f0a33cf69878d97a3fd6ffe152ee2eb6b70e7d126e76cafe00ef83e9347558a4",
+          "run_sha256": "eefe938d93610ae0a90b0277a5c685b9fb5109ca7be0aabe1f0217fe4900d3ef",
+          "server_log_sha256": "471052eba3d65afff179499bb9c8e5bae1811d5b0bccbee870b3fd6c511dd15f"
+        }
+      },
+      "critical_losses": 0,
+      "pairs": 105,
+      "control_pass": 97,
+      "candidate_pass": 97,
+      "baseline_passing_retrieval_units": 76,
+      "independent_units": 98,
+      "unit_lower_bound": -0.030106198694773104,
+      "dossier_units": 28,
+      "dossier_sensitivity_lower_bound": -0.10146573557272472
+    }
+  ],
+  "release_qualified": false,
+  "scope": "Retrieval, code and tools only to the last closed cohort. No balanced latency claim."
+}
