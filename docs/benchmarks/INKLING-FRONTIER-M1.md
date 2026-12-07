@@ -8,6 +8,8 @@ The last outstanding live run closed. The int8 candidate and the published relea
 
 The timing runner then emitted `not-admitted.json` as designed: the 36K warm completion had already diverged at equal output length. The campaign did not relax fixed-output timing after seeing quality. **R1 and R2 remain closed: no eligible serving change, no new archive, no tag.** See the [redacted held-out receipt](../../scripts/experiments/inkling-frontier/paging/heldout-result.json), [timing admission](../../scripts/experiments/inkling-frontier/paging/timing-admission-result.json), and [31 dispositions](../plans/INKLING-FRONTIER-LEDGER.md). These supersede the historical checkpoint notes below.
 
+**Closed product decision:** Keep the float page index; do not ship int8 as an option. At 49K the tracked index shrank from about 2.94 MiB to 0.76 MiB (2.18 MiB saved). The trials did not demonstrate a faster request, a larger supported workload, or fewer SSD bytes read. Mei selects its configuration for the user. The research artifacts are retained for reproducibility; no follow-up run is scheduled by this campaign.
+
 ## What the long requests established
 
 The vocabulary-Q4 controls used 24 cold pages or full history. Both passed the short resident and over-cap probes and all eight long requests (36K and 49K prefix fixtures). The longer entry extends a 36K prefix. It is not a cold prefill from zero.
