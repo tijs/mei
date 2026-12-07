@@ -46,3 +46,12 @@ For changed-prefix reuse, matching only the printed answer would have produced f
 ## Reproduction and receipts
 
 See the [campaign runner and replay instructions](../../scripts/experiments/inkling-frontier/README.md) and [full gate definitions](../plans/INKLING-FRONTIER.md). Small evidence records: [release controls](../../scripts/experiments/inkling-frontier/release-control-result.json), [shadow](../../scripts/experiments/inkling-frontier/shadow-result.json), [balanced selector](../../scripts/experiments/inkling-frontier/balanced-result.json), [gather](../../scripts/experiments/inkling-frontier/gather-result.json), and [cold attribution](../../scripts/experiments/inkling-frontier/cold-result.json). These name the immutable receipt directories and SHA-256 values. Full traces, model weights and local test binaries stay outside git.
+
+## Archive and cleanup
+
+The campaign is closed. Rebuildable Swift caches, scratch source copies, model extracts and candidate executables were removed, recovering approximately 13.74 GiB on the campaign volume. The following research branches retain the implementation and compact receipts; neither is a release pin:
+
+- Mei: `perf/inkling-frontier-027`
+- vMLX: `perf/inkling-frontier-selector` (`cbfc048d`)
+
+Full local measurements were retained separately. Historical runner commands that refer to deleted build products require a fresh build; do not infer fresh performance results from the archived receipts.
