@@ -36,6 +36,17 @@ measurement on the same input and output lengths. Mei used vocabulary Q4
 and Strata used SQv2-20, so that comparison includes differences between
 the two weight formats.
 
+## Decode on the original and compact checkpoints
+
+The initial paired chat screens used 38 input tokens for short chat and
+1,870 input tokens for loaded chat, with a 128-token output budget.
+Greedy continuations, reasoning text, and token counts matched.
+
+| Checkpoint | Short chat | Loaded chat |
+| --- | ---: | ---: |
+| Original publisher weights | 5.89 → 5.75 s | 14.00 → 13.82 s |
+| Compact 2-bit weights | 5.45 → 4.74 s | 35.83 → 34.11 s |
+
 Gemma 4, Groot, Qwen 3.6 text and vision, Ornith, and Qwen4 retain their
 existing automatic profiles. In paired short and loaded chat tests, an
 allocator-cache policy shared across these models produced no material
