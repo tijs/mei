@@ -705,7 +705,7 @@ public actor Engine {
         } else if let inkling = model as? Inkling2LoopModel,
                   InklingOptimization.usesFastPrefill(
                     config, promptTokens: tokens.count, replyTokens: placement.reply,
-                    step: parameters.prefillStepSize) {
+                    step: parameters.prefillStepSize, raw: raw) {
             parameters.prefillStepSize = InklingOptimization.step
             cache = inkling.newIndexedPrefillCache()
             if config.logRequests {
@@ -721,6 +721,13 @@ public actor Engine {
             }
         } else {
             cache = model.newCache(parameters: parameters)
+        }
+        if !raw, config.inklingOptimization == .vocabularyQ4 {
+            // The singleton router changes score rounding on some chat prompts.
+            // Keep the reference route for chat and the qualified fast route for completions.
+            for case let visit as Inkling2VisitCache in cache {
+                visit.useReferenceDecodeRouting()
+            }
         }
         let restoreBox = RestoreBox()
         let logProgress = self.config.logRequests

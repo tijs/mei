@@ -141,9 +141,9 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
     }
 
     static func usesFastPrefill(
-        _ config: ServerConfig, promptTokens: Int, replyTokens: Int, step: Int
+        _ config: ServerConfig, promptTokens: Int, replyTokens: Int, step: Int, raw: Bool
     ) -> Bool {
-        config.inklingOptimization == .vocabularyQ4 && config.automaticInklingPrefill
+        raw && config.inklingOptimization == .vocabularyQ4 && config.automaticInklingPrefill
             && (513...2048).contains(promptTokens) && (0...(8192 - promptTokens)).contains(replyTokens)
             && (step == 128 || step == 256)
     }

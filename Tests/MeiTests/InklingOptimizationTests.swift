@@ -6,9 +6,9 @@ final class InklingOptimizationTests: XCTestCase {
         var config = ServerConfig(modelDirectory: "", servedModelID: "test")
         config.inklingOptimization = .vocabularyQ4
 
-        func usesFastPrefill(_ tokens: Int, _ reply: Int, _ step: Int = 128) -> Bool {
+        func usesFastPrefill(_ tokens: Int, _ reply: Int, _ step: Int = 128, raw: Bool = true) -> Bool {
             InklingOptimization.usesFastPrefill(
-                config, promptTokens: tokens, replyTokens: reply, step: step)
+                config, promptTokens: tokens, replyTokens: reply, step: step, raw: raw)
         }
 
         XCTAssertTrue(usesFastPrefill(513, 128))
@@ -17,6 +17,7 @@ final class InklingOptimizationTests: XCTestCase {
         XCTAssertFalse(usesFastPrefill(2049, 128))
         XCTAssertFalse(usesFastPrefill(2048, 6145))
         XCTAssertFalse(usesFastPrefill(2048, 128, 16))
+        XCTAssertFalse(usesFastPrefill(2048, 128, raw: false))
         config.automaticInklingPrefill = false
         XCTAssertFalse(usesFastPrefill(2048, 128))
         config.automaticInklingPrefill = true

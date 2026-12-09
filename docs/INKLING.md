@@ -47,11 +47,12 @@ attention caches and full history in the global attention caches.
 
 On the M1 Max profile with at least 32 GiB of unified memory and macOS 26.2
 or later, Mei automatically uses the tuned Metal kernels for the pinned
-vocabulary-Q4 checkpoint. For eligible resident chats and completions, it
+vocabulary-Q4 checkpoint. For eligible resident raw completions, it
 chooses 512-token prefill chunks. On the 32 GiB test Mac, a raw request with
-2,048 input tokens and 128 output tokens took 7.38 seconds, down from 12.17
-seconds. The paired chat fixture fell from 13.04 to 7.43 seconds. Generated
-greedy replies matched on both fixtures.
+2,048 input tokens and 128 output tokens took 7.38 seconds, down from 12.20
+seconds. Greedy continuations matched. Chat sessions keep the 128-token
+prefill geometry and use the reference decode router with the compatible
+Metal fusions.
 
 Use the status endpoint to see the configured ceiling and current headroom. To set a different limit
 on a machine with more headroom, pass it explicitly, for example:
