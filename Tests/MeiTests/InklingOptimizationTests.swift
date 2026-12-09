@@ -34,4 +34,11 @@ final class InklingOptimizationTests: XCTestCase {
             config, cpuBrand: "Apple M1 Max", memory: 32 << 30,
             environment: [:], supportsMPP: true))
     }
+
+    func testCompactDecodeKeepsTheQualifiedRouter() {
+        let defaults = InklingOptimization.compactDecode.kernelDefaults
+        XCTAssertEqual(defaults["VMLX_INKLING_FUSED_KV_CONV_NORM"], "1")
+        XCTAssertNil(defaults["VMLX_INKLING_FUSED_DECODE_ROUTER"])
+        XCTAssertNil(defaults["VMLX_INKLING_MIXED_DECODE_ROUTER"])
+    }
 }

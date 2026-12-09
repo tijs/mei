@@ -9,9 +9,10 @@ an M1 Max with at least 32 GiB of unified memory and macOS 26.2 or later.
 The vocabulary-Q4 profile uses grouped NVFP4 and MXFP8 expert kernels,
 tiled attention, fused routing, and earlier Metal submission in the
 shared MLX runtime. It uses 512-token prefill chunks for eligible resident
-requests. Compact Inkling uses the compatible decode fusions and retains
-its 16-token prefill geometry and 4,096-token context. The original bundle
-uses the measured relative-mask and key/value convolution fusions.
+requests. Compact Inkling keeps its existing router and uses the compatible
+attention, convolution, and normalization fusions. It retains its 16-token
+prefill geometry and 4,096-token context. The original bundle uses the
+measured relative-mask and key/value convolution fusions.
 
 ## Measured vocabulary-Q4 performance
 
@@ -38,14 +39,16 @@ the two weight formats.
 
 ## Decode on the original and compact checkpoints
 
-The initial paired chat screens used 38 input tokens for short chat and
+The paired chat comparisons used 38 input tokens for short chat and
 1,870 input tokens for loaded chat, with a 128-token output budget.
 Greedy continuations, reasoning text, and token counts matched.
 
 | Checkpoint | Short chat | Loaded chat |
 | --- | ---: | ---: |
-| Original publisher weights | 5.89 → 5.75 s | 14.00 → 13.82 s |
-| Compact 2-bit weights | 5.45 → 4.74 s | 35.83 → 34.11 s |
+| Original publisher weights | 5.90 → 5.75 s | 14.06 → 13.80 s |
+| Compact 2-bit weights | 5.47 → 4.85 s | 35.80 → 34.32 s |
+
+Each checkpoint used ten samples per case and setting.
 
 Gemma 4, Groot, Qwen 3.6 text and vision, Ornith, and Qwen4 retain their
 existing automatic profiles. In paired short and loaded chat tests, an

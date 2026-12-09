@@ -40,10 +40,13 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
         "VMLX_INKLING_FUSED_KV_CONV": "1",
     ]
 
-    private static let decodeDefaults = originalDecodeDefaults.merging([
-        "VMLX_INKLING_FUSED_DECODE_ROUTER": "1",
+    private static let compactDecodeDefaults = originalDecodeDefaults.merging([
         "VMLX_INKLING_FUSED_KV_CONV_NORM": "1",
         "VMLX_INKLING_FUSED_L2_CLIP": "1",
+    ]) { current, _ in current }
+
+    private static let vocabularyDecodeDefaults = compactDecodeDefaults.merging([
+        "VMLX_INKLING_FUSED_DECODE_ROUTER": "1",
         "VMLX_INKLING_MIXED_DECODE_ROUTER": "1",
     ]) { current, _ in current }
 
@@ -98,8 +101,8 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
 
     var kernelDefaults: [String: String] {
         switch self {
-        case .vocabularyQ4: Self.decodeDefaults.merging(Self.vocabularyDefaults) { current, _ in current }
-        case .compactDecode: Self.decodeDefaults
+        case .vocabularyQ4: Self.vocabularyDecodeDefaults.merging(Self.vocabularyDefaults) { current, _ in current }
+        case .compactDecode: Self.compactDecodeDefaults
         case .originalDecode: Self.originalDecodeDefaults
         }
     }
