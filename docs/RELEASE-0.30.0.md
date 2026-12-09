@@ -40,6 +40,11 @@ measurement on the same input and output lengths. Mei used vocabulary Q4
 and Strata used SQv2-20, so that comparison includes differences between
 the two weight formats.
 
+The packaged Q4 server also accepted 49,151 input tokens and one output
+token through SSD-backed KV, released its disk reservation, and rejected a
+request one token over the limit. The prefix cache reused 1,024 tokens for
+both a repeated prompt and a growing chat with an eligible first turn.
+
 ## Decode on the original and compact checkpoints
 
 The paired chat comparisons used 38 input tokens for short chat and
