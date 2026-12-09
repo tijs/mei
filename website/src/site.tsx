@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { modelFamilies, models, modelCommands, release, starterModel } from "./data.js";
+import { modelFamilies, models, modelCommands, latestReleaseUrl, starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 import { ExplainerPage, SystemDiagram } from "./explainer.js";
 import { BenchmarkComparison } from "./benchmark-comparison.js";
@@ -44,14 +44,12 @@ function ModelOption({ model }: { model: (typeof models)[number] }) {
       <h5>{model.variant}</h5>
       <p class="model-size">{model.fullName}</p>
       <p class="model-description">{model.description}</p>
-      <p class="model-preparation">{model.preparation}</p>
       <div class="model-links">
         <a href={`https://huggingface.co/${model.repo}`}>Preparation notes ↗</a>
         <a href={`https://huggingface.co/${model.repo}/tree/${model.revision}`}>Files used by Mei ↗</a>
       </div>
       <details class="profile">
         <summary>Download and run<span class="sr-only"> {model.name}</span></summary>
-        <p>{model.automaticSettings}</p>
         <Code label={`${model.name} model commands`}>{modelCommands(model)}</Code>
       </details>
     </article>
@@ -93,13 +91,12 @@ function Page({ base }: { base: string }) {
               </p>
               <p class="hero-detail">
                 Native Swift, powered by MLX. No Python environment required.
-                Tested on an M1 Max with 32 GB of memory.
               </p>
               <a class="button" href="#get-started">
                 Get started <Icon name="arrow" />
               </a>
               <span class="hero-footnote">
-                <a href={release.url}>Mei {release.version}</a> · Apple Silicon · macOS 15+ · MIT licensed
+                Apple Silicon · macOS 15+ · MIT licensed
               </span>
             </div>
           </section>
@@ -166,9 +163,7 @@ function Page({ base }: { base: string }) {
               </div>
               <p>Choose a model family, then pick the version that fits your Mac and the work you do.</p>
             </div>
-            <p class="model-memory-note">
-              <strong>On 16 GB Macs, start with Gemma.</strong> Its fit estimate uses measurements on a 32 GiB M1 Max and reserves 4 GiB for macOS and apps and 1 GiB for uncertainty.
-              Gemma also leaves more room for other apps on a 24 GB Mac.{" "}
+            <p class="model-section-links">
               <a href="#context">Set up Mei ↗</a>{" · "}
               <a href="#benchmarks">Compare benchmark results ↗</a>
             </p>
@@ -214,13 +209,6 @@ function Page({ base }: { base: string }) {
             ))}
           </section>
           <BenchmarkComparison />
-          <section class="section wrap" id="results" aria-labelledby="release-title">
-            <div class="section-heading">
-              <div><h2 id="release-title">Latest release: Mei {release.version}</h2></div>
-              <p>Choose a model and save its startup settings with <a href="#context">Mei setup ↗</a>.</p>
-            </div>
-            <p><a href={release.url}>Read the full release notes ↗</a> · <a href={`https://github.com/tijs/mei/blob/v${release.version}/docs/benchmarks/INKLING-0.27.0.md`}>Compare all three Inkling profiles with Mei 0.26.0 ↗</a></p>
-          </section>
           <section class="section wrap engine">
             <div>
               <h2>How Mei runs models</h2>
@@ -236,16 +224,9 @@ function Page({ base }: { base: string }) {
                 Python or manage a Python environment to use it.
               </p>
               <p>
-                It can stream generated text and return tool calls. Gemma,
-                Groot, Qwen and Ornith can also produce JSON using supported
-                schema rules. Mei reads long prompts in chunks to limit memory
-                use.
-              </p>
-              <p>
-                We test on an M1 Max with 32 GB of memory. Other Apple Silicon
-                Macs can run Mei too. The model you can run and its speed depend
-                on your Mac’s memory, the length of the prompt and the work you
-                ask it to do.
+                Mei can stream text and return tool calls. Structured output
+                depends on the model. Mei processes long prompts in chunks to
+                limit memory use.
               </p>
               <p>
                 <a href={`${base}how-mei-fits/`}>
@@ -277,13 +258,13 @@ function Page({ base }: { base: string }) {
                 <span class="step-number">01</span>
                 <h3>Install Mei</h3>
                 <p>
-                  This installs stable <a href={release.url}>Mei {release.version}</a>.
-                  You need an Apple Silicon Mac running macOS 15 or later.
+                  Use Homebrew on an Apple Silicon Mac running macOS 15 or later.
                 </p>
                 <Code label="Install Mei">{"brew install tijs/tap/mei"}</Code>
                 <p class="small">
-                  Manual install: <a href={release.archive}>Apple Silicon archive</a>{" "}
-                  and <a href={`${release.archive}.sha256`}>checksum</a>.
+                  For a manual install, get the Apple Silicon archive and its SHA-256 checksum
+                  from the <a href={latestReleaseUrl}>latest release ↗</a>. Verify the checksum,
+                  unpack the archive and run <code>bin/mei</code> from the bundle.
                 </p>
               </article>
               <article>
@@ -302,8 +283,9 @@ function Page({ base }: { base: string }) {
                   {modelCommands(starterModel)}
                 </Code>
                 <p class="small">
-                  Setup saves your choices. Stop Mei with Ctrl-C before
-                  switching models.
+                  Setup saves your model and settings. Wait for Mei to print{" "}
+                  <code>listening on http://127.0.0.1:8024</code> before sending a request.
+                  Stop Mei with Ctrl-C before switching models.
                 </p>
               </article>
               <article>
@@ -328,7 +310,7 @@ function Page({ base }: { base: string }) {
                       connects, it checks whether the selected model can handle
                       tool calls and structured responses.
                     </p>
-                    <a href={`${github}/blob/main/docs/COCORE.md`}>
+                    <a href={`${github}/blob/main/docs/COCORE.md#engine-map-key-must-equal-the-served-model-id`}>
                       CoCore setup instructions ↗
                     </a>
                   </div>
@@ -347,10 +329,10 @@ function Page({ base }: { base: string }) {
               <p>Setup shows the model ID and limits to use in your client. If a model needs downloading, setup prints the command. <a href={`${github}/blob/main/docs/RUNTIME-POLICIES.md#choose-a-context-limit`}>Advanced context settings ↗</a></p>
             </section>
             <div class="start-links">
-              <a class="button" href={release.url}>
-                Get Mei {release.version} <Icon name="arrow" />
+              <a class="button" href={latestReleaseUrl}>
+                Get Mei <Icon name="arrow" />
               </a>
-              <a class="text-link" href={`${github}#quickstart`}>
+              <a class="text-link" href={`${github}#get-started`}>
                 Read the full quickstart ↗
               </a>
             </div>

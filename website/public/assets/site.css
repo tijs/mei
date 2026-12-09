@@ -273,7 +273,7 @@ p + p {
   grid-template-columns: repeat(auto-fit, minmax(min(270px, 100%), 1fr));
   gap: 36px;
 }
-.model-memory-note {
+.model-section-links {
   max-width: 72ch;
   margin-bottom: 44px;
   font-size: 15px;
@@ -331,10 +331,8 @@ p + p {
 .model > .model-description {
   margin-top: 14px;
   flex: 1;
-}
-.model > .model-description,
-.model > .model-preparation {
   max-width: 70ch;
+  margin-bottom: 18px;
 }
 .model-fact {
   display: flex;
@@ -355,12 +353,6 @@ p + p {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 20px;
-}
-.model > .model-preparation {
-  flex: none;
-  margin: 12px 0 18px;
-  font-size: 13px;
-  color: var(--muted);
 }
 .model-links a {
   display: inline-flex;

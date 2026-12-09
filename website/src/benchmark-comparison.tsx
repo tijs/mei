@@ -10,7 +10,7 @@ export function BenchmarkComparison() {
     <section class="section wrap" id="benchmarks" aria-labelledby="benchmark-title">
       <div class="section-heading">
         <h2 id="benchmark-title">Model benchmark results</h2>
-        <p>Mei 0.26.0 on a 32 GiB M1 Max. Each profile uses its own context window in the same benchmark harness.</p>
+        <p>Recorded with Mei 0.26.0 on a 32 GiB M1 Max. Each profile uses its own context window in the same benchmark harness.</p>
       </div>
       {benchmarkResults.length < models.length && (
         <p>These are the first results for the two compact profiles. The remaining profiles are being retested.</p>

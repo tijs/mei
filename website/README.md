@@ -31,14 +31,13 @@ GitHub Actions builds and publishes it. There is intentionally no CNAME file.
 
 ## Updating content
 
-`src/data.ts` defines the current stable release links, pinned model downloads,
-and serving examples. The home page covers installation, client setup, supported
-models, and the latest release, including Inkling's context and feature limits.
+`src/data.ts` defines the latest-release URL, pinned model downloads and serving
+examples. Installation links to GitHub’s latest stable release, which provides
+the archive and its checksum.
 
-When updating the release, verify the published tag, archive and checksum, then
-update the model revisions, examples and qualification claims together. Keep
-claims scoped to the tested model, runtime and hardware; do not present unfinished
-qualifications as completed results.
+Update model cards when changes affect which variant a reader should choose or
+how to run it. Put release-specific measurements in the benchmark section and
+its linked report.
 
 Historical benchmark evidence remains in `public/data/` in the repository.
 The build excludes that directory from the published site. The old comparison

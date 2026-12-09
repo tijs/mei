@@ -1,3 +1,4 @@
+import { starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 
 export type System = "mei" | "llama";
@@ -249,9 +250,9 @@ export function ExplainerPage({
           >
             <h2 id="connect-title">Connect your app to Mei</h2>
             <p>
-              Start Mei with the model ID <code>groot-19b-a3b-text</code>, as shown in the{" "}
-              <a href={`${base}#get-started`}>installation instructions</a>.
-              Then configure the model provider in your app.
+              Start Mei with the model you selected in <code>mei setup</code>. These
+              examples use <code>{starterModel.profile}</code> from the{" "}
+              <a href={`${base}#get-started`}>installation guide</a>.
             </p>
             <div class="connection-example">
               <h3>OpenAI-compatible client</h3>
@@ -260,7 +261,7 @@ export function ExplainerPage({
                 these settings:
               </p>
               <Code label="OpenAI-compatible client settings">
-                {"Base URL: http://127.0.0.1:8024/v1\nModel ID: groot-19b-a3b-text"}
+                {`Base URL: http://127.0.0.1:8024/v1\nModel ID: ${starterModel.profile}`}
               </Code>
               <p>
                 The model ID must match the ID Mei serves. The app also needs to
@@ -275,11 +276,11 @@ export function ExplainerPage({
                 <code>~/.cocore/engine-map</code>:
               </p>
               <Code label="CoCore engine map">
-                {"groot-19b-a3b-text = http://127.0.0.1:8024"}
+                {`${starterModel.profile} = http://127.0.0.1:8024`}
               </Code>
               <p>
                 CoCore checks the model’s capabilities when it connects. See the{" "}
-                <a href="https://github.com/tijs/mei/blob/main/docs/COCORE.md">
+                <a href="https://github.com/tijs/mei/blob/main/docs/COCORE.md#engine-map-key-must-equal-the-served-model-id">
                   CoCore setup instructions
                 </a>{" "}
                 for the complete configuration.

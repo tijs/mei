@@ -1,3 +1,5 @@
+import { latestReleaseUrl } from "./data.js";
+
 const github = "https://github.com/tijs/mei";
 
 export function SiteHead({
@@ -82,7 +84,7 @@ export function SiteHeader({
         How Mei fits
       </a>
       <a href={`${base}#models`}>Models</a>
-      <a href={`${base}#results`}>Latest release</a>
+      <a href={latestReleaseUrl}>Latest release ↗</a>
       <a href={`${base}#get-started`}>Get started</a>
       <a href={github}>GitHub ↗</a>
     </>

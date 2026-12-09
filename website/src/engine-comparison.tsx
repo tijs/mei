@@ -1,4 +1,4 @@
-import snapshot from "../../docs/benchmarks/mei-0.27.0-omlx-0.8.5.json";
+import snapshot from "../../docs/benchmarks/mei-0.30.0-omlx-0.8.5.json";
 
 // Three measured requests per launch, two launches per engine.
 function median(samples: { seconds: number }[]) {
@@ -46,9 +46,8 @@ export function EngineComparison() {
           ))}
         </figure>
         <p class="chart-method">
-          December 6, 2026: Mei {snapshot.mei} and oMLX {snapshot.omlx}.
-          One request at a time, with the model already loaded and prompt caching off.
-          Both engines completed the requested count from 1 to 100. Some replies differed after the list.
+          Mei {snapshot.mei} and oMLX {snapshot.omlx}. One warm request at a time, with prompt caching off.
+          oMLX used its DSpark drafter for both Inkling profiles.
         </p>
         <a class="text-link" href="https://github.com/tijs/mei/blob/main/docs/MEI-OMLX-COMPARISON.md">See the tested builds and method on GitHub ↗</a>
       </div>

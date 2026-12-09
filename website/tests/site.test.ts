@@ -2,29 +2,27 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
-import { modelCommands, modelFamilies, models, release, starterModel } from "../src/data.js";
+import { modelCommands, modelFamilies, models, latestReleaseUrl, starterModel } from "../src/data.js";
 import { benchmarkReport, benchmarkResults } from "../src/benchmark-results.js";
 import { engineTimings } from "../src/engine-comparison.js";
 
-test("current release matches the binary version and model examples use automatic settings", async () => {
-  const config = readFileSync(new URL("../../Sources/MeiCore/ServerConfig.swift", import.meta.url), "utf8");
-  assert.equal(config.match(/static let version = "([^"]+)"/)?.[1], release.version);
+test("installation links to the latest release and model examples use setup", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
-  assert.ok(html.includes(`href="${release.url}"`));
-  assert.ok(html.includes(`href="${release.archive}"`));
-  assert.ok(html.includes(`href="${release.archive}.sha256"`));
-  assert.ok(html.includes("/docs/benchmarks/INKLING-0.27.0.md"));
+  assert.ok(html.includes(`href="${latestReleaseUrl}">Latest release ↗</a>`));
+  assert.ok(html.includes('href="https://github.com/tijs/mei#get-started"'));
+  const install = html.split('id="get-started"')[1];
+  assert.ok(install.includes(latestReleaseUrl));
+  assert.doesNotMatch(install, /Mei \d+\.\d+\.\d+|releases\/download\/v/);
   for (const model of models) {
     const card = html.split(`<article class="model" id="${model.id}">`)[1]?.split("</article>")[0];
     assert.ok(card, `missing shared model card for ${model.id}`);
     assert.ok(card.includes(`Download and run<span class="sr-only"> ${model.name}</span>`));
     assert.ok(card.includes(`mei pull ${model.profile}\nmei setup --model ${model.profile}\nmei`));
-    assert.ok(card.includes(model.automaticSettings));
+    assert.ok(card.includes(model.description));
   }
   assert.ok(!html.includes("--model-profile"));
   assert.ok(html.includes("/assets/model-inkling-cobalt.png"));
   assert.ok(readFileSync(new URL("../public/assets/model-inkling-cobalt.png", import.meta.url)).length > 0);
-  assert.ok(html.includes("On 16 GB Macs, start with Gemma."));
   assert.ok(html.includes("mei setup\nmei"));
   const quickstart = html.split('id="get-started"')[1];
   assert.ok(quickstart.includes(modelCommands(starterModel)));
@@ -88,12 +86,12 @@ test("the model benchmark table links each tested profile and its evidence", asy
   }
 });
 
-test("the historical engine comparison appears before model recommendations", async () => {
+test("the engine comparison appears before model recommendations", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
   const chartAt = html.indexOf('id="engine-comparison"');
   assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
   const chart = html.slice(chartAt).split("</section>")[0];
-  assert.ok(chart.includes("Mei 0.27.0 and oMLX 0.8.5"));
+  assert.ok(chart.includes("Mei 0.30.0 and oMLX 0.8.5"));
   assert.equal(engineTimings.length, 6);
   assert.ok(chart.includes("six requests per engine and model"));
   for (const { id, model, mei, omlx } of engineTimings) {
@@ -142,7 +140,7 @@ test("explainer comparison has full-page fallbacks and separate client/CoCore se
     ).text();
     assert.ok(mei.includes('id="system-diagram"'));
     assert.ok(mei.includes("http://127.0.0.1:8024/v1"));
-    assert.ok(mei.includes("groot-19b-a3b-text = http://127.0.0.1:8024</code>"));
+    assert.ok(mei.includes(`${starterModel.profile} = http://127.0.0.1:8024</code>`));
     assert.ok(!mei.includes("Osaurus"));
     assert.ok(llama.includes("A compatible model in GGUF format."));
     for (const html of [mei, llama]) {
