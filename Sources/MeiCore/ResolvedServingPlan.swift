@@ -17,14 +17,24 @@ public struct ResolvedServingPlan: Sendable {
         try self.init(resolved: config)
     }
 
-    private init(resolved config: ServerConfig) throws {
+    private init(resolved requested: ServerConfig) throws {
+        var config = requested
         try config.validateActiveKVSpillDirectory()
+        if #available(macOS 26.2, *) {
+            config.inklingOptimization = InklingOptimization.select(
+                config, cpuBrand: InklingSupport.cpuBrand, memory: ProcessInfo.processInfo.physicalMemory,
+                environment: ProcessInfo.processInfo.environment, supportsMPP: true)
+        }
         self.config = config
     }
 
     /// Loader-only: the same switches must govern CLI and library launches.
     func applyRuntimeEnvironment() {
         if config.isInklingMini {
+            if let optimization = config.inklingOptimization {
+                for (name, value) in optimization.kernelDefaults { setenv(name, value, 0) }
+                print("mei: automatic Inkling \(optimization.description) optimization selected")
+            }
             let kernelCap = InklingSupport.runtimeContextCap(config)
             InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
             print("mei: Inkling 2 Mini text profile selected")

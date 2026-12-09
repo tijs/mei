@@ -702,6 +702,15 @@ public actor Engine {
         let cache: [any KVCache]
         if let spilledCache {
             cache = spilledCache
+        } else if let inkling = model as? Inkling2LoopModel,
+                  InklingOptimization.usesFastPrefill(
+                    config, promptTokens: tokens.count, replyTokens: placement.reply,
+                    step: parameters.prefillStepSize) {
+            parameters.prefillStepSize = InklingOptimization.step
+            cache = inkling.newIndexedPrefillCache()
+            if config.logRequests {
+                print("mei: automatic Inkling indexed prefill uses \(InklingOptimization.step) rows")
+            }
         } else if raw, config.greedyCompletionPrefillStepSize == 256,
            parameters.prefillStepSize == 256,
            InklingSupport.useIndexedHistory(promptTokens: tokens.count, outputBudget: parameters.maxTokens ?? 0),

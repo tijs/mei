@@ -1,0 +1,46 @@
+# Mei 0.30.0
+
+Mei chooses tuned Metal kernels when you start a qualified Inkling model.
+Pass `inkling-2-mini-mei-q4`, `inkling-2-mini`, or `inkling-2-mini-2bit`
+to `mei --model`, or save your model with `mei setup` and start Mei on its
+own. The new defaults target the pinned checkpoints on
+an M1 Max with at least 32 GiB of unified memory and macOS 26.2 or later.
+
+The vocabulary-Q4 profile uses grouped NVFP4 and MXFP8 expert kernels,
+tiled attention, fused routing, and earlier Metal submission in the
+shared MLX runtime. It uses 512-token prefill chunks for eligible resident
+requests. Compact Inkling uses the compatible decode fusions and retains
+its 16-token prefill geometry and 4,096-token context. The original bundle
+uses the measured relative-mask and key/value convolution fusions.
+
+## Measured vocabulary-Q4 performance
+
+Tests ran on a 32 GiB M1 Max with macOS 27.2.1 using the same binary and
+checkpoint for both arms. Values are median end-to-end response times over
+three warmed requests per arm, all with prefix reuse off.
+
+| Request | Input / output tokens | Earlier path | Tuned path |
+| --- | ---: | ---: | ---: |
+| Short raw completion | 16 / 128 | 4.42 s | 3.47 s |
+| Loaded raw completion | 2,048 / 128 | 12.17 s | 7.38 s |
+| Loaded chat | 1,870 / 128 | 13.04 s | 7.43 s |
+
+For the 2,048-token prompt, prefill rose from 276 to 509 tokens/s and
+generation rose from 27.02 to 38.27 tokens/s. Greedy continuations and
+token counts matched. Both sampled seeds matched, and the streaming tool
+round trip and cancellation recovery passed. Peak process memory was
+22.18 GiB with the tuned kernels and 21.09 GiB with the earlier path.
+
+The 7.38-second raw result matches the earlier 7.39-second tuned Strata
+measurement on the same input and output lengths. Mei used vocabulary Q4
+and Strata used SQv2-20, so that comparison includes differences between
+the two weight formats.
+
+Gemma 4, Groot, Qwen 3.6 text and vision, Ornith, and Qwen4 retain their
+existing automatic profiles. In paired short and loaded chat tests, an
+allocator-cache policy shared across these models produced no material
+speed gain. The Qwen 3.6 vision check also identified the color in its
+image fixture.
+
+The grouped expert shaders adapt the [Strata Metal implementation](https://github.com/Niko1221/Strata/tree/b7b6acacd3093b2e7578d3643f754e077b9595db).
+The port was informed by [Chris Patil's Inkling 2 Mini tuning experiments](https://github.com/chrispatil/inkling-2-mini-metal-kernel-tuning).

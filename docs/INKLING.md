@@ -45,6 +45,14 @@ contain 18.19 GB of tensor data. The embedding and output projection use
 NVFP4 and MXFP8 weights and scales. Mei keeps 1,024 tokens in the local
 attention caches and full history in the global attention caches.
 
+On the M1 Max profile with at least 32 GiB of unified memory and macOS 26.2
+or later, Mei automatically uses the tuned Metal kernels for the pinned
+vocabulary-Q4 checkpoint. For eligible resident chats and completions, it
+chooses 512-token prefill chunks. On the 32 GiB test Mac, a raw request with
+2,048 input tokens and 128 output tokens took 7.38 seconds, down from 12.17
+seconds. The paired chat fixture fell from 13.04 to 7.43 seconds. Generated
+greedy replies matched on both fixtures.
+
 Use the status endpoint to see the configured ceiling and current headroom. To set a different limit
 on a machine with more headroom, pass it explicitly, for example:
 
@@ -100,7 +108,13 @@ Greedy raw Q4 completions on the qualified M1 Max profile use indexed KV writes 
 
 For greedy raw completions at the automatic 256-token prefill step, the same Q4 profile shares each depth state’s normalization across its learned queries. With the eight-bit projections already enabled, this increased median generation from 25.00 to 27.12 tokens/s for a 2,048-token prompt. Set `VMLX_INKLING_DEPTH_MIX=0` to use the original reduction order. Both the reduction order and the weight precision can change a generated continuation.
 
-With the Q4 bundle on an M1 Max with at least 32 GiB of memory and a context cap of 26,624 or less, raw `/v1/completions` requests at temperature zero use a 256-token prefill step. For a 2,048-token prompt, median prefill time fell from 8.91 to 7.51 seconds over ten measurements per setting. All measured greedy completions matched. Chat and sampled requests use the 128-token default. Set `--prefill-step-size 128` to use the same step for every request. The status endpoint reports the raw greedy override as `greedyCompletionPrefillStepSize` when active.
+The earlier Q4 prefill defaults still apply when Mei cannot select the tuned
+512-token prefill. On the qualified M1 Max profile, temperature-zero raw
+`/v1/completions` requests use a 256-token step and chat and sampled requests
+use a 128-token step. In the 256-token qualification, median prefill time for a
+2,048-token prompt fell from 8.91 to 7.51 seconds over ten measurements per
+setting. All measured greedy completions matched. The status endpoint reports
+the raw greedy override as `greedyCompletionPrefillStepSize`.
 
 Across two fresh processes per bundle, peak physical footprint was 20.19–20.21 GiB with Q4 and 21.48–21.95 GiB with the original weights. Median decode across ten measurements per prompt rose from 23.85 to 24.52 tokens/s for short input and from 20.21 to 20.44 tokens/s for 2,048 input tokens.
 

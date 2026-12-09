@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.29.0"
+    public static let version = "0.30.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -42,6 +42,8 @@ public struct ServerConfig: Sendable {
     internal private(set) var selectedQwen4TextPreset = false
     public private(set) var modelTuningWasDetected: Bool = false
     public var prefillStepSize: Int = 64
+    var inklingOptimization: InklingOptimization?
+    var automaticInklingPrefill = true
     public internal(set) var greedyCompletionPrefillStepSize: Int?
 
     func completionPrefillStep(temperature: Float) -> Int {
@@ -326,6 +328,7 @@ public extension ServerConfig {
             case "--prefill-step-size":
                 config.prefillStepSize = try parseInt(flag, value())
                 prefillStepSizeExplicit = true
+                config.automaticInklingPrefill = false
             case "--kv-bits":
                 config.kvBits = try parseInt(flag, value())
             case "--kv-group-size":

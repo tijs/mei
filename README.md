@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.29.0 release notes](docs/RELEASE-0.29.0.md) cover the optional Qwen4 JANG_4M text profile, its measured context, and model loading improvements.
+[Mei 0.30.0 release notes](docs/RELEASE-0.30.0.md) cover automatic Metal tuning for Inkling models and the measured response times.
 
 ## What you need
 

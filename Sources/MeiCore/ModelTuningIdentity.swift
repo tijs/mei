@@ -58,7 +58,7 @@ enum ModelTuningIdentity {
         return detect(hashes: hashes, candidates: candidates)
     }
 
-    static func metadataHashes(modelDirectory: String) -> [String: String]? {
+    static func metadataHashes(modelDirectory: String, files: [String] = Self.files) -> [String: String]? {
         var hashes = [String: String]()
         for name in files {
             let url = URL(fileURLWithPath: modelDirectory).appendingPathComponent(name)
