@@ -2,7 +2,7 @@
 
 All notable changes to Mei are documented here.
 
-## [0.30.0] - Unreleased
+## [0.30.0] - 2026-12-09
 
 - Select tuned Metal kernels automatically for Inkling 2 Mini vocabulary Q4 on the qualified M1 Max profile. In paired tests, a 2,048-input, 128-output raw completion fell from 12.18 to 7.38 seconds. Loaded chat fell from 13.09 to 10.57 seconds. Greedy continuations and chat reasoning matched.
 - Select the compatible Inkling decode fusions automatically for the original publisher checkpoint and the compact 2-bit checkpoint.
