@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.30.0"
+    public static let version = "0.30.1"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -473,7 +473,7 @@ public extension ServerConfig {
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
             let configPath = URL(fileURLWithPath: directory).appendingPathComponent("config.json").path
             guard FileManager.default.isReadableFile(atPath: configPath) else {
-                throw ConfigError.invalidValue("model '\(selectedModel)' is missing from \(directory); run mei pull \(selectedModel)")
+                throw ConfigError.invalidValue("model '\(selectedModel)' is missing from \(directory); run mei pull \(artifact.name)")
             }
             modelDirectory = directory
         }

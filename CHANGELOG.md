@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [0.30.1] - 2026-12-10
+
+- Make vocabulary Q4 the standard Inkling 2 Mini download and setup choice. It uses 4-bit embedding and output weights to save memory and retains the original expert weights. The 2-bit profile remains available for lower memory use.
+- If you saved the original Inkling in setup, run `mei pull inkling-2-mini-mei-q4` and `mei setup --model inkling-2-mini-mei-q4` to switch. Existing compatible checkpoints can still be opened with `--model-dir`.
+
 ## [0.30.0] - 2026-12-09
 
 - Select tuned Metal kernels automatically for Inkling 2 Mini vocabulary Q4 on the qualified M1 Max profile. In paired tests, a 2,048-input, 128-output raw completion fell from 12.18 to 7.38 seconds. Loaded chat fell from 13.09 to 10.57 seconds. Greedy continuations and chat reasoning matched.

@@ -34,7 +34,7 @@ export function BenchmarkComparison() {
               return (
                 <tr>
                   <th scope="row">
-                    {model ? <a href={`#${model.id}`}>{model.name}</a> : result.profile}
+                    {model ? <a href={`#${model.id}`}>{model.name}</a> : (result.name ?? result.profile)}
                     {!!result.criticalSafetyFailures && (
                       <><br /><a href={`${benchmarkReport}#run-evidence`}>Critical failure in synthetic test ↗</a></>
                     )}

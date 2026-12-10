@@ -39,7 +39,8 @@ test("model families group their available memory tiers and share artwork", asyn
   const html = await (await createSite("/").request("https://test.local/")).text();
   assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma"]);
   assert.doesNotMatch(html, /id="family-inkling-16"/);
-  assert.match(html, /id="family-inkling-32"[^>]*>[^<]*<\/h4>.*?id="inkling-2bit"/s);
+  assert.deepEqual(models.filter(({ family }) => family === "inkling").map(({ profile }) => profile),
+    ["inkling-2-mini-mei-q4", "inkling-2-mini-2bit"]);
   for (const family of modelFamilies) {
     const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
       ?.split("</section>")[0];
@@ -68,7 +69,7 @@ test("retired comparison routes no longer serve old release details", async () =
     assert.equal((await site.request(`https://test.local${path}`)).status, 404);
 });
 
-test("the model benchmark table links each tested profile and its evidence", async () => {
+test("the model benchmark table identifies each tested profile and its evidence", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
@@ -77,8 +78,8 @@ test("the model benchmark table links each tested profile and its evidence", asy
   assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
   for (const result of benchmarkResults) {
     const model = models.find(({ profile }) => profile === result.profile);
-    assert.ok(model);
-    const row = comparison.split(`href="#${model.id}"`)[1]?.split("</tr>")[0];
+    const rowLabel = model ? `href="#${model.id}"` : `<th scope="row">${result.name}`;
+    const row = comparison.split(rowLabel)[1]?.split("</tr>")[0];
     assert.ok(row);
     if (result.household !== null) assert.ok(row.includes(`<td>${result.household}/12</td>`));
     if (result.python !== null) assert.ok(row.includes(`<td>${result.python}/3</td>`));

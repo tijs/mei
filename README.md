@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 0.30.0 release notes](docs/RELEASE-0.30.0.md) cover automatic Metal tuning for Inkling models and the measured response times.
+See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
 
@@ -120,9 +120,8 @@ These named profiles can be downloaded with `mei pull <profile>`:
 | Model | Profile | Input |
 |---|---|---|
 | Gemma 4 E4B 4-bit | `gemma-4-e4b-4bit` | Text |
-| Inkling 2 Mini 2-bit | `inkling-2-mini-2bit` | Text |
-| Inkling 2 Mini | `inkling-2-mini` | Text |
 | Inkling 2 Mini, Mei vocabulary Q4 | `inkling-2-mini-mei-q4` | Text |
+| Inkling 2 Mini 2-bit | `inkling-2-mini-2bit` | Text |
 | Groot 19B-A3B | `groot-19b-a3b-text` | Text |
 | Qwen3.6 35B-A3B, text-only | `qwen3.6-35b-a3b-text` | Text |
 | Ornith 1.5 35B-A3B | `ornith-1.5-35b-a3b` | Text |
@@ -153,14 +152,11 @@ for artifact requirements, preparation steps, and limitations before downloading
 an arbitrary checkpoint. Weights are not included with Mei and have their own
 licenses.
 
-For **Inkling 2 Mini**, the Mei vocabulary Q4 bundle reduces serving memory
-on a 32 GB M1 Max. In Mei 0.17.0, Q4 scored
-20/25 on the task suite versus 22/25 for the original weights. See the
-[model guide](docs/INKLING.md) for both downloads and the context override.
-On a 32 GB M1 Max, repeated requests can reuse their first 1,024 tokens
-with `mei --model inkling-2-mini-mei-q4 --cache-mode memory`. In the chat
-benchmark this reduced repeated prompt processing from 12.02–12.04 to 6.30 seconds.
-The Pi example below uses the original bundle.
+For **Inkling 2 Mini**, start with vocabulary Q4. It compresses the embedding
+and output weights to save memory while retaining the expert weights. Choose
+2-bit if you need more memory for other apps. See the [Inkling guide](docs/INKLING.md)
+for setup and context limits.
+
 The [Mei 0.26.0 model benchmark](https://github.com/tijs/local-model-bench/blob/main/results/MEI_026_COHORT.md)
 reports household, Python and visual task results from a 32 GiB M1 Max.
 The [benchmark archive](https://github.com/tijs/local-model-bench/blob/main/results/AGENT_SUMMARY.md)
@@ -169,14 +165,14 @@ links earlier comparisons.
 ## Use Mei with Pi
 
 [Pi](https://pi.dev/) can connect to Mei through its built-in OpenAI Chat
-Completions provider. This example uses Inkling 2 Mini, a text model with
-streaming tool calls and an example 26,624-token client window for prompts and replies.
-Install Mei 0.16.1 or later and the `hf` CLI. The pinned bundle is about 19.5 GB.
-See the [Inkling guide](docs/INKLING.md).
+Completions provider. This example uses Inkling 2 Mini vocabulary Q4 with
+streaming tool calls. Follow the [install guide](docs/INSTALL.md) to install
+Mei and the `hf` CLI. Set Pi’s context window to the limit reported by Mei.
+The example below uses 26,624 tokens.
 
 ```sh
-mei pull inkling-2-mini
-mei --model inkling-2-mini
+mei pull inkling-2-mini-mei-q4
+mei --model inkling-2-mini-mei-q4
 ```
 
 Add the `mei` provider under `providers` in `~/.pi/agent/models.json`, or
@@ -192,7 +188,7 @@ Pi's credential check. The local Mei server requires no API key.
       "apiKey": "local",
       "compat": { "maxTokensField": "max_tokens" },
       "models": [
-        { "id": "inkling-2-mini", "contextWindow": 26624, "maxTokens": 2048 }
+        { "id": "inkling-2-mini-mei-q4", "contextWindow": 26624, "maxTokens": 2048 }
       ]
     }
   }
@@ -206,7 +202,7 @@ the project's `.pi/settings.json`.
 {
   "compaction": {
     "modelOverrides": {
-      "mei/inkling-2-mini": { "reserveTokens": 2048, "keepRecentTokens": 4096 }
+      "mei/inkling-2-mini-mei-q4": { "reserveTokens": 2048, "keepRecentTokens": 4096 }
     }
   }
 }
@@ -216,8 +212,8 @@ Check text generation from a second terminal, then start Pi in the project
 you want to work on.
 
 ```sh
-pi --model mei/inkling-2-mini --no-tools --no-session -p "Reply with OK."
-pi --model mei/inkling-2-mini
+pi --model mei/inkling-2-mini-mei-q4 --no-tools --no-session -p "Reply with OK."
+pi --model mei/inkling-2-mini-mei-q4
 ```
 
 For a different model, use the ID returned by

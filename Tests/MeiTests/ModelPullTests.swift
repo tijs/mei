@@ -45,20 +45,15 @@ final class ModelPullTests: XCTestCase {
         XCTAssertTrue(dest.hasSuffix("Qwen3.6-35B-A3B-4bit-textonly"), dest)
     }
 
-    func testInklingPullUsesThePinnedTextBundle() throws {
-        let artifact = try XCTUnwrap(ModelPull.Artifact.named("inkling-2-mini"))
-        let plan = ModelPull.Plan(artifact: artifact, destination: "/tmp/inkling-2-mini")
-        XCTAssertEqual(artifact.directoryName, "inkling-2-mini")
-        XCTAssertEqual(plan.arguments, [
-            "download", "nativ-community/Inkling-2-Mini-nvfp4",
-            "--revision", "26f71eef259a1dd7fc476778d67020351e0dfb8c",
-            "--exclude", "mtp.safetensors", "--local-dir", "/tmp/inkling-2-mini",
-        ])
-    }
-
-    func testCustomInklingPullUsesTheMeasuredRevision() throws {
+    func testInklingPullUsesThePinnedQ4BundleForBothNames() throws {
         let name = "inkling-2-mini-mei-q4"
         let artifact = try XCTUnwrap(ModelPull.Artifact.named(name))
+        let alias = try XCTUnwrap(ModelPull.Artifact.named("inkling-2-mini"))
+        XCTAssertEqual(alias.name, name)
+        XCTAssertEqual(alias.repo, artifact.repo)
+        XCTAssertEqual(alias.revision, artifact.revision)
+        XCTAssertEqual(alias.directoryName, artifact.directoryName)
+        XCTAssertFalse(ModelPull.names.contains("inkling-2-mini"))
         let destination = artifact.destination(in: URL(fileURLWithPath: "/tmp"))
         let plan = ModelPull.Plan(artifact: artifact, destination: destination)
         XCTAssertEqual(destination, "/tmp/" + name)

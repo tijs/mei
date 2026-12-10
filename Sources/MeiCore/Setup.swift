@@ -86,13 +86,13 @@ struct SetupProfile {
              description: "Text only. For everyday questions and short drafts when you want to leave more memory for other apps. Its setup window is smaller than Groot’s.",
              memoryTier: 16 << 30, context: 8192, measuredFootprint: 6 << 30,
              testedResponse: "On the M1 Max, short prompts started in under 0.3 seconds and a test reply ran at about 49 tokens per second."),
+        Self(name: ModelPull.inklingQ4Name,
+             description: "Text only. The standard Inkling choice for writing and tool calls on Macs with room for it.",
+             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23_800 << 20),
         Self(name: "inkling-2-mini-2bit",
              description: "Text only. For running Inkling on a Mac with less memory. Its smaller weights can trade some answer quality for room to run.",
              memoryTier: 16 << 30, context: 4096, measuredFootprint: 10_752 << 20,
              testedResponse: "On the M1 Max, short prompts started in under a second and a test reply ran at about 25 tokens per second. A nearly full window took about a minute to read."),
-        Self(name: "inkling-2-mini-mei-q4",
-             description: "Text only. Choose Inkling for writing or tool calls. The smaller vocabulary tables save memory and reply faster than original Inkling in paired tests.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23_800 << 20),
         Self(name: "qwen3.6-35b-a3b-text",
              description: "Text only. Use this Qwen profile for coding and tools. Repeated conversations can start replying sooner by reusing prompt state.",
              memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23 << 30),
@@ -102,9 +102,6 @@ struct SetupProfile {
         Self(name: "qwen3.6-35b-a3b",
              description: "Text and images. Choose this Qwen profile to ask about a screenshot. The text-only Qwen profile has stronger measured tool reliability.",
              memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_575 << 20),
-        Self(name: "inkling-2-mini",
-             description: "Text only. Pick the original Inkling weights for comparison with the vocabulary Q4 version. Original Inkling uses more memory and replies slower in the paired tests.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_570 << 20),
     ]
 
     func window(on hardware: SetupHardware) -> Window? {
@@ -122,10 +119,7 @@ struct SetupProfile {
             return CompactModel.recognized(directory: directory) == compact
                 && compact.isComplete(directory: directory)
         }
-        if name == "inkling-2-mini" {
-            return InklingSupport.profile(directory: directory.path) == .publishedOriginal
-        }
-        if name == "inkling-2-mini-mei-q4" {
+        if name == ModelPull.inklingQ4Name {
             return SpillContextLimits.qualifiedCap(directory: directory.path, cpuBrand: "Apple M1 Max",
                                                    memory: 32 << 30) == 49_152
         }
@@ -145,8 +139,9 @@ public enum MeiSetup {
         if arguments.isEmpty {
             preselection = nil
         } else if arguments.count == 2, arguments[0] == "--model",
-                  SetupProfile.all.contains(where: { $0.name == arguments[1] }) {
-            preselection = arguments[1]
+                  let name = ModelPull.Artifact.named(arguments[1])?.name,
+                  SetupProfile.all.contains(where: { $0.name == name }) {
+            preselection = name
         } else {
             throw ConfigError.invalidValue(usage)
         }
@@ -191,7 +186,8 @@ public enum MeiSetup {
         if let preselection, !choices.contains(where: { $0.profile.name == preselection }) {
             write("\(preselection) needs more memory than is available on this Mac right now.")
         }
-        var defaultModel = choices.firstIndex { $0.profile.name == (preselection ?? existing?.defaultModel) } ?? 0
+        let savedName = existing.flatMap { ModelPull.Artifact.named($0.defaultModel)?.name }
+        var defaultModel = choices.firstIndex { $0.profile.name == (preselection ?? savedName) } ?? 0
         var defaultUsage = SetupUsage.allCases.firstIndex { $0 == existing?.setup?.usage } ?? 0
         choicesLoop: while true {
             write("Which model do you want to use?")

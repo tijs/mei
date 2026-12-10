@@ -83,7 +83,7 @@ final class InklingSupportTests: XCTestCase {
         XCTAssertEqual(c.topP, 1)
         XCTAssertEqual(c.topK, 0)
         let cache = directory.deletingLastPathComponent().appendingPathComponent(UUID().uuidString)
-        let namedDirectory = cache.appendingPathComponent("inkling-2-mini")
+        let namedDirectory = cache.appendingPathComponent("inkling-2-mini-mei-q4")
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: cache) }
         try FileManager.default.copyItem(at: directory, to: namedDirectory)
@@ -92,6 +92,11 @@ final class InklingSupportTests: XCTestCase {
             environment: [:], modelCache: cache, useSavedConfig: false)
         XCTAssertEqual(named.modelDirectory, namedDirectory.path)
         XCTAssertEqual(named.servedModelID, "inkling-2-mini")
+        let canonical = try ServerConfig.parse(
+            arguments: ["--model", "inkling-2-mini-mei-q4"], recommendedWorkingSetBytes: workingSet(),
+            environment: [:], modelCache: cache, useSavedConfig: false)
+        XCTAssertEqual(canonical.modelDirectory, namedDirectory.path)
+        XCTAssertEqual(canonical.servedModelID, "inkling-2-mini-mei-q4")
         XCTAssertTrue(named.isInklingMini)
         XCTAssertEqual(named.contextCap, c.contextCap)
         XCTAssertEqual(named.prefillStepSize, c.prefillStepSize)

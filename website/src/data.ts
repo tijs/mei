@@ -25,6 +25,18 @@ export const starterModel = {
 export const models = [
   starterModel,
   {
+    id: "inkling-vocab-q4",
+    family: "inkling",
+    name: "Inkling 2 Mini vocabulary Q4",
+    variant: "Vocabulary Q4",
+    tier: 32,
+    fullName: "26.4B parameters · text only in Mei",
+    profile: "inkling-2-mini-mei-q4",
+    repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
+    revision: "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",
+    description: "Start here for Inkling writing and tool calls. The embedding and output weights use 4-bit precision to save memory, and the expert weights retain their original precision.",
+  },
+  {
     id: "inkling-2bit",
     family: "inkling",
     name: "Inkling 2 Mini 2-bit",
@@ -86,31 +98,6 @@ export const models = [
     repo: "mlx-community/Qwen3.6-35B-A3B-4bit",
     revision: "38740b847e4cb78f352aba30aa41c76e08e6eb46",
     description: "Choose this Qwen profile to ask about screenshots and other images.",
-  },
-  {
-    id: "inkling",
-    family: "inkling",
-    tier: 32,
-    name: "Inkling 2 Mini",
-    variant: "Original weights",
-    fullName: "26.4B parameters · text-only in Mei · NVFP4/MXFP8",
-    profile: "inkling-2-mini",
-    repo: "nativ-community/Inkling-2-Mini-nvfp4",
-    revision: "26f71eef259a1dd7fc476778d67020351e0dfb8c",
-    description:
-      "Choose this bundle to keep the publisher’s original vocabulary precision if you have room for the larger weights.",
-  },
-  {
-    id: "inkling-vocab-q4",
-    family: "inkling",
-    name: "Inkling 2 Mini vocabulary Q4",
-    variant: "Vocabulary Q4",
-    tier: 32,
-    fullName: "Text only in Mei",
-    profile: "inkling-2-mini-mei-q4",
-    repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
-    revision: "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",
-    description: "For writing or tool calls with less memory. This bundle compresses the vocabulary weights and keeps the original expert weights.",
   },
 ] as const;
 

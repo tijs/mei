@@ -1,43 +1,31 @@
 # Run Inkling 2 Mini with Mei
 
-## VisualInference 2-bit
-
-This profile uses 2-bit expert weights and supports text chat, streaming and
-native tool calls. Choose Gemma if your client needs schema-constrained output.
-
-```sh
-mei pull inkling-2-mini-2bit
-mei setup --model inkling-2-mini-2bit
-mei
-```
-
-The [pinned VisualInference bundle](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/tree/7c24e179b60b7fbf2834ec09b6ffbe64765b754d)
-downloads 9,758,112,295 bytes (9.09 GiB) under the
-[Apache 2.0 license](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/blob/7c24e179b60b7fbf2834ec09b6ffbe64765b754d/LICENSE).
-Mei downloads the text weights and
-tokenizer. Inference uses a 16-token prefill step and a 128 MiB MLX allocator
-cache. Setup offers up to 4,096 tokens for input and reply combined.
-
-**Lower-memory option for 32 GB and larger Macs.** Mei peaked at 10.37 GiB
-of process memory on a 32 GiB M1 Max with macOS 27.2.1 using the 4,096-token
-profile. Setup checks the Mac’s Metal working set and current headroom before
-offering this profile. Choose Gemma on a 16 GB Mac.
-
-In the tested 4,096-token window, short requests began streaming in
-0.69–0.80 seconds and a 128-token completion ran at about 25 tokens per
-second after prefill. The 3,750-token retrieval prompt took 58 seconds to
-start streaming. The smaller weights can affect answer quality.
-
 ## Mei vocabulary Q4
 
-Mei sizes context automatically when you launch the Inkling bundle by name. Input, conversation history, tool results and generated
-output share that budget. Install Mei 0.19.0 or later and the Hugging Face `hf` CLI,
-then run:
+Vocabulary Q4 is the standard Inkling option. Install the latest Mei release
+and the Hugging Face `hf` CLI using the [install guide](INSTALL.md).
 
 ```sh
 mei pull inkling-2-mini-mei-q4
-mei --model inkling-2-mini-mei-q4
+mei setup --model inkling-2-mini-mei-q4
+mei
 ```
+
+Setup sizes the context for your Mac. Input, conversation history, tool
+results and generated output share that budget.
+
+Point your OpenAI-compatible client at `http://127.0.0.1:8024/v1`, or try:
+
+```bash
+curl http://127.0.0.1:8024/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"inkling-2-mini-mei-q4","messages":[{"role":"user","content":"Write a Python function that groups strings by their first letter."}]}'
+```
+
+The short name `inkling-2-mini` also selects vocabulary Q4. If you previously
+saved the original Inkling in setup, use the commands above to download Q4
+and save settings for that checkpoint. You can load an existing compatible
+local bundle with `mei --model-dir /path/to/bundle`.
 
 Use `inkling-2-mini-mei-q4` as the model ID in API requests. The four shards
 contain 18.19 GB of tensor data. The embedding and output projection use
@@ -130,40 +118,34 @@ Starting with Mei 0.24.0, selective reads are automatic for the verified vocabul
 
 Check `activeKVSpill.decodeMode` and `activeKVSpill.coldPageBudget` in `/v1/mei/status`. To use full-history decode on an eligible setup, start Mei with `VMLX_INKLING_SPILL_COLD_PAGES=0 mei --model inkling-2-mini-mei-q4`. See the [release notes](RELEASE-0.24.0.md) for the qualification results.
 
-## Original mixed-precision bundle
+## VisualInference 2-bit
 
-Install Mei 0.19.0 or later and the Hugging Face `hf` CLI on an Apple Silicon
-Mac. The tested NVFP4 bundle downloads about 19.5 GB. Qualification ran on a
-32 GB M1 Max with one model loaded.
+This profile uses 2-bit expert weights and supports text chat, streaming and
+native tool calls. Choose Gemma if your client needs schema-constrained output.
 
 ```sh
-mei pull inkling-2-mini
-mei --model inkling-2-mini
+mei pull inkling-2-mini-2bit
+mei setup --model inkling-2-mini-2bit
+mei
 ```
 
-Mei downloads the pinned revision, skips the unused speculative decoding
-weights, and applies the Inkling text profile automatically. The served model
-ID is `inkling-2-mini`. If you already have a compatible local bundle, select it
-with `mei --model-dir /path/to/bundle`.
+The [pinned VisualInference bundle](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/tree/7c24e179b60b7fbf2834ec09b6ffbe64765b754d)
+downloads 9,758,112,295 bytes (9.09 GiB) under the
+[Apache 2.0 license](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/blob/7c24e179b60b7fbf2834ec09b6ffbe64765b754d/LICENSE).
+Mei downloads the text weights and
+tokenizer. Inference uses a 16-token prefill step and a 128 MiB MLX allocator
+cache. Setup offers up to 4,096 tokens for input and reply combined.
 
-Point your OpenAI-compatible client at `http://127.0.0.1:8024/v1`, or try:
+**Lower-memory option for 32 GB and larger Macs.** Mei peaked at 10.37 GiB
+of process memory on a 32 GiB M1 Max with macOS 27.2.1 using the 4,096-token
+profile. Setup checks the Mac’s Metal working set and current headroom before
+offering this profile. Choose Gemma on a 16 GB Mac.
 
-```bash
-curl http://127.0.0.1:8024/v1/chat/completions \
-  -H 'Content-Type: application/json' \
-  -d '{"model":"inkling-2-mini","messages":[{"role":"user","content":"Write a Python function that groups strings by their first letter."}]}'
-```
+In the tested 4,096-token window, short requests began streaming in
+0.69–0.80 seconds and a 128-token completion ran at about 25 tokens per
+second after prefill. The 3,750-token retrieval prompt took 58 seconds to
+start streaming. The smaller weights can affect answer quality.
 
-The automatic profile uses automatic total-context admission, a 4,096-token
-default output cap, a 128-token prefill step, and one active generation. Mei
-uses the bundle's sampling defaults and selects the qualified native kernels
-and bounded Metal command buffers. Text chat, streaming, and native tool calls
-are supported. Prefix reuse is off. Image input, speculative decoding, and
-grammar-constrained response formats are outside this profile.
-
-The [tested model bundle](https://huggingface.co/nativ-community/Inkling-2-Mini-nvfp4/tree/26f71eef259a1dd7fc476778d67020351e0dfb8c)
-is a conversion of [Thinking Machines Lab's Inkling 2 Mini](https://thinkingmachines.ai/news/inkling-2-mini/).
-
-### Compact kernels and opt-in memory reuse (0.27.0)
+### Compact kernels and opt-in memory reuse
 
 On an M1 Max with at least 32 GiB, the recognized compact checkpoint uses the fused mask up to 4,096 tokens. The default cache remains off. Use `--cache-mode memory` for exact reuse of a shared 1,024-token prefix on the 16-token prefill path. The Q4 memory tier also recognizes prefixes on prompts through 8,192 tokens. See the [release measurements and limits](RELEASE-0.27.0.md); these are not physical 16 GB qualifications.

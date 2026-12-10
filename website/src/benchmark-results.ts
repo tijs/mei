@@ -1,5 +1,6 @@
 export interface BenchmarkResult {
   profile: string;
+  name?: string;
   context: number;
   household: number | null;
   python: number | null;
@@ -28,6 +29,7 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
   },
   {
     "profile": "inkling-2-mini",
+    "name": "Inkling 2 Mini original weights",
     "context": 16384,
     "household": 11,
     "python": 3,

@@ -15,6 +15,8 @@ import Foundation
 /// resumable chunking; a hand-rolled URLSession downloader would be a worse
 /// version of a tool the install guide already requires.
 public enum ModelPull {
+    static let inklingQ4Name = "inkling-2-mini-mei-q4"
+
     struct Artifact: Sendable {
         let name: String
         let repo: String
@@ -27,16 +29,10 @@ public enum ModelPull {
         static func named(_ name: String) -> Self? {
             if let profile = CompactModel(rawValue: name) { return profile.artifact }
             if name == Qwen4TextProfile.name { return Qwen4TextProfile.artifact }
-            if name == "inkling-2-mini-mei-q4" {
-                return Self(name: name, repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
+            if name == inklingQ4Name || name == "inkling-2-mini" {
+                return Self(name: inklingQ4Name, repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
                             revision: "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",
-                            directoryName: name, requiresAlignedWeights: false)
-            }
-            if name == "inkling-2-mini" {
-                return Self(name: name, repo: "nativ-community/Inkling-2-Mini-nvfp4",
-                            revision: "26f71eef259a1dd7fc476778d67020351e0dfb8c",
-                            directoryName: name, requiresAlignedWeights: false,
-                            excludedFiles: ["mtp.safetensors"])
+                            directoryName: inklingQ4Name, requiresAlignedWeights: false)
             }
             return ModelTuningRegistry.named(name).map(fromTuning)
         }
@@ -57,7 +53,7 @@ public enum ModelPull {
     }
 
     public static var names: [String] {
-        ModelTuningRegistry.names + ["inkling-2-mini", "inkling-2-mini-mei-q4"]
+        ModelTuningRegistry.names + [inklingQ4Name]
             + CompactModel.allCases.map(\.rawValue) + [Qwen4TextProfile.name]
     }
 

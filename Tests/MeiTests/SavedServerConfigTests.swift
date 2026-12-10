@@ -73,6 +73,21 @@ final class SavedServerConfigTests: XCTestCase {
         }
     }
 
+    func testSetupPreselectsQ4ForSavedOriginalInkling() throws {
+        try withFixture { root, configURL in
+            try Data(#"{"version":1,"defaultModel":"inkling-2-mini"}"#.utf8).write(to: configURL)
+            let hardware = SetupHardware(chip: "Apple M1 Max", installed: 32 << 30,
+                                         workingSet: 24 << 30, headroom: 24 << 30, pressure: 1)
+            var output: [String] = []
+            try MeiSetup.run(preselection: nil, hardware: hardware, configURL: configURL,
+                             modelCache: root, read: { "q" }, write: { output.append($0) })
+            let q4 = try XCTUnwrap(output.first { $0.contains(". inkling-2-mini-mei-q4") })
+            let number = String(q4.prefix { $0.isNumber })
+            XCTAssertTrue(output.contains("Enter a number [\(number)] or q to quit."))
+            XCTAssertFalse(output.contains { $0.contains(". inkling-2-mini\n") })
+        }
+    }
+
     func testSavedDefaultUsesNamedLaunchAndExplicitFlags() throws {
         try withFixture { root, configURL in
             let config = try parse([], root: root, configURL: configURL)
@@ -108,7 +123,7 @@ final class SavedServerConfigTests: XCTestCase {
             }
             try Data(#"{"version":1,"defaultModel":"inkling-2-mini"}"#.utf8).write(to: configURL)
             XCTAssertThrowsError(try parse([], root: root, configURL: configURL)) {
-                XCTAssertTrue($0.localizedDescription.contains("mei pull inkling-2-mini"))
+                XCTAssertTrue($0.localizedDescription.contains("mei pull inkling-2-mini-mei-q4"))
             }
             try Data("{".utf8).write(to: configURL)
             XCTAssertThrowsError(try parse([], root: root, configURL: configURL))
