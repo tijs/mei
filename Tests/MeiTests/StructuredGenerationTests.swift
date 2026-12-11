@@ -189,6 +189,29 @@ final class StructuredGenerationTests: XCTestCase {
             "an explicit server-side value still wins for text")
     }
 
+    func testQwen4TemplateEffortRespectsThinkingPrecedence() {
+        func effort(_ value: String?, thinking: Bool? = nil, structured: Bool = false,
+                    qwen4: Bool = true) -> String? {
+            MessageMapping.templateReasoningEffort(
+                value, enableThinking: thinking, structured: structured, qwen4: qwen4)
+        }
+        for disabled in ["none", "off"] {
+            XCTAssertEqual(effort(disabled), "off")
+            XCTAssertEqual(effort(disabled, thinking: false), "off")
+            XCTAssertNil(effort(disabled, thinking: true))
+            XCTAssertEqual(effort(disabled, thinking: false, qwen4: false), disabled)
+        }
+        for level in ["low", "high", "xhigh"] {
+            XCTAssertEqual(effort(level, thinking: true), level)
+            XCTAssertEqual(effort(level, thinking: false), "off")
+            XCTAssertNil(effort(level, thinking: false, structured: true))
+        }
+        XCTAssertEqual(effort("high"), "high")
+        XCTAssertNil(effort(nil))
+        XCTAssertEqual(effort("medium"), "medium") // Leave unsupported levels to template validation.
+        XCTAssertNil(effort("high", structured: true, qwen4: false))
+    }
+
     // MARK: - Decode-path gate
 
     func testStructuredRequestsStayOffTheCompiledDecodePath() throws {

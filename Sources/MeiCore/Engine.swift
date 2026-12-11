@@ -677,12 +677,16 @@ public actor Engine {
         }
         let template = messages.map { MessageMapping.templateDictionary(from: $0) }
         let templateTools = MessageMapping.templateTools(tools)
+        let thinking = enableThinking ?? config.enableThinking
         let context = MessageMapping.additionalContext(
-            enableThinking: enableThinking ?? config.enableThinking,
+            enableThinking: thinking,
             // Structured requests force thinking off: no `reasoning_effort`
             // may re-enable a think prefill the JSON grammar cannot start
             // from, including the operator's server-side default.
-            reasoningEffort: structured ? nil : (reasoningEffort ?? config.reasoningEffort),
+            reasoningEffort: MessageMapping.templateReasoningEffort(
+                reasoningEffort ?? config.reasoningEffort, enableThinking: thinking,
+                structured: structured,
+                qwen4: config.selectedQwen4JANGHTPreset || config.selectedQwen4TextPreset),
             toolChoice: toolChoice)
         if messages.contains(where: { $0.contentParts.containsImage }) {
             let input = try await VisionChatInput.prepare(

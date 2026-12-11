@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.0"
+    public static let version = "0.31.1"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -773,7 +773,7 @@ public extension ServerConfig {
     Reasoning:
       --emit-reasoning BOOL     Expose reasoning_content (default true)
       --enable-thinking BOOL    Force template enable_thinking (nil = template default)
-      --reasoning-effort LEVEL  low|medium|high (nil = template default)
+      --reasoning-effort LEVEL  Model-specific level. Qwen4 accepts off (or none), low, high, xhigh.
 
     Caching:
       --cache-reuse BOOL        In-process KV/prefix reuse across turns (default true)

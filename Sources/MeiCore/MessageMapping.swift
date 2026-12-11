@@ -60,6 +60,22 @@ public enum MessageMapping {
         }
     }
 
+    /// Both pinned Qwen4 text profiles share a template that accepts only
+    /// "off" to disable thinking and rejects contradictory effort/boolean pairs.
+    /// The caller has already resolved the operator's thinking override.
+    static func templateReasoningEffort(
+        _ effort: String?, enableThinking: Bool?, structured: Bool, qwen4: Bool
+    ) -> String? {
+        guard !structured else { return nil }
+        guard qwen4 else { return effort }
+        if enableThinking == false { return "off" }
+        if effort == "none" || effort == "off" {
+            // With thinking forced on, let the template choose its enabled default.
+            return enableThinking == true ? nil : "off"
+        }
+        return effort
+    }
+
     /// additionalContext passed to the chat template for reasoning toggles
     /// and forced tool selection.
     public static func additionalContext(

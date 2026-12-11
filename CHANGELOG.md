@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.1] - 2026-12-11
+
+- Fix HTTP 400 responses when disabling reasoning on either named Qwen4 text profile. Both `reasoning_effort: "none"` and `"off"` now select the template’s off mode. Explicit `--enable-thinking` settings take precedence over conflicting effort values. The default remains high.
+
 ## [0.31.0] - 2026-12-11
 
 - Recommend Qwen4 35B-A3B JANGHT3.0 as Mei's text Qwen for Macs with at least 32 GB of unified memory. Use `mei pull qwen4-35b-a3b-text` and `mei setup --model qwen4-35b-a3b-text` to switch an existing setup.
