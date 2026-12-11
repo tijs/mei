@@ -6,7 +6,7 @@ function median(samples: { seconds: number }[]) {
   return (times[2] + times[3]) / 2;
 }
 
-export const engineTimings = snapshot.measurements.map((row) => ({
+export const engineTimings = snapshot.measurements.filter(({ name }) => !name.startsWith("Qwen3.6")).map((row) => ({
   id: row.model, model: row.name, mei: median(row.mei), omlx: median(row.omlx),
 }));
 

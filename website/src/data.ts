@@ -5,8 +5,8 @@ export const modelFamilies = [
   { id: "inkling", name: "Inkling 2 Mini", modelCard: "https://thinkingmachines.ai/model-card/inkling-2-mini/",
     logo: "model-inkling-cobalt.png", guide: "https://github.com/tijs/mei/blob/main/docs/INKLING.md" },
   { id: "groot", name: "Groot", modelCard: "https://huggingface.co/GrootTeam/Groot-19B-A3B-261023" },
-  { id: "qwen4", name: "Qwen4", modelCard: "https://huggingface.co/OsaurusAI/Qwen4-35B-A3B-JANGHT3.0" },
-  { id: "qwen", name: "Qwen3.6", modelCard: "https://huggingface.co/Qwen/Qwen3.6-35B-A3B" },
+  { id: "qwen4", name: "Qwen4", logo: "model-qwen.png",
+    modelCard: "https://huggingface.co/OsaurusAI/Qwen4-35B-A3B-JANGHT3.0" },
   { id: "ornith", name: "Ornith 1.5", modelCard: "https://huggingface.co/ornith-ai/Ornith-1.5-35B-A3B" },
 ] as const;
 
@@ -87,18 +87,6 @@ export const models = [
     revision: "ddce5cd6e3d8bc720a5bac5a68c22f406f90403d",
     description:
       "Choose Ornith for longer text if you have more memory available than Groot needs.",
-  },
-  {
-    id: "qwen-vision",
-    family: "qwen",
-    name: "Qwen3.6 with vision",
-    variant: "Text and images",
-    tier: 32,
-    fullName: "35B parameters · 4-bit weights",
-    profile: "qwen3.6-35b-a3b",
-    repo: "mlx-community/Qwen3.6-35B-A3B-4bit",
-    revision: "38740b847e4cb78f352aba30aa41c76e08e6eb46",
-    description: "Choose this Qwen profile to ask about screenshots and other images.",
   },
 ] as const;
 

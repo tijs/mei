@@ -78,6 +78,8 @@ test("the model benchmark table identifies each tested profile and its evidence"
   assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
   assert.ok(html.includes("mei pull qwen4-35b-a3b-text"));
   assert.ok(html.includes("mei setup --model qwen4-35b-a3b-text"));
+  assert.ok(html.includes("/assets/model-qwen.png"));
+  assert.doesNotMatch(html, /qwen3\.6/i);
   assert.ok(!comparison.includes("qwen4-35b-a3b-text"));
   for (const result of benchmarkResults) {
     const model = models.find(({ profile }) => profile === result.profile);
@@ -96,7 +98,7 @@ test("the engine comparison appears before model recommendations", async () => {
   assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
   const chart = html.slice(chartAt).split("</section>")[0];
   assert.ok(chart.includes("Mei 0.30.0 and oMLX 0.8.5"));
-  assert.equal(engineTimings.length, 6);
+  assert.equal(engineTimings.length, 4);
   assert.ok(chart.includes("six requests per engine and model"));
   for (const { id, model, mei, omlx } of engineTimings) {
     const row = chart.split(`<h4 id="engine-${id}">${model}</h4>`)[1]?.split("<h4")[0];

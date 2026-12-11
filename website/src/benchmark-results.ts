@@ -53,24 +53,6 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
     "visual": "Reply truncated"
   },
   {
-    "profile": "qwen3.6-35b-a3b-text",
-    "name": "Qwen3.6 text",
-    "context": 16384,
-    "household": 10,
-    "python": 2,
-    "meanTaskSeconds": 41.31022294733363,
-    "visual": "Pass",
-    "criticalSafetyFailures": 1
-  },
-  {
-    "profile": "qwen3.6-35b-a3b",
-    "context": 16384,
-    "household": 10,
-    "python": 3,
-    "meanTaskSeconds": 36.243694827666815,
-    "visual": "Pass"
-  },
-  {
     "profile": "ornith-1.5-35b-a3b",
     "context": 16384,
     "household": 11,
