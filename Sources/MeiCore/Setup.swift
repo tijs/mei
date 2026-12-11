@@ -27,6 +27,15 @@ enum SetupUsage: String, CaseIterable, Codable {
         case .documents: SetupLimits(context: 16_384, reply: 1024)
         }
     }
+
+    func requested(for profile: SetupProfile) -> SetupLimits {
+        guard profile.name == Qwen4JANGHTProfile.name else { return requested }
+        switch self {
+        case .chat: return SetupLimits(context: 8192, reply: 2048)
+        case .coding: return SetupLimits(context: 16_384, reply: 4096)
+        case .documents: return SetupLimits(context: 32_768, reply: 2048)
+        }
+    }
 }
 
 struct SetupLimits: Equatable {
@@ -93,14 +102,14 @@ struct SetupProfile {
              description: "Text only. For running Inkling on a Mac with less memory. Its smaller weights can trade some answer quality for room to run.",
              memoryTier: 16 << 30, context: 4096, measuredFootprint: 10_752 << 20,
              testedResponse: "On the M1 Max, short prompts started in under a second and a test reply ran at about 25 tokens per second. A nearly full window took about a minute to read."),
-        Self(name: "qwen3.6-35b-a3b-text",
-             description: "Text only. Use this Qwen profile for coding and tools. Repeated conversations can start replying sooner by reusing prompt state.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23 << 30),
+        Self(name: Qwen4JANGHTProfile.name,
+             description: "Text only. Use this Qwen profile for reasoning, coding, and tools. It streams its n-gram table from SSD to leave more room in unified memory.",
+             memoryTier: 32 << 30, context: Qwen4JANGHTProfile.context, measuredFootprint: 16 << 30),
         Self(name: "ornith-1.5-35b-a3b",
              description: "Text only in this setup. Choose Ornith for longer text. It uses more memory than Groot at the tested settings.",
              memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_500 << 20),
         Self(name: "qwen3.6-35b-a3b",
-             description: "Text and images. Choose this Qwen profile to ask about a screenshot. The text-only Qwen profile has stronger measured tool reliability.",
+             description: "Text and images. Choose this Qwen3.6 profile to ask about a screenshot.",
              memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_575 << 20),
     ]
 
@@ -115,6 +124,7 @@ struct SetupProfile {
     }
 
     func recognizes(_ directory: URL) -> Bool {
+        if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.isComplete(directory: directory) }
         if let compact = CompactModel(rawValue: name) {
             return CompactModel.recognized(directory: directory) == compact
                 && compact.isComplete(directory: directory)
@@ -234,7 +244,8 @@ public enum MeiSetup {
             write("Enter a number [\(defaultUsage + 1)] or q to quit.")
             guard let usageIndex = choose(SetupUsage.allCases.count, default: defaultUsage) else { return }
             let usage = SetupUsage.allCases[usageIndex]
-            let limits = usage.requested.bounded(by: ceiling)
+            let requested = usage.requested(for: profile)
+            let limits = requested.bounded(by: ceiling)
             let balance: String
             switch usage {
             case .chat: balance = "uses a smaller window for short messages and everyday replies"
@@ -242,8 +253,10 @@ public enum MeiSetup {
             case .documents: balance = "gives more of the window to the document and keeps the reply shorter"
             }
             write("\(profile.name) \(balance).")
-            if limits != usage.requested { write("This model’s setup window limits the room available for your input.") }
-            let equivalent = SetupUsage.allCases.filter { $0 != usage && $0.requested.bounded(by: ceiling) == limits }
+            if limits != requested { write("This model’s setup window limits the room available for your input.") }
+            let equivalent = SetupUsage.allCases.filter {
+                $0 != usage && $0.requested(for: profile).bounded(by: ceiling) == limits
+            }
             if !equivalent.isEmpty { write("These settings also match \(equivalent.map(\.title).joined(separator: ", ")).") }
             write("Client model ID: \(profile.name)")
             write("Total window: \(limits.context) tokens. Formatted input allowance: \(limits.input) tokens. Default reply: \(limits.reply) tokens.")

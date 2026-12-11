@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.30.1"
+    public static let version = "0.31.0"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -40,6 +40,7 @@ public struct ServerConfig: Sendable {
     public private(set) var modelTuning: ModelTuning?
     public private(set) var selectedQwen3BitPreset = false
     internal private(set) var selectedQwen4TextPreset = false
+    internal private(set) var selectedQwen4JANGHTPreset = false
     public private(set) var modelTuningWasDetected: Bool = false
     public var prefillStepSize: Int = 64
     var inklingOptimization: InklingOptimization?
@@ -517,6 +518,27 @@ public extension ServerConfig {
                 config.prefillStepSize = 64
                 prefillStepSizeExplicit = true
             }
+            if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
+               config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
+            if !config.cacheLimitExplicit { config.cacheLimitBytes = 0 }
+        }
+
+        if selectedModel == Qwen4JANGHTProfile.name {
+            guard Qwen4JANGHTProfile.isComplete(directory: modelURL) else {
+                throw ConfigError.invalidValue("model '\(Qwen4JANGHTProfile.name)' is incomplete or does not match the pinned text checkpoint; run mei pull \(Qwen4JANGHTProfile.name)")
+            }
+            config.selectedQwen4JANGHTPreset = true
+            if !contextOptionExplicit {
+                config.contextCap = Qwen4JANGHTProfile.context
+                config.automaticContext = false
+            }
+            if !prefillStepSizeExplicit {
+                config.prefillStepSize = 128
+                prefillStepSizeExplicit = true
+            }
+            if !config.maxTokensExplicit { config.maxTokensDefault = 8192 }
+            if !config.temperatureExplicit { config.temperature = 0 }
+            if config.reasoningEffort == nil { config.reasoningEffort = "high" }
             if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
                config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
             if !config.cacheLimitExplicit { config.cacheLimitBytes = 0 }

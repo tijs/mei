@@ -80,15 +80,29 @@ final class ModelPullTests: XCTestCase {
 
     func testNamedQwen4LaunchRejectsAnIncompleteBundle() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        let model = root.appendingPathComponent(Qwen4TextProfile.name)
-        try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
-        try Data("{}".utf8).write(to: model.appendingPathComponent("config.json"))
-        XCTAssertThrowsError(try ServerConfig.parse(
-            arguments: ["--model", Qwen4TextProfile.name], modelCache: root
-        )) { error in
-            XCTAssertTrue(error.localizedDescription.contains("incomplete"), error.localizedDescription)
+        for name in [Qwen4TextProfile.name, Qwen4JANGHTProfile.name] {
+            let model = root.appendingPathComponent(name)
+            try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
+            try Data("{}".utf8).write(to: model.appendingPathComponent("config.json"))
+            XCTAssertThrowsError(try ServerConfig.parse(
+                arguments: ["--model", name], modelCache: root, useSavedConfig: false
+            )) { error in
+                XCTAssertTrue(error.localizedDescription.contains("incomplete"), error.localizedDescription)
+            }
         }
+    }
+
+    func testRecommendedQwenUsesPinnedJANGHTTextFiles() throws {
+        let artifact = try XCTUnwrap(ModelPull.Artifact.named("qwen4-35b-a3b-text"))
+        XCTAssertEqual(artifact.repo, "OsaurusAI/Qwen4-35B-A3B-JANGHT3.0")
+        XCTAssertEqual(artifact.revision, "1a8f8703c3521f279381a54e679d8980d7b04d27")
+        XCTAssertEqual(artifact.includedFiles.filter { $0.hasSuffix(".safetensors") }.count, 7)
+        XCTAssertFalse(artifact.includedFiles.contains { $0.contains("processor") || $0.contains("/") })
+        let profile = try XCTUnwrap(SetupProfile.all.first { $0.name == artifact.name })
+        XCTAssertEqual(profile.context, 32_768)
+        XCTAssertEqual(SetupUsage.coding.requested(for: profile), SetupLimits(context: 16_384, reply: 4096))
+        XCTAssertNotNil(ModelPull.Artifact.named("qwen3.6-35b-a3b-text"))
     }
 
     func testUnknownProfileFailsWithoutTouchingTheNetwork() {

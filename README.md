@@ -12,6 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
+Current stable release: [Mei 0.31.0](https://github.com/tijs/mei/releases/tag/v0.31.0).
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -123,7 +124,7 @@ These named profiles can be downloaded with `mei pull <profile>`:
 | Inkling 2 Mini, Mei vocabulary Q4 | `inkling-2-mini-mei-q4` | Text |
 | Inkling 2 Mini 2-bit | `inkling-2-mini-2bit` | Text |
 | Groot 19B-A3B | `groot-19b-a3b-text` | Text |
-| Qwen3.6 35B-A3B, text-only | `qwen3.6-35b-a3b-text` | Text |
+| Qwen4 35B-A3B, JANGHT3.0 | `qwen4-35b-a3b-text` | Text |
 | Ornith 1.5 35B-A3B | `ornith-1.5-35b-a3b` | Text |
 | Qwen3.6 35B-A3B, vision bundle | `qwen3.6-35b-a3b` | Text and images; see model-specific limits |
 
@@ -132,6 +133,23 @@ Setup shows the model ID, context window and reply allowance for your client.
 `mei --model <model>` also starts a named model directly. Startup logs show
 the selected settings. Explicit server flags take precedence.
 
+On a 32 GB or larger Mac, the recommended text Qwen is Qwen4 JANGHT3.0.
+The pinned download needs about 25 GiB of disk space. Mei warms its SSD-backed
+n-gram table before accepting connections. A direct named launch uses a 32K
+context cap, high reasoning, and greedy decoding. Setup saves a window and reply
+allowance for the use you choose.
+
+To switch a saved Qwen3.6 setup to Qwen4, stop Mei and run:
+
+```sh
+mei pull qwen4-35b-a3b-text
+mei setup --model qwen4-35b-a3b-text
+mei
+```
+
+Set your client's model ID to `qwen4-35b-a3b-text`. Existing Qwen3.6 text
+profiles can still be started with `mei --model qwen3.6-35b-a3b-text`.
+
 On a 16 GB Mac, start with Gemma. It peaked at 5.11 GiB of process memory
 with an 8,192-token window on a 32 GiB M1 Max. On a 32 GB or larger Mac,
 choose Inkling 2-bit if you want Inkling with more memory left for other apps.
@@ -139,7 +157,7 @@ It peaked at 10.37 GiB with a 4,096-token window on the same Mac. See the
 [Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
 [Inkling guide](docs/INKLING.md#visualinference-2-bit) for the tested workloads.
 
-For the Qwen vision bundle, send images to `POST /v1/chat/completions` as
+For the Qwen3.6 vision bundle, send images to `POST /v1/chat/completions` as
 `image_url` parts in a user message's `content` array. Set `image_url.url`
 to an inline base64 PNG, JPEG, or WebP data URL. Text and image parts can be
 interleaved. The request limit is 24 megapixels across all images. Both

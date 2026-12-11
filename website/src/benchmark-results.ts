@@ -54,6 +54,7 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
   },
   {
     "profile": "qwen3.6-35b-a3b-text",
+    "name": "Qwen3.6 text",
     "context": 16384,
     "household": 10,
     "python": 2,

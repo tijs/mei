@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.0] - 2026-12-11
+
+- Recommend Qwen4 35B-A3B JANGHT3.0 as Mei's text Qwen for Macs with at least 32 GB of unified memory. Use `mei pull qwen4-35b-a3b-text` and `mei setup --model qwen4-35b-a3b-text` to switch an existing setup.
+- The pinned text profile uses 128-token prefill chunks, up to 32K context, high reasoning, greedy decoding, and a startup warmup of the SSD-backed n-gram table. Existing Qwen3.6 and JANG_4M names are still accepted.
+- On the 32 GB M1 Max, Qwen4 and Qwen3.6 each passed 22 of 25 comparable tasks. Qwen4 passed two more household tasks and two fewer native-tool tasks. Qwen4 used about 6.3 GiB less peak process memory in the supplemental runs and took about 3.45× as long across the comparable tasks.
+
 ## [0.30.1] - 2026-12-10
 
 - Make vocabulary Q4 the standard Inkling 2 Mini download and setup choice. It uses 4-bit embedding and output weights to save memory and retains the original expert weights. The 2-bit profile remains available for lower memory use.

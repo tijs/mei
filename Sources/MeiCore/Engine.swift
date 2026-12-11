@@ -313,6 +313,17 @@ public actor Engine {
             loadConfiguration: config.modelLoadConfiguration,
             factory: config.compactModel != nil ? LLMModelFactory.shared : nil
         )
+        let environment = ProcessInfo.processInfo.environment
+        if config.selectedQwen4JANGHTPreset, ProcessInfo.processInfo.physicalMemory >= 32 << 30,
+           environment["VMLX_QWEN4_PLE_WARM"] == nil, environment["VMLX_QWEN4_PLE_NOCACHE"] == nil {
+            print("mei: warming the Qwen4 SSD table before accepting requests")
+            fflush(stdout)
+            if try Qwen4JANGHTProfile.warmPLE(directory: directory) {
+                print("mei: Qwen4 SSD table warmup complete")
+            } else {
+                print("mei: stopped Qwen4 SSD table warmup under memory pressure; rows will load on demand")
+            }
+        }
         // In-process multi-tier KV reuse (the benchmark's growing-transcript
         // pattern): the coordinator owns prefix matching, block hashing, and
         // hybrid companion-state (GatedDelta/SSM) restore across requests —

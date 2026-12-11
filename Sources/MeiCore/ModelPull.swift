@@ -29,6 +29,7 @@ public enum ModelPull {
         static func named(_ name: String) -> Self? {
             if let profile = CompactModel(rawValue: name) { return profile.artifact }
             if name == Qwen4TextProfile.name { return Qwen4TextProfile.artifact }
+            if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.artifact }
             if name == inklingQ4Name || name == "inkling-2-mini" {
                 return Self(name: inklingQ4Name, repo: "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
                             revision: "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",
@@ -54,7 +55,7 @@ public enum ModelPull {
 
     public static var names: [String] {
         ModelTuningRegistry.names + [inklingQ4Name]
-            + CompactModel.allCases.map(\.rawValue) + [Qwen4TextProfile.name]
+            + CompactModel.allCases.map(\.rawValue) + [Qwen4JANGHTProfile.name, Qwen4TextProfile.name]
     }
 
     public struct Plan: Sendable {
@@ -147,6 +148,8 @@ public enum ModelPull {
                 && compact.isComplete(directory: directory)
         } else if plan.artifact.name == Qwen4TextProfile.name {
             complete = Qwen4TextProfile.isComplete(directory: directory)
+        } else if plan.artifact.name == Qwen4JANGHTProfile.name {
+            complete = Qwen4JANGHTProfile.isComplete(directory: directory)
         } else {
             complete = true
         }
@@ -299,6 +302,71 @@ enum Qwen4TextProfile {
             && hashes.allSatisfy { filename, hash in
                 ModelArtifactCheck.digest(directory.appendingPathComponent(filename)) == hash
             }
+    }
+}
+
+enum Qwen4JANGHTProfile {
+    static let name = "qwen4-35b-a3b-text"
+    static let context = 32_768
+    private static let processors = ["preprocessor_config.json", "processor_config.json",
+                                     "video_preprocessor_config.json"]
+    private static let sizes = [
+        4_256_602_496, 4_259_482_248, 4_294_578_872, 846_005_608,
+        4_220_112_216, 4_290_113_816, 4_290_113_896,
+    ]
+    private static let shards = Dictionary(uniqueKeysWithValues: sizes.enumerated().map { index, size in
+        (String(format: "model-%05d-of-00007.safetensors", index + 1), size)
+    })
+    static let artifact = ModelPull.Artifact(name: name, repo: "OsaurusAI/Qwen4-35B-A3B-JANGHT3.0",
+        revision: "1a8f8703c3521f279381a54e679d8980d7b04d27", directoryName: name,
+        requiresAlignedWeights: false, includedFiles: shards.keys.sorted() + [
+            "LICENSE", "README.md", "chat_template.jinja", "config.json", "configuration.json",
+            "generation_config.json", "jang_config.json", "merges.txt", "model.safetensors.index.json",
+            "osaurus.json", "tiktoken.model", "tokenizer.json", "tokenizer_config.json",
+            "vmlx_mtp_proposal_head.json", "vocab.json",
+        ])
+
+    static func isComplete(directory: URL) -> Bool {
+        let files = FileManager.default
+        guard (processors + ["audio_preprocessor/preprocessor_config.json"]).allSatisfy({
+            !files.fileExists(atPath: directory.appendingPathComponent($0).path)
+        }), ModelArtifactCheck.hasShards(shards, directory: directory),
+           files.isReadableFile(atPath: directory.appendingPathComponent("tokenizer.json").path)
+        else { return false }
+        let hashes = [
+            "config.json": "675c0e9be6f2941b809c9380c0d76358013ded0b5110f13d14e99b879fae2eee",
+            "model.safetensors.index.json": "c871a1fac4cc9c1b37ef7cb90baaeff460edd56d08b67f44254fa58f9be2708c",
+            "chat_template.jinja": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
+            "tokenizer_config.json": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
+            "generation_config.json": "de6fc43e85148089ac8039609c1f5a00f5fc9e9b3e03830551efde55370e640f",
+            "jang_config.json": "92f7a9b371d018540c46fb161b22a9f602a30f9f745bd93aea9274ddd5b1a4be",
+        ]
+        return hashes.allSatisfy { filename, hash in
+            ModelArtifactCheck.digest(directory.appendingPathComponent(filename)) == hash
+        }
+    }
+
+    /// These three pinned shards contain the SSD PLE table. Reading them before
+    /// listening warms reclaimable filesystem pages without keeping a second copy.
+    static func warmPLE(directory: URL) throws -> Bool {
+        let chunk = 32 << 20
+        for index in 5...7 {
+            let filename = String(format: "model-%05d-of-00007.safetensors", index)
+            let shard = try FileHandle(forReadingFrom: directory.appendingPathComponent(filename))
+            defer { try? shard.close() }
+            var remaining = sizes[index - 1]
+            while remaining > 0 {
+                try Task.checkCancellation()
+                guard ContextHeadroom.sample(allocatorLimit: 0, observingOnly: true).pressure == 1 else {
+                    return false
+                }
+                guard let data = try shard.read(upToCount: min(chunk, remaining)), !data.isEmpty else {
+                    throw CocoaError(.fileReadCorruptFile)
+                }
+                remaining -= data.count
+            }
+        }
+        return true
     }
 }
 

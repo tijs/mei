@@ -76,6 +76,9 @@ test("the model benchmark table identifies each tested profile and its evidence"
   assert.ok(comparison.includes(`href="${benchmarkReport}"`));
   assert.match(comparison, /<caption>One held-out run per profile<\/caption>/);
   assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
+  assert.ok(html.includes("mei pull qwen4-35b-a3b-text"));
+  assert.ok(html.includes("mei setup --model qwen4-35b-a3b-text"));
+  assert.ok(!comparison.includes("qwen4-35b-a3b-text"));
   for (const result of benchmarkResults) {
     const model = models.find(({ profile }) => profile === result.profile);
     const rowLabel = model ? `href="#${model.id}"` : `<th scope="row">${result.name}`;
