@@ -4,7 +4,7 @@ All notable changes to Mei are documented here.
 
 ## [0.31.1] - 2026-12-11
 
-- Fix HTTP 400 responses when disabling reasoning on either named Qwen4 text profile. Both `reasoning_effort: "none"` and `"off"` now select the template’s off mode. Explicit `--enable-thinking` settings take precedence over conflicting effort values. The default remains high.
+- Fix HTTP 400 responses when disabling reasoning on either named Qwen4 text profile or a model directory with the same chat template. Both `reasoning_effort: "none"` and `"off"` now select the template’s off mode. Explicit `--enable-thinking` settings take precedence over conflicting effort values. The default remains high.
 
 ## [0.31.0] - 2026-12-11
 

@@ -267,6 +267,14 @@ enum CompactModel: String, CaseIterable {
 }
 
 enum Qwen4TextProfile {
+    static let templateHash = "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0"
+
+    // Match the exact template even for --model-dir and library callers.
+    static func usesPinnedTemplate(directory: String) -> Bool {
+        let template = URL(fileURLWithPath: directory).appendingPathComponent("chat_template.jinja")
+        return ModelArtifactCheck.digest(template) == templateHash
+    }
+
     static let name = "qwen4-35b-a3b-jang4m-text"
     static let context = 4096
     private static let processors = ["preprocessor_config.json", "processor_config.json",
@@ -292,7 +300,7 @@ enum Qwen4TextProfile {
         let hashes = [
             "config.json": "140799da951d6177cd6f77543c30bf8f9765949d53cc6e587ba6b061fdf0c310",
             "model.safetensors.index.json": "f38859ea7e88ed2df40ccc0e64840f2bbcf9d7994f614247481640a196cc3e06",
-            "chat_template.jinja": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
+            "chat_template.jinja": Qwen4TextProfile.templateHash,
             "tokenizer_config.json": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
             "generation_config.json": "de6fc43e85148089ac8039609c1f5a00f5fc9e9b3e03830551efde55370e640f",
             "jang_config.json": "dd06e24f0db5e0a7a9d0a81f659dd84cfb4de5037d25c4ddb520bd7016a87af7",
@@ -336,7 +344,7 @@ enum Qwen4JANGHTProfile {
         let hashes = [
             "config.json": "675c0e9be6f2941b809c9380c0d76358013ded0b5110f13d14e99b879fae2eee",
             "model.safetensors.index.json": "c871a1fac4cc9c1b37ef7cb90baaeff460edd56d08b67f44254fa58f9be2708c",
-            "chat_template.jinja": "33d8fe1cbc49b3320af4afe54b00b9cb14dbf26745e2284fa601bbf46eb958e0",
+            "chat_template.jinja": Qwen4TextProfile.templateHash,
             "tokenizer_config.json": "316eca8075beddb07a7b31357de252d0a208b9e550d44ec723459e46c8dafda9",
             "generation_config.json": "de6fc43e85148089ac8039609c1f5a00f5fc9e9b3e03830551efde55370e640f",
             "jang_config.json": "92f7a9b371d018540c46fb161b22a9f602a30f9f745bd93aea9274ddd5b1a4be",

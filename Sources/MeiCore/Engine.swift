@@ -199,6 +199,7 @@ public actor Engine {
 
     private let container: ModelContainer
     public nonisolated let config: ServerConfig
+    private let usesQwen4Template: Bool
     private let logger = Logger(subsystem: "mei.engine", category: "engine")
 
     /// Bounded admission in front of the execution slot(s).
@@ -257,6 +258,8 @@ public actor Engine {
         self.spillWorkspaceBytes = overflow ? Int.max : workspace
         self.container = container
         self.config = config
+        self.usesQwen4Template = config.selectedQwen4JANGHTPreset || config.selectedQwen4TextPreset
+            || Qwen4TextProfile.usesPinnedTemplate(directory: config.modelDirectory)
         self.loadMemory = loadMemory
         self.scheduler = RequestScheduler(limits: .init(
             maxQueueDepth: config.maxQueueDepth,
@@ -686,7 +689,7 @@ public actor Engine {
             reasoningEffort: MessageMapping.templateReasoningEffort(
                 reasoningEffort ?? config.reasoningEffort, enableThinking: thinking,
                 structured: structured,
-                qwen4: config.selectedQwen4JANGHTPreset || config.selectedQwen4TextPreset),
+                qwen4: usesQwen4Template),
             toolChoice: toolChoice)
         if messages.contains(where: { $0.contentParts.containsImage }) {
             let input = try await VisionChatInput.prepare(
