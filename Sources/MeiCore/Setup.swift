@@ -113,6 +113,14 @@ struct SetupProfile {
              memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_575 << 20),
     ]
 
+    static let legacyQwenText = Self(name: "qwen3.6-35b-a3b-text",
+        description: "Text only. Retained for existing Qwen3.6 setups.",
+        memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23 << 30)
+
+    static func named(_ name: String) -> Self? {
+        name == legacyQwenText.name ? legacyQwenText : all.first { $0.name == name }
+    }
+
     func window(on hardware: SetupHardware) -> Window? {
         guard hardware.chip.hasPrefix("Apple "), hardware.installed >= memoryTier,
               hardware.pressure < 2 else { return nil }
@@ -150,7 +158,7 @@ public enum MeiSetup {
             preselection = nil
         } else if arguments.count == 2, arguments[0] == "--model",
                   let name = ModelPull.Artifact.named(arguments[1])?.name,
-                  SetupProfile.all.contains(where: { $0.name == name }) {
+                  SetupProfile.named(name) != nil {
             preselection = name
         } else {
             throw ConfigError.invalidValue(usage)
@@ -168,7 +176,9 @@ public enum MeiSetup {
             write("Mei setup needs a Mac with Apple silicon.")
             return
         }
-        let choices = SetupProfile.all.compactMap { profile in
+        let profiles = preselection == SetupProfile.legacyQwenText.name
+            ? SetupProfile.all + [SetupProfile.legacyQwenText] : SetupProfile.all
+        let choices = profiles.compactMap { profile in
             profile.window(on: hardware).map { (profile: profile, window: $0) }
         }
         write("\(hardware.chip) with \(SetupHardware.gib(Int(hardware.installed))) unified memory")

@@ -551,7 +551,7 @@ public extension ServerConfig {
             let fingerprint = try? PrefixCacheNamespace.fingerprint(directory)
             let hardware = SetupHardware.scan()
             let context = ContextProfile.resolve(directory: modelDirectory, fallback: Self.defaultContextCap)
-            if let profile = SetupProfile.all.first(where: { $0.name == saved.defaultModel }),
+            if let profile = SetupProfile.named(saved.defaultModel),
                fingerprint == setup.checkpoint, profile.recognizes(directory),
                let window = profile.window(on: hardware),
                setup.context <= profile.context, setup.context <= (context.maximum ?? Int.max) {

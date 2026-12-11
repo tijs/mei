@@ -103,6 +103,8 @@ final class ModelPullTests: XCTestCase {
         XCTAssertEqual(profile.context, 32_768)
         XCTAssertEqual(SetupUsage.coding.requested(for: profile), SetupLimits(context: 16_384, reply: 4096))
         XCTAssertNotNil(ModelPull.Artifact.named("qwen3.6-35b-a3b-text"))
+        XCTAssertEqual(SetupProfile.named("qwen3.6-35b-a3b-text")?.context, 16_384)
+        XCTAssertFalse(SetupProfile.all.contains { $0.name == "qwen3.6-35b-a3b-text" })
     }
 
     func testUnknownProfileFailsWithoutTouchingTheNetwork() {
