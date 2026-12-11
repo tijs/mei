@@ -350,6 +350,8 @@ enum Qwen4JANGHTProfile {
     /// listening warms reclaimable filesystem pages without keeping a second copy.
     static func warmPLE(directory: URL) throws -> Bool {
         let chunk = 32 << 20
+        let buffer = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16_384)
+        defer { buffer.deallocate() }
         for index in 5...7 {
             let filename = String(format: "model-%05d-of-00007.safetensors", index)
             let shard = try FileHandle(forReadingFrom: directory.appendingPathComponent(filename))
@@ -360,10 +362,11 @@ enum Qwen4JANGHTProfile {
                 guard ContextHeadroom.sample(allocatorLimit: 0, observingOnly: true).pressure == 1 else {
                     return false
                 }
-                guard let data = try shard.read(upToCount: min(chunk, remaining)), !data.isEmpty else {
-                    throw CocoaError(.fileReadCorruptFile)
-                }
-                remaining -= data.count
+                let count = read(shard.fileDescriptor, buffer, min(chunk, remaining))
+                if count < 0 && errno == EINTR { continue }
+                if count < 0 { throw NSError(domain: NSPOSIXErrorDomain, code: Int(errno)) }
+                guard count > 0 else { throw CocoaError(.fileReadCorruptFile) }
+                remaining -= count
             }
         }
         return true
