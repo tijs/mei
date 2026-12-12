@@ -27,6 +27,55 @@ final class InklingOptimizationTests: XCTestCase {
         }
     }
 
+    func testCompactChatPrefillWindow() {
+        var config = ServerConfig(modelDirectory: "", servedModelID: "test")
+        config.prefillStepSize = 16
+        config.cacheReuse = false
+        config.inklingOptimization = .compactDecode
+        var room = ContextHeadroom(bytes: 3 << 30, pressure: 1)
+        func step(_ tokens: Int = 1500, _ reply: Int = 512, temperature: Float = 0, tools: Bool = false) -> Int {
+            InklingOptimization.chatPrefillStep(config, promptTokens: tokens, replyTokens: reply,
+                temperature: temperature, hasTools: tools, headroom: room)
+        }
+        XCTAssertEqual(step(), 16)
+        config.automaticCompactChatPrefill = true
+        XCTAssertEqual(step(1024, 1), 64)
+        XCTAssertEqual(step(2048, 768), 64)
+        room = ContextHeadroom(bytes: (3 << 30) - 1, pressure: 1)
+        XCTAssertEqual(step(), 16)
+        room = ContextHeadroom(bytes: nil, pressure: 1)
+        XCTAssertEqual(step(), 16)
+        room = ContextHeadroom(bytes: 4 << 30, pressure: 2)
+        XCTAssertEqual(step(), 16)
+        room = ContextHeadroom(bytes: 4 << 30, pressure: 1)
+        config.maxActiveGenerations = 2
+        XCTAssertEqual(step(), 16)
+        config.maxActiveGenerations = 1
+        XCTAssertEqual(step(), 64)
+        XCTAssertEqual(step(1023), 16)
+        XCTAssertEqual(step(2049), 16)
+        XCTAssertEqual(step(1500, 0), 16)
+        XCTAssertEqual(step(1500, 769), 16)
+        XCTAssertEqual(step(temperature: 0.6), 16)
+        XCTAssertEqual(step(tools: true), 16)
+        config.cacheReuse = true
+        XCTAssertEqual(step(), 16)
+        config.cacheReuse = false
+        config.kvBits = 8
+        XCTAssertEqual(step(), 16)
+        config.kvBits = nil
+        config.automaticInklingPrefill = false
+        XCTAssertEqual(step(), 16)
+        config.automaticInklingPrefill = true
+        config.prefillStepSize = 32
+        XCTAssertEqual(step(), 32)
+        config.prefillStepSize = 16
+        config.inklingOptimization = .vocabularyQ4
+        XCTAssertEqual(step(), 16)
+        config.inklingOptimization = nil
+        XCTAssertEqual(step(), 16)
+    }
+
     func testUnrecognizedBundleDoesNotSelectTheAutomaticStack() {
         var config = ServerConfig(modelDirectory: "", servedModelID: "test")
         config.isInklingMini = true

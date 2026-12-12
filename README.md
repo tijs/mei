@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-Current stable release: [Mei 0.31.3](https://github.com/tijs/mei/releases/tag/v0.31.3).
+Current stable release: [Mei 0.31.4](https://github.com/tijs/mei/releases/tag/v0.31.4).
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -153,7 +153,8 @@ profiles can still be started with `mei --model qwen3.6-35b-a3b-text`.
 On a 16 GB Mac, start with Gemma. It peaked at 5.11 GiB of process memory
 with an 8,192-token window on a 32 GiB M1 Max. On a 32 GB or larger Mac,
 choose Inkling 2-bit if you want Inkling with more memory left for other apps.
-It peaked at 10.37 GiB with a 4,096-token window on the same Mac. See the
+On the same Mac, it peaked at 11.52 GiB during a long-chat test with a
+4,096-token window. See the
 [Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
 [Inkling guide](docs/INKLING.md#visualinference-2-bit) for the tested workloads.
 

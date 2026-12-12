@@ -1133,7 +1133,6 @@ public actor Engine {
         anchorOffsets: [Int] = []
     ) async throws -> GenerateParameters {
         var parameters = GenerateParameters()
-        parameters.prefillStepSize = config.prefillStepSize
         parameters.maxKVSize = config.contextCap
         // Structured requests stay off the compiled decode path (the plan's
         // decode-path gate): an operator's --compiled-decode applies to text
@@ -1153,6 +1152,13 @@ public actor Engine {
             parameters.quantizedKVStart = config.quantizedKVStart
         }
         parameters.temperature = Float(request.temperature ?? Double(config.temperature))
+        parameters.prefillStepSize = InklingOptimization.chatPrefillStep(
+            config, promptTokens: tokens.count, replyTokens: reply,
+            temperature: parameters.temperature, hasTools: request.tools != nil,
+            headroom: .sample(allocatorLimit: config.memoryLimitBytes, observingOnly: true))
+        if config.logRequests, parameters.prefillStepSize != config.prefillStepSize {
+            print("mei: automatic compact Inkling chat prefill uses \(parameters.prefillStepSize) rows")
+        }
         parameters.topP = Float(request.topP ?? Double(config.topP))
         parameters.topK = request.topK ?? config.topK
         parameters.minP = Float(request.minP ?? Double(config.minP))

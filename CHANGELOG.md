@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.4] - 2026-12-12
+
+- Compact Inkling 2 Mini automatically reads longer prompts in larger chunks on eligible M1 Max Macs with at least 32 GiB. Eight temperature-zero chat tasks took 118.2 seconds combined, down from 229.0 seconds on a 32 GiB M1 Max. All eight answers passed. Peak process memory rose from 10.19 to 11.52 GiB across the full test. Larger chunks can change generated text. See the [Inkling guide](docs/INKLING.md#visualinference-2-bit) for the request limits and memory fallback.
+
 ## [0.31.3] - 2026-12-12
 
 - Ornith 1.5 now retains up to 1 GiB of freed MLX buffers automatically. On a 32 GB M1 Max, average peak process memory fell from 22.55 to 20.80 GiB across four pairs of 16-request conversations with automatic prefix reuse. All answers, tool calls and cache hits matched. Median session time went from 22.35 to 22.39 seconds. One slower run raised the mean from 22.34 to 23.44 seconds. Existing `--cache-limit-bytes` overrides still apply.

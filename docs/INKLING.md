@@ -133,10 +133,20 @@ The [pinned VisualInference bundle](https://huggingface.co/VisualInference/Inkli
 downloads 9,758,112,295 bytes (9.09 GiB) under the
 [Apache 2.0 license](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/blob/7c24e179b60b7fbf2834ec09b6ffbe64765b754d/LICENSE).
 Mei downloads the text weights and
-tokenizer. Inference uses a 16-token prefill step and a 128 MiB MLX allocator
+tokenizer. Inference normally uses a 16-token prefill step and a 128 MiB MLX allocator
 cache. Setup offers up to 4,096 tokens for input and reply combined.
 
-**Lower-memory option for 32 GB and larger Macs.** Mei peaked at 10.37 GiB
+On an M1 Max with at least 32 GiB and macOS 26.2 or later, Mei can use
+64-token chunks for temperature-zero chats without tools. The automatic
+path covers 1,024–2,048 prompt tokens and a reply budget of 1–768 tokens.
+It requires the recognized compact profile, a single active generation slot,
+no prefix reuse, no KV quantization and at least 3 GiB of available headroom
+after host reserves. When memory is tight, Mei keeps the smaller step.
+A different chunk size can change rounding and generated text, even at
+temperature zero. Use `--prefill-step-size 16` to keep the smaller step.
+
+**Lower-memory option for 32 GB and larger Macs.** The faster path peaked at
+11.52 GiB in a long-chat test. With the smaller step, Mei peaked at 10.37 GiB
 of process memory on a 32 GiB M1 Max with macOS 27.2.1 using the 4,096-token
 profile. Setup checks the Mac’s Metal working set and current headroom before
 offering this profile. Choose Gemma on a 16 GB Mac.

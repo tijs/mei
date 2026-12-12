@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.3"
+    public static let version = "0.31.4"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -45,6 +45,7 @@ public struct ServerConfig: Sendable {
     public var prefillStepSize: Int = 64
     var inklingOptimization: InklingOptimization?
     var automaticInklingPrefill = true
+    var automaticCompactChatPrefill = false
     public internal(set) var greedyCompletionPrefillStepSize: Int?
 
     func completionPrefillStep(temperature: Float) -> Int {
@@ -638,6 +639,7 @@ public extension ServerConfig {
                 config.contextCap = inklingProfile.defaultContext(physicalMemory: ProcessInfo.processInfo.physicalMemory)
             }
             if !prefillStepSizeExplicit {
+                config.automaticCompactChatPrefill = inklingProfile == .compact
                 config.prefillStepSize = inklingProfile == .compact ? 16 : 128
                 config.greedyCompletionPrefillStepSize = InklingSupport.greedyCompletionStep(
                     profile: inklingProfile, cpuBrand: InklingSupport.cpuBrand,
@@ -769,7 +771,8 @@ public extension ServerConfig {
       --max-tokens TOKENS    Server-side per-request generation cap (default 32768)
       --prefill-step-size N  Chunked prefill window (default 64 for generic;
                              auto Ornith profile uses validated 512; gemma4
-                             bundles default to measured 256)
+                             bundles default to measured 256). Explicit values
+                             disable automatic Inkling chat chunk selection.
       --kv-bits N            Quantized KV cache bits (4 or 8; nil = fp16)
       --kv-group-size N      KV quantization group size (default 64)
       --quantized-kv-start N First layer index to quantize (default 0)
