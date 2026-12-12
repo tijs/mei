@@ -55,6 +55,13 @@ final class SavedServerConfigTests: XCTestCase {
             XCTAssertEqual(saved.setup?.usage, .coding)
             XCTAssertEqual(saved.setup?.context, 8192)
             XCTAssertEqual(saved.setup?.reply, 2048)
+            for args in [[], ["--model", artifact.name]] {
+                let launch = try ServerConfig.parse(arguments: args, recommendedWorkingSetBytes: 24 << 30,
+                    environment: [:], modelCache: root, defaultConfigURL: configURL)
+                XCTAssertEqual(launch.modelTuning?.name, artifact.name)
+                XCTAssertTrue(launch.cacheLimitExplicit)
+                XCTAssertEqual(launch.cacheLimitBytes, 128 << 20)
+            }
             let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any])
             XCTAssertEqual((object["other"] as? [String: Bool])?["keep"], true)
 

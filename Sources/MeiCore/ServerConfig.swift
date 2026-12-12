@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.1"
+    public static let version = "0.31.2"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -592,6 +592,11 @@ public extension ServerConfig {
             // Naming the model selects its architecture handling too, so there
             // is no separate --optimization-profile to keep in sync.
             requestedOptimizationProfile = tuning.optimizationProfile
+            // Different prompt lengths leave large, rarely reusable Metal buffers
+            // on Groot. Bound the freed pool independently of prefix storage.
+            if tuning.name == "groot-19b-a3b-text", !config.cacheLimitExplicit {
+                config.cacheLimitBytes = 128 << 20
+            }
             if !prefillStepSizeExplicit, let step = tuning.prefillStepSize {
                 // A profile states the step it was MEASURED at, so naming a
                 // model gives the same answers on every machine that can
@@ -814,9 +819,9 @@ public extension ServerConfig {
                                 Weights use owned storage. Old --load-mmap true
                                 and non-off --mlxpress settings are rejected.
       --cache-limit-bytes N     Freed allocator buffer cache. Use 0 to disable.
-                                Inkling defaults to 128 MiB with prefix memory
-                                reuse and 512 MiB otherwise. Other models use
-                                the backend default.
+                                Groot and compact Inkling default to 128 MiB.
+                                Inkling Q4 uses 128 MiB with prefix memory
+                                reuse and 512 MiB otherwise.
       --prefix-cache-limit-bytes N Retained prefix KV/companion budget
                                 (default 536870912; separate from buffer pool)
       --kv-cache-dir DIR        Explicit disk-cache directory. Omit for an

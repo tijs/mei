@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-Current stable release: [Mei 0.31.1](https://github.com/tijs/mei/releases/tag/v0.31.1).
+Current stable release: [Mei 0.31.2](https://github.com/tijs/mei/releases/tag/v0.31.2).
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need

@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.2] - 2026-12-12
+
+- Groot now keeps up to 128 MiB of freed MLX buffers for reuse automatically. On a 32 GB M1 Max with prefix reuse off, sampled peak process memory fell from 22.37 to 12.90 GiB across a mix of prompt lengths. All 53 responses matched. The 40 short lookups took 40.84 seconds compared with 40.08 before. Savings vary with workload. Existing `--cache-limit-bytes` overrides still apply.
+
 ## [0.31.1] - 2026-12-11
 
 - Fix HTTP 400 responses when disabling reasoning on either named Qwen4 text profile or a model directory with the same chat template. Both `reasoning_effort: "none"` and `"off"` now select the template’s off mode. Explicit `--enable-thinking` settings take precedence over conflicting effort values. The default remains high.
