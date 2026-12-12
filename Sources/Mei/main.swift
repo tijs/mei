@@ -1,9 +1,30 @@
+import Darwin
 import Foundation
 import MeiCore
 import MLX
 
 @main
 struct MeiMain {
+    // Dispatch the filesystem work outside the signal handler, then preserve
+    // the original termination status for supervisors and shell scripts.
+    private static func terminationSources(_ cache: DisposableCache) -> [DispatchSourceSignal] {
+        let queue = DispatchQueue(label: "mei.cache.shutdown")
+        return [SIGINT, SIGTERM].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: queue)
+            source.setEventHandler {
+                cache.cleanup()
+                signal(number, SIG_DFL)
+                // Darwin dispatch workers can mask thread-directed signals.
+                // Deliver to the process and bound the fallback if blocked.
+                if kill(getpid(), number) == 0 { sleep(1) }
+                _exit(128 + number)
+            }
+            source.resume()
+            return source
+        }
+    }
+
     static func main() async {
         if CommandLine.arguments.dropFirst().contains("--version") {
             print("mei \(ServerConfig.version)")
@@ -114,11 +135,24 @@ struct MeiMain {
         }
         print("mei: loading model from \(config.modelDirectory) (served id: \(config.servedModelID))...")
         fflush(stdout)
+        let cache: DisposableCache?
+        do {
+            cache = try DisposableCache(config)
+        } catch {
+            FileHandle.standardError.write(Data("mei: cannot create private temporary cache: \(error)\n".utf8))
+            exit(1)
+        }
+        let signals = cache.map(terminationSources) ?? []
+        defer {
+            cache?.cleanup()
+            withExtendedLifetime(signals) {}
+        }
         let engine: Engine
         do {
             engine = try await Engine.load(plan: plan)
         } catch {
             FileHandle.standardError.write(Data("mei: model load failed: \(error.localizedDescription)\n".utf8))
+            cache?.cleanup()
             exit(1)
         }
         print("mei: model loaded")
@@ -135,6 +169,7 @@ struct MeiMain {
             server = try MeiHTTPServer(router: router, config: config)
         } catch {
             FileHandle.standardError.write(Data("mei: failed to bind \(config.host):\(config.port): \(error.localizedDescription)\n".utf8))
+            cache?.cleanup()
             exit(1)
         }
         print("mei: listening on http://\(config.host):\(config.port) (context cap \(engine.contextCap), prefill step \(config.prefillStepSize), max-tokens \(config.maxTokensDefault), kv-bits \(config.kvBits.map(String.init) ?? "none"))")
@@ -152,6 +187,7 @@ struct MeiMain {
         } catch {
             FileHandle.standardError.write(Data("mei: server error: \(error.localizedDescription)\n".utf8))
             server.shutdown()
+            cache?.cleanup()
             exit(1)
         }
     }

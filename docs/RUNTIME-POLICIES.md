@@ -14,9 +14,14 @@ mei --model-dir /models/qwen --cache-mode disk --kv-cache-dir /cache/qwen
 models whose hybrid state needs disk restoration use a temporary disk tier.
 Startup states the effective mode and why. Temporary directories are unique to
 each configuration instance, including two servers with the same served ID.
-They live under the OS temporary directory and are OS-reclaimable; they do not
-promise cross-restart persistence. Pass an explicit directory for intentional
-persistence and ensure only one server owns it.
+The CLI creates a private directory under the OS temporary directory. On
+Ctrl-C or SIGTERM it attempts to remove that session’s cache files. It leaves
+unknown files, symlinks, other sessions and previous runs alone. A crash,
+SIGKILL or interrupted write can leave temporary files for macOS to reclaim.
+Applications embedding Mei manage their own shutdown and cache lifecycle.
+
+Pass `--kv-cache-dir DIR` for intentional persistence and ensure only one
+server owns it. The CLI skips shutdown cleanup for explicit directories.
 
 `off` disables prefix reuse. `memory` explicitly forbids a disk tier and fails
 early if the model/SSM anchors cannot support that choice. `disk` uses an explicit

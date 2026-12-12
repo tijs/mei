@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.5] - 2026-12-12
+
+- Mei now cleans up its own temporary disk cache when you stop the CLI with Ctrl-C or SIGTERM. Previously the files stayed on disk until macOS reclaimed them. In a 16-request Ornith 1.5 conversation on a 32 GiB M1 Max, shutdown freed about 3 GiB of temporary cache files. The size depends on the conversation. Directories supplied with `--kv-cache-dir` remain available across restarts.
+
 ## [0.31.4] - 2026-12-12
 
 - Compact Inkling 2 Mini automatically reads longer prompts in larger chunks on eligible M1 Max Macs with at least 32 GiB. Eight temperature-zero chat tasks took 118.2 seconds combined, down from 229.0 seconds on a 32 GiB M1 Max. All eight answers passed. Peak process memory rose from 10.19 to 11.52 GiB across the full test. Larger chunks can change generated text. See the [Inkling guide](docs/INKLING.md#visualinference-2-bit) for the request limits and memory fallback.

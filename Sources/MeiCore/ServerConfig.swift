@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.4"
+    public static let version = "0.31.5"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -247,9 +247,10 @@ public struct ServerConfig: Sendable {
     /// Model IDs contain '/' (org/repo) and often spaces (quant labels);
     /// collapse everything non-safe into a single path component.
     private static func sanitizedModelKey(_ servedModelID: String) -> String {
-        String(servedModelID.map { ch in
+        let key = String(servedModelID.map { ch in
             ch.isLetter || ch.isNumber || ch == "-" || ch == "_" || ch == "." ? ch : "-"
         })
+        return ["", ".", ".."].contains(key) ? "model" : key
     }
 }
 
@@ -833,7 +834,8 @@ public extension ServerConfig {
                                 (default 536870912; separate from buffer pool)
       --kv-cache-dir DIR        Explicit disk-cache directory. Omit for an
                                 instance-specific temporary path when disk is
-                                selected. Conflicts with memory/off modes.
+                                selected. The CLI cleans its temporary cache on
+                                Ctrl-C or SIGTERM. Conflicts with memory/off modes.
                                 Legacy --cache-reuse remains supported; prefer
                                 --cache-mode for new configurations.
       --kv-spill-dir DIR        Existing writable directory for active SSD KV.
