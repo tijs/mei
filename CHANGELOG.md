@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.6] - 2026-12-13
+
+- Qwen4 JANGHT3.0 automatically reuses repeated chat prefixes on eligible M1 Max Macs with at least 32 GiB. On a 32 GiB M1 Max, four long tool turns averaged 15.8 seconds combined with reuse and 46.9 seconds without it across two runs per setting, excluding startup. The tool calls and answers matched after normalizing generated call IDs. Each automatic run wrote about 226 MB. Generated text can change. See the [README](README.md) for request limits and how to disable reuse.
+
 ## [0.31.5] - 2026-12-12
 
 - Mei now cleans up its own temporary disk cache when you stop the CLI with Ctrl-C or SIGTERM. Previously the files stayed on disk until macOS reclaimed them. In a 16-request Ornith 1.5 conversation on a 32 GiB M1 Max, shutdown freed about 3 GiB of temporary cache files. The size depends on the conversation. Directories supplied with `--kv-cache-dir` remain available across restarts.

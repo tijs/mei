@@ -87,7 +87,7 @@ public extension ServerConfig {
         }
         let requiresDisk = isSenseNovaLoop
             || ModelOptimizationProfile.needsDiskKVTier(modelDirectory: modelDirectory)
-        let autoNeedsDisk = requiresDisk || ssmAnchorBoundaryCount > 0
+        let autoNeedsDisk = automaticQwenCache || requiresDisk || ssmAnchorBoundaryCount > 0
         if disposableKVCache,
            cacheMode == .off || cacheMode == .memory || (cacheMode == .auto && !autoNeedsDisk) {
             kvCacheDir = ""
@@ -124,7 +124,10 @@ public extension ServerConfig {
                 cacheDecision = "disabled by cache-reuse"
                 return
             }
-            if !kvCacheDir.isEmpty {
+            if automaticQwenCache, kvCacheDir.isEmpty || disposableKVCache {
+                cacheDecision = "automatic Qwen4 chat reuse"
+                resolveDisposableDirectoryIfNeeded()
+            } else if !kvCacheDir.isEmpty {
                 if disposableKVCache {
                     cacheDecision = requiresDisk ? "model requires disk-backed reuse" : "SSM anchors require disk-backed reuse"
                 } else {

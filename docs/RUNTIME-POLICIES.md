@@ -20,6 +20,22 @@ unknown files, symlinks, other sessions and previous runs alone. A crash,
 SIGKILL or interrupted write can leave temporary files for macOS to reclaim.
 Applications embedding Mei manage their own shutdown and cache lifecycle.
 
+The CLI can turn on temporary reuse for the named or saved Qwen4 JANGHT3.0
+preset after parsing. It requires an M1 Max with at least 32 GiB of memory,
+8 GiB free on the temporary volume, a single generation slot and the default
+128-token prefill step. If the private directory is unavailable, the CLI
+continues without reuse. Embedded callers retain the uncached preset.
+Explicit cache modes other than auto and user-supplied cache directories
+keep their existing behavior.
+
+Only temperature-zero chat prompts of 1,024–8,448 tokens without structured
+output are eligible. Mei checks disk space again for each request. After two
+misses in two minutes, Mei reserves one more attempt for a chat with assistant
+history. A match or the end of the window resets the count. If a verified
+prefix ends within 512 tokens of the prompt end, Mei can reuse it without
+saving another snapshot. The 1 GiB disk budget limits retained cache data.
+Temporary writes can be larger and generated text can differ.
+
 Pass `--kv-cache-dir DIR` for intentional persistence and ensure only one
 server owns it. The CLI skips shutdown cleanup for explicit directories.
 

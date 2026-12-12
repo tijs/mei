@@ -58,14 +58,27 @@ struct MeiMain {
             exit(ModelPull.run(profileName: args[1], destination: dest,
                                dryRun: args.contains("--dry-run")))
         }
-        let plan: ResolvedServingPlan
+        let parsed: ResolvedServingPlan
         do {
-            plan = try ResolvedServingPlan.parse(arguments: args)
+            parsed = try ResolvedServingPlan.parse(arguments: args)
         } catch {
             FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n\n\(ServerConfig.usage)\n".utf8))
             exit(2)
         }
 
+        let plan: ResolvedServingPlan
+        let cache: DisposableCache?
+        do {
+            (plan, cache) = try parsed.prepareCLI()
+        } catch {
+            FileHandle.standardError.write(Data("mei: cannot create private temporary cache: \(error)\n".utf8))
+            exit(1)
+        }
+        let signals = cache.map(terminationSources) ?? []
+        defer {
+            cache?.cleanup()
+            withExtendedLifetime(signals) {}
+        }
         let config = plan.config
         if let notice = config.setupNotice {
             FileHandle.standardError.write(Data("mei: \(notice)\n".utf8))
@@ -135,18 +148,6 @@ struct MeiMain {
         }
         print("mei: loading model from \(config.modelDirectory) (served id: \(config.servedModelID))...")
         fflush(stdout)
-        let cache: DisposableCache?
-        do {
-            cache = try DisposableCache(config)
-        } catch {
-            FileHandle.standardError.write(Data("mei: cannot create private temporary cache: \(error)\n".utf8))
-            exit(1)
-        }
-        let signals = cache.map(terminationSources) ?? []
-        defer {
-            cache?.cleanup()
-            withExtendedLifetime(signals) {}
-        }
         let engine: Engine
         do {
             engine = try await Engine.load(plan: plan)

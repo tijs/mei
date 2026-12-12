@@ -357,6 +357,7 @@ public actor Engine {
                 diskCacheDir: diskCacheDir,
                 enableSSMReDerive: config.enableSSMReDerive,
                 modelKey: stableIdentity ?? PrefixCacheNamespace.instanceKey())
+            if config.automaticQwenCache { cacheConfig.diskCacheMaxGB = 1 }
             cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
             if config.isInklingMini {
                 cacheConfig.visitPrefixPolicy = config.compactModel == .inkling ? .compact4K : .vocabularyQ4At8K
@@ -581,7 +582,8 @@ public actor Engine {
             cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
             toolSchemas: MessageMapping.templateTools(request.tools))
         return try await generate(input: input, tokens: tokens, parameters: parameters, placement: placement,
-            tools: request.tools, structuredPlan: structuredPlan, grant: grant, raw: false, emit: emit)
+            tools: request.tools, structuredPlan: structuredPlan, grant: grant, raw: false,
+            history: request.messages.contains { $0.role == "assistant" }, emit: emit)
     }
 
     private func requestEnableThinking(_ request: ChatRequest) -> Bool? {
@@ -704,12 +706,39 @@ public actor Engine {
         return (template, tokens, context, nil)
     }
 
+    private var qwenCachePolicy = QwenCachePolicy()
+
+    /// Reuse a nearby verified snapshot without saving a second large payload.
+    /// The index supplies candidate lengths only. The runtime validates each restore.
+    private func cacheRoute(
+        _ input: LMInput, tokens: [Int], coordinator: CacheCoordinator?,
+        parameters: GenerateParameters, model: any LanguageModel, raw: Bool, structured: Bool, history: Bool
+    ) -> (LMInput, CacheCoordinator?) {
+        guard config.automaticQwenCache else { return (input, coordinator) }
+        guard let coordinator, let disk = coordinator.diskCache,
+              QwenCachePolicy.eligible(tokens: tokens.count, temperature: parameters.temperature,
+                  raw: raw, structured: structured, available: QwenCachePolicy.availableBytes())
+        else { return (input, nil) }
+        let lengths = disk.candidateTokenCounts(maxTokens: tokens.count - 1, limit: 16)
+        let salt = computeCacheSalt(for: input, parameters: parameters, model: model)
+        let matched = lengths.first { length in
+            length > 0 && length < tokens.count &&
+                coordinator.hasDurableDiskEntry(tokens: Array(tokens.prefix(length)), mediaSalt: salt)
+        }
+        guard qwenCachePolicy.admit(match: matched != nil, history: history,
+                                    now: ProcessInfo.processInfo.systemUptime) else { return (input, nil) }
+        if let matched, tokens.count - matched <= 512 {
+            return (input.withCachePromptIntent(.auxiliary), coordinator)
+        }
+        return (input, coordinator)
+    }
+
     /// The caller holds its scheduler slot and reservation across this entire
     /// method. A successful answer can be delivered at .info; the backend
     /// task must always drain, including after cancellation or delivery error.
     private func generate(input: LMInput, tokens: [Int], parameters original: GenerateParameters,
         placement: ContextPlacement, tools: [MeiJSONValue]?, structuredPlan: StructuredGeneration.Plan?,
-        grant: SlotGrant, raw: Bool, emit: EventSink?) async throws -> GenerationRun {
+        grant: SlotGrant, raw: Bool, history: Bool = false, emit: EventSink?) async throws -> GenerationRun {
         RequestTimeline.current?.mark(.prepared)
         var parameters = original
         let modelBox: MeiBox<any LanguageModel> = await container.perform { context in
@@ -752,12 +781,16 @@ public actor Engine {
         let iterationStart = Date()
         let iterator: TokenIterator
         do {
+            let (routed, coordinator) = cacheRoute(
+                input, tokens: tokens, coordinator: container.cacheCoordinator,
+                parameters: parameters, model: model, raw: raw, structured: structuredPlan != nil,
+                history: history)
             iterator = try TokenIterator(
-                input: input,
+                input: routed,
                 model: model,
                 cache: cache,
                 parameters: parameters,
-                cacheCoordinator: container.cacheCoordinator,
+                cacheCoordinator: coordinator,
                 prefillProgressHandler: { progress in
                     if logProgress {
                         print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")

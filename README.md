@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-Current stable release: [Mei 0.31.5](https://github.com/tijs/mei/releases/tag/v0.31.5).
+Current stable release: [Mei 0.31.6](https://github.com/tijs/mei/releases/tag/v0.31.6).
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -138,6 +138,15 @@ The pinned download needs about 25 GiB of disk space. Mei warms its SSD-backed
 n-gram table before accepting connections. A direct named launch uses a 32K
 context cap, high reasoning, and greedy decoding. Setup saves a window and reply
 allowance for the use you choose.
+
+On an M1 Max with at least 32 GiB of memory, the CLI can reuse the beginning
+of a Qwen4 JANGHT3.0 conversation across turns. This works with the named or
+saved model and default settings. It applies to temperature-zero chat prompts
+of 1,024–8,448 tokens, including tool calls. Structured output and raw
+completions bypass reuse. Mei checks for at least 8 GiB free on the temporary
+volume and limits the disk cache to 1 GiB. Total writes can exceed that limit.
+Mei removes its temporary files on normal shutdown, Ctrl-C or SIGTERM.
+Reuse can change generated text. Use `--cache-mode off` for the previous behavior.
 
 To switch a saved Qwen3.6 setup to Qwen4, stop Mei and run:
 

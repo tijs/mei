@@ -28,6 +28,36 @@ public struct ResolvedServingPlan: Sendable {
         self.config = config
     }
 
+    /// Optional automatic reuse must never make an otherwise valid launch fail.
+    /// Explicit directory requests retain their normal error handling.
+    package func prepareCLI() throws -> (Self, DisposableCache?) {
+        guard config.qwenCacheCandidate,
+              QwenCachePolicy.supports(config, cpu: InklingSupport.cpuBrand,
+                  memory: ProcessInfo.processInfo.physicalMemory,
+                  available: QwenCachePolicy.availableBytes()) else {
+            return (self, try DisposableCache(config))
+        }
+        return try claimingQwenCache(using: DisposableCache.init)
+    }
+
+    func claimingQwenCache(
+        using claim: (ServerConfig) throws -> DisposableCache?
+    ) throws -> (Self, DisposableCache?) {
+        var candidate = config
+        candidate.automaticQwenCache = true
+        candidate.cacheMode = .auto
+        candidate.enableSSMReDerive = false
+        try candidate.resolveRuntimePolicies()
+        let plan = try Self(resolved: candidate)
+        do {
+            guard let cache = try claim(plan.config) else { return (self, nil) }
+            return (plan, cache)
+        } catch {
+            print("mei: temporary Qwen4 cache unavailable (\(error)), continuing without prefix reuse")
+            return (self, nil)
+        }
+    }
+
     /// Loader-only: the same switches must govern CLI and library launches.
     func applyRuntimeEnvironment() {
         if config.isInklingMini {

@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.5"
+    public static let version = "0.31.6"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -86,6 +86,10 @@ public struct ServerConfig: Sendable {
     var cacheReuseRequested: Bool?
     var cacheReuseValue = true
     public var cacheMode: CacheMode = .auto
+    // Only the CLI owns a disposable cache and its cleanup. Keep the normal
+    // parsed configuration uncached until that owner claims a private directory.
+    private(set) var qwenCacheCandidate = false
+    var automaticQwenCache = false
     public internal(set) var cacheDecision = "unresolved"
     public internal(set) var disposableKVCache = false
     public var mlxPressPolicy: WeightAdvicePolicy = .off {
@@ -295,6 +299,7 @@ public extension ServerConfig {
         var modelProfileExplicit = false
         var ssmAnchorBoundariesExplicit = false
         var mlxPressExplicit = false
+        var cacheTuningExplicit = false
         var config = ServerConfig(modelDirectory: "", servedModelID: "")
 
         var index = 0
@@ -359,6 +364,7 @@ public extension ServerConfig {
             case "--reasoning-effort":
                 config.reasoningEffort = try value()
             case "--max-cache-slot-tokens":
+                cacheTuningExplicit = true
                 config.maxCacheSlotTokens = try parseInt(flag, value())
             case "--cache-reuse":
                 config.cacheReuse = try parseBool(flag, value())
@@ -380,6 +386,7 @@ public extension ServerConfig {
             case "--cache-limit-bytes":
                 config.cacheLimitBytes = try parseInt(flag, value())
             case "--prefix-cache-limit-bytes":
+                cacheTuningExplicit = true
                 config.prefixCacheLimitBytes = try parseInt(flag, value())
             case "--kv-cache-dir":
                 config.kvCacheDir = try value()
@@ -391,6 +398,7 @@ public extension ServerConfig {
                 }
                 config.activeKVSpillDirectory = URL(fileURLWithPath: path, isDirectory: true)
             case "--ssm-rederive":
+                cacheTuningExplicit = true
                 config.enableSSMReDerive = try parseBool(flag, value())
             case "--compiled-decode":
                 config.enableCompiledDecode = try parseBool(flag, value())
@@ -542,7 +550,11 @@ public extension ServerConfig {
             if !config.temperatureExplicit { config.temperature = 0 }
             if config.reasoningEffort == nil { config.reasoningEffort = "high" }
             if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
-               config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
+               config.ssmAnchorBoundaryCount == 0 {
+                config.qwenCacheCandidate = !cacheTuningExplicit && !ssmAnchorBoundariesExplicit
+                    && !modelProfileExplicit
+                config.cacheMode = .off
+            }
             if !config.cacheLimitExplicit { config.cacheLimitBytes = 0 }
         }
 
