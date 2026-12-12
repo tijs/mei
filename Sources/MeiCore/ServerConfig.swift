@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.31.2"
+    public static let version = "0.31.3"
     public var modelDirectory: String
     public var servedModelID: String
     /// Experimental app-owned Flint affine architecture. Never auto-enabled.
@@ -592,10 +592,13 @@ public extension ServerConfig {
             // Naming the model selects its architecture handling too, so there
             // is no separate --optimization-profile to keep in sync.
             requestedOptimizationProfile = tuning.optimizationProfile
-            // Different prompt lengths leave large, rarely reusable Metal buffers
-            // on Groot. Bound the freed pool independently of prefix storage.
-            if tuning.name == "groot-19b-a3b-text", !config.cacheLimitExplicit {
-                config.cacheLimitBytes = 128 << 20
+            // Bound freed Metal buffers independently of prefix storage.
+            if !config.cacheLimitExplicit {
+                switch tuning.name {
+                case "groot-19b-a3b-text": config.cacheLimitBytes = 128 << 20
+                case "ornith-1.5-35b-a3b": config.cacheLimitBytes = 1 << 30
+                default: break
+                }
             }
             if !prefillStepSizeExplicit, let step = tuning.prefillStepSize {
                 // A profile states the step it was MEASURED at, so naming a
@@ -820,6 +823,7 @@ public extension ServerConfig {
                                 and non-off --mlxpress settings are rejected.
       --cache-limit-bytes N     Freed allocator buffer cache. Use 0 to disable.
                                 Groot and compact Inkling default to 128 MiB.
+                                Ornith 1.5 defaults to 1 GiB.
                                 Inkling Q4 uses 128 MiB with prefix memory
                                 reuse and 512 MiB otherwise.
       --prefix-cache-limit-bytes N Retained prefix KV/companion budget

@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.3] - 2026-12-12
+
+- Ornith 1.5 now retains up to 1 GiB of freed MLX buffers automatically. On a 32 GB M1 Max, average peak process memory fell from 22.55 to 20.80 GiB across four pairs of 16-request conversations with automatic prefix reuse. All answers, tool calls and cache hits matched. Median session time went from 22.35 to 22.39 seconds. One slower run raised the mean from 22.34 to 23.44 seconds. Existing `--cache-limit-bytes` overrides still apply.
+
 ## [0.31.2] - 2026-12-12
 
 - Groot now keeps up to 128 MiB of freed MLX buffers for reuse automatically. On a 32 GB M1 Max with prefix reuse off, sampled peak process memory fell from 22.37 to 12.90 GiB across a mix of prompt lengths. All 53 responses matched. The 40 short lookups took 40.84 seconds compared with 40.08 before. Savings vary with workload. Existing `--cache-limit-bytes` overrides still apply.

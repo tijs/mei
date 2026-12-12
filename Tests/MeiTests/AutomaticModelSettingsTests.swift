@@ -100,21 +100,22 @@ struct AutomaticModelSettingsTests {
         #expect(try parse("groot-19b-a3b-text").prefillStepSize == 1024)
     }
 
-    @Test func grootBoundsFreedBuffersIndependentlyOfPrefixReuse() throws {
-        let groot = "groot-19b-a3b-text"
-        for mode in ["off", "auto", "disk"] {
-            let config = try parse(groot, extra: ["--cache-mode", mode])
-            #expect(config.cacheLimitExplicit)
-            #expect(config.cacheLimitBytes == 128 << 20)
-            #expect(config.cacheReuse == (mode != "off"))
+    @Test func freedBufferDefaultsAreIndependentOfPrefixReuse() throws {
+        for (profile, bytes) in [("groot-19b-a3b-text", 128 << 20), ("ornith-1.5-35b-a3b", 1 << 30)] {
+            for mode in ["off", "auto", "disk"] {
+                let config = try parse(profile, extra: ["--cache-mode", mode])
+                #expect(config.cacheLimitExplicit)
+                #expect(config.cacheLimitBytes == bytes)
+                #expect(config.cacheReuse == (mode != "off"))
+            }
+            for limit in [0, 536870912] {
+                let config = try parse(profile, extra: ["--cache-limit-bytes", String(limit)])
+                #expect(config.cacheLimitExplicit)
+                #expect(config.cacheLimitBytes == limit)
+            }
+            #expect(try !parse(profile, extra: ["--model-profile", "none"]).cacheLimitExplicit)
         }
-        for limit in [0, 536870912] {
-            let config = try parse(groot, extra: ["--cache-limit-bytes", String(limit)])
-            #expect(config.cacheLimitExplicit)
-            #expect(config.cacheLimitBytes == limit)
-        }
-        #expect(try !parse(groot, extra: ["--model-profile", "none"]).cacheLimitExplicit)
-        #expect(try !parse("ornith-1.5-35b-a3b").cacheLimitExplicit)
+        #expect(try !parse("qwen3.6-35b-a3b-text").cacheLimitExplicit)
     }
 
     @Test func constrainedDevicesKeepGrootsMeasured256Step() throws {
