@@ -144,12 +144,12 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
     /// on the original route, and only widen within the measured chat window.
     static func chatPrefillStep(
         _ config: ServerConfig, promptTokens: Int, replyTokens: Int,
-        temperature: Float, hasTools: Bool, headroom: @autoclosure () -> ContextHeadroom
+        temperature: Float, headroom: @autoclosure () -> ContextHeadroom
     ) -> Int {
         guard config.inklingOptimization == .compactDecode,
               config.automaticCompactChatPrefill, config.automaticInklingPrefill,
               config.prefillStepSize == 16, !config.cacheReuse,
-              temperature == 0, !hasTools, config.kvBits == nil,
+              temperature == 0, config.kvBits == nil,
               (1024...2048).contains(promptTokens), (1...768).contains(replyTokens)
         else { return config.prefillStepSize }
         // A 64-row prefill reached 11.52 GiB with roughly 9 GiB of weights.

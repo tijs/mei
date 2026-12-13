@@ -137,7 +137,7 @@ tokenizer. Inference normally uses a 16-token prefill step and a 128 MiB MLX all
 cache. Setup offers up to 4,096 tokens for input and reply combined.
 
 On an M1 Max with at least 32 GiB and macOS 26.2 or later, Mei can use
-64-token chunks for temperature-zero chats without tools. The automatic
+64-token chunks for temperature-zero chats, including tool calls. The automatic
 path covers 1,024–2,048 prompt tokens and a reply budget of 1–768 tokens.
 It requires the recognized compact profile, a single active generation slot,
 no prefix reuse, no KV quantization and at least 3 GiB of available headroom

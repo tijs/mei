@@ -1187,7 +1187,7 @@ public actor Engine {
         parameters.temperature = Float(request.temperature ?? Double(config.temperature))
         parameters.prefillStepSize = InklingOptimization.chatPrefillStep(
             config, promptTokens: tokens.count, replyTokens: reply,
-            temperature: parameters.temperature, hasTools: request.tools != nil,
+            temperature: parameters.temperature,
             headroom: .sample(allocatorLimit: config.memoryLimitBytes, observingOnly: true))
         if config.logRequests, parameters.prefillStepSize != config.prefillStepSize {
             print("mei: automatic compact Inkling chat prefill uses \(parameters.prefillStepSize) rows")

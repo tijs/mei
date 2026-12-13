@@ -33,9 +33,9 @@ final class InklingOptimizationTests: XCTestCase {
         config.cacheReuse = false
         config.inklingOptimization = .compactDecode
         var room = ContextHeadroom(bytes: 3 << 30, pressure: 1)
-        func step(_ tokens: Int = 1500, _ reply: Int = 512, temperature: Float = 0, tools: Bool = false) -> Int {
+        func step(_ tokens: Int = 1500, _ reply: Int = 512, temperature: Float = 0) -> Int {
             InklingOptimization.chatPrefillStep(config, promptTokens: tokens, replyTokens: reply,
-                temperature: temperature, hasTools: tools, headroom: room)
+                temperature: temperature, headroom: room)
         }
         XCTAssertEqual(step(), 16)
         config.automaticCompactChatPrefill = true
@@ -57,7 +57,7 @@ final class InklingOptimizationTests: XCTestCase {
         XCTAssertEqual(step(1500, 0), 16)
         XCTAssertEqual(step(1500, 769), 16)
         XCTAssertEqual(step(temperature: 0.6), 16)
-        XCTAssertEqual(step(tools: true), 16)
+        XCTAssertEqual(step(1549, 320), 64)
         config.cacheReuse = true
         XCTAssertEqual(step(), 16)
         config.cacheReuse = false

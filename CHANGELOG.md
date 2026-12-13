@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [0.31.7] - 2026-12-13
+
+- Compact Inkling 2 Mini now reads eligible tool prompts in 64-token chunks automatically. On a 32 GiB M1 Max, ten tool requests took 149 seconds combined with larger chunks, down from 278 seconds. Six longer calls that copied 157 IDs in order took 153 seconds, down from 215. Both settings passed all 16 tasks. Peak process memory across the test suites rose from 10.15 to 11.48 GiB. Generated text can change. See the [Inkling guide](docs/INKLING.md#visualinference-2-bit) for limits and the memory fallback.
+
 ## [0.31.6] - 2026-12-13
 
 - Qwen4 JANGHT3.0 automatically reuses repeated chat prefixes on eligible M1 Max Macs with at least 32 GiB. On a 32 GiB M1 Max, four long tool turns averaged 15.8 seconds combined with reuse and 46.9 seconds without it across two runs per setting, excluding startup. The tool calls and answers matched after normalizing generated call IDs. Each automatic run wrote about 226 MB. Generated text can change. See the [README](README.md) for request limits and how to disable reuse.
