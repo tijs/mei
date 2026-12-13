@@ -29,11 +29,11 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, open the [latest release](https://github.com/tijs/mei/releases/latest)
-and look for the Apple silicon `.pkg`. Open it, follow the installer and run
-`mei --version` in a new Terminal window. For downloads, follow the
+**Without Homebrew**, [download the signed Mei 1.0.0 installer](https://github.com/tijs/mei/releases/download/v1.0.0/mei-1.0.0-macos-arm64.pkg).
+Open the package, follow the prompts and run `mei --version` in a new Terminal
+window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
-If your release has only a tarball, use the manual instructions below.
+To update, open the installer from the [latest release](https://github.com/tijs/mei/releases/latest).
 
 **With Homebrew**, run these commands.
 
