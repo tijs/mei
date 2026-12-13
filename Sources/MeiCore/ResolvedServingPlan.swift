@@ -13,7 +13,7 @@ public struct ResolvedServingPlan: Sendable {
     public init(requested: ServerConfig) throws {
         var config = requested
         try config.resolveRuntimePolicies()
-        try config.applyFlintGenerationDefaults()
+        try config.applyInklingGenerationDefaults()
         try self.init(resolved: config)
     }
 
@@ -69,18 +69,9 @@ public struct ResolvedServingPlan: Sendable {
             InklingSupport.applyRuntimeEnvironment(modelDirectory: config.modelDirectory, contextCap: kernelCap)
             print("mei: Inkling 2 Mini text profile selected")
         }
-        if config.selectedQwen4TextPreset {
-            setenv("VMLX_QWEN4_PLE_NOCACHE", "1", 0)
-        }
-        let routedText = config.routedTextEnvironment(environment: ProcessInfo.processInfo.environment)
         config.optimizationProfile.applyRuntimeEnvironment(
             force: config.requestedOptimizationProfile.isQwen35MoE && !config.modelTuningWasDetected,
             modelDirectory: config.modelDirectory)
-        for (name, value) in routedText { setenv(name, value, 0) }
-        if !routedText.isEmpty {
-            let precision = config.selectedQwen3BitPreset ? "Q3" : "Q4"
-            print("mei: model profile selected \(precision) routed text kernels")
-        }
         if let tuning = config.modelTuning {
             let kernelEnvironment = tuning.retainedKernelEnvironment(
                 prefillStepSize: config.prefillStepSize,
@@ -103,7 +94,7 @@ public struct ResolvedServingPlan: Sendable {
             print("mei: profile applied max-tokens \(config.maxTokensDefault)"
                 + ", unsafe-compile \(compile), fused-gate-up-limit \(fused)")
         }
-        if config.modelTuning == nil, routedText.isEmpty, config.optimizationProfile.isQwen35MoE {
+        if config.modelTuning == nil, config.optimizationProfile.isQwen35MoE {
             // Architecture fields alone cannot identify these models. If no
             // curated fingerprint matches, explain the safe fallback and the
             // available explicit profiles.

@@ -20,24 +20,18 @@ LOG_DIR="$RUNTIME_BASE/logs"
 PID_FILE="$RUNTIME_BASE/server.pid"
 SWIFT_BIN="${MEI_SWIFT:-swift}"
 
-MODEL_DIR="${MEI_MODEL_DIR:-$HOME/.local/share/local-model-bench/mei-models/Ornith-1.5-35B-A3B-MLX-4bit}"
-if [[ -z "${MEI_MODEL_DIR:-}" && -d "$HOME/.local/share/local-model-bench/mei-models/Ornith-1.5-35B-A3B-MLX-4bit-aligned" ]]; then
-  MODEL_DIR="$HOME/.local/share/local-model-bench/mei-models/Ornith-1.5-35B-A3B-MLX-4bit-aligned"
-fi
-SERVED_MODEL_ID="${MEI_SERVED_MODEL_ID:-ornith-ai/Ornith-1.5-35B-A3B-MLX-4bit}"
+MODEL_DIR="${MEI_MODEL_DIR:-$HOME/.cache/mei/models/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly}"
+SERVED_MODEL_ID="${MEI_SERVED_MODEL_ID:-Tostibrown/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly}"
 MODEL_PROFILE="${MEI_MODEL_PROFILE:-}"
 PORT="${MEI_PORT:-8024}"
 CONTEXT_CAP="${MEI_CONTEXT_CAP:-65536}"
 MAX_TOKENS="${MEI_MAX_TOKENS:-}"
 PREFILL_STEP_SIZE="${MEI_PREFILL_STEP_SIZE:-}"
 KV_BITS="${MEI_KV_BITS:-}"
-# Omit unset samplers: the server can then honor Flint's generation_config.json.
-# Non-Flint server defaults remain 0.6 / 0.95 / 20.
+# Omit unset samplers so the model's normal defaults apply.
 TEMPERATURE="${MEI_TEMPERATURE:-}"
 TOP_P="${MEI_TOP_P:-}"
 TOP_K="${MEI_TOP_K:-}"
-ENABLE_FLINT="${MEI_ENABLE_FLINT:-false}"
-ENABLE_FLINT_JANGH="${MEI_ENABLE_FLINT_JANGH:-false}"
 DRY_RUN=false
 EMIT_REASONING="${MEI_EMIT_REASONING:-true}"
 CACHE_REUSE="${MEI_CACHE_REUSE:-}"
@@ -60,7 +54,6 @@ usage() {
 Usage: start_mei_server.sh [options]
 
   --dry-run                  print argv; no build, model load or runtime writes
-  MEI_ENABLE_FLINT=true       opt into the experimental affine Flint architecture
 
 The full launch configuration is expressed through MEI_* environment
 variables (see the script); the bench config yaml sets them explicitly.
@@ -93,7 +86,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # --optimization-profile no longer exists: it was replaced by --model-profile,
-# which takes a MODEL NAME, and `auto`/`generic`/`ornith` are not valid values.
+# which takes a MODEL NAME, and `auto`/`generic` are not valid model names.
 # The server rejects the old spelling outright, so any launch through the old
 # variable exited 2 before loading a model. Fail loudly rather than dropping the
 # operator's intent on the floor.
@@ -105,7 +98,6 @@ fi
 ARGS=(--model-dir "$MODEL_DIR" --served-model-id "$SERVED_MODEL_ID"
   --host 127.0.0.1 --port "$PORT"
   --context-cap "$CONTEXT_CAP"
-  --enable-flint "$ENABLE_FLINT" --enable-flint-jangh "$ENABLE_FLINT_JANGH"
   --emit-reasoning "$EMIT_REASONING"
   --memory-limit-bytes "$MEMORY_LIMIT_BYTES"
   --log-requests "$LOG_REQUESTS" --ssm-rederive "$SSM_REDERIVE" --compiled-decode "$COMPILED_DECODE")

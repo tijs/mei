@@ -150,7 +150,7 @@ def mtp_report(path: Path, meta: dict) -> None:
         for n in sorted(nextn + drafter)[:8]:
             print(f"    {n}", file=sys.stderr)
         print("NOTE: an MTP/Next-N variant is NOT comparable to a no-MTP baseline "
-              "(e.g. ornith-ai/Ornith-1.5-9B-MLX-4bit). Run llama.cpp WITHOUT "
+              "(e.g. organization/model-name). Run llama.cpp WITHOUT "
               "--spec-type draft-mtp for a single-token decode path.", file=sys.stderr)
     else:
         print(f"MTP/Next-N head: none found for arch '{arch}' (nextn_predict_layers={npred})", file=sys.stderr)

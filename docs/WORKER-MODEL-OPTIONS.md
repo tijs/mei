@@ -1,3 +1,5 @@
+> Historical worker configuration for Mei 0.x. For current profiles, see [Models](MODELS.md).
+
 # umans-coder worker model options — reference spec (todo 0b87b76a#15)
 
 The `umans-coder` Hermes profile (`~/.hermes/profiles/umans-coder/config.yaml`)
@@ -89,7 +91,7 @@ Each option fails closed at BOTH layers:
    fails with a connection error (fail closed), never a silent route to
    umans cloud or another model.
 
-Validator: `tools/validate_worker_options.py` (see repo). It re-checks the
+The [historical validator](https://github.com/tijs/mei/blob/v0.32.0/tools/validate_worker_options.py) checked the
 identity contract against configs/model-lineup.json, cross-checks the four
 `mei.yaml` backend registrations in local-model-bench (read-only), verifies
 staged checkpoint completeness, and probes each option's port with a short

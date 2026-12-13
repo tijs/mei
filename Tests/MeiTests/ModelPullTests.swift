@@ -18,7 +18,7 @@ final class ModelPullTests: XCTestCase {
     }
 
     func testPullTargetsTheProfilesPinnedRepoAndRevision() throws {
-        let t = try tuning("ornith-1.5-35b-a3b")
+        let t = try tuning("groot-19b-a3b-text")
         let plan = ModelPull.Plan(tuning: t, destination: "/tmp/x")
         let cmd = ModelPull.downloadCommand(plan)
         // The whole point of pull is fetching the artifact the settings were
@@ -29,20 +29,11 @@ final class ModelPullTests: XCTestCase {
         XCTAssertFalse(cmd.contains("main"), "must pin a revision, not a branch")
     }
 
-    func testOrnithPullsTheAlignedRepackNotTheOfficialCheckpoint() throws {
-        // Pulling the official checkpoint costs 4.7 GB and 3.2x on an 80k
-        // prefill, invisibly. If this ever points back at it, that regression
-        // ships silently.
-        let t = try tuning("ornith-1.5-35b-a3b")
-        XCTAssertTrue(t.repo.contains("aligned"), t.repo)
-        XCTAssertTrue(t.requiresAlignedWeights)
-    }
-
     func testDefaultDestinationIsUserLocalAndNamedAfterTheRepo() throws {
-        let t = try tuning("qwen3.6-35b-a3b-text")
+        let t = try tuning("groot-19b-a3b-text")
         let dest = ModelPull.defaultDestination(for: t)
         XCTAssertTrue(dest.hasPrefix(NSHomeDirectory()), dest)
-        XCTAssertTrue(dest.hasSuffix("Qwen3.6-35B-A3B-4bit-textonly"), dest)
+        XCTAssertTrue(dest.hasSuffix("Groot-19B-A3B-261023-rco-role-4.5bpw-textonly"), dest)
     }
 
     func testInklingPullUsesThePinnedQ4BundleForBothNames() throws {
@@ -64,24 +55,10 @@ final class ModelPullTests: XCTestCase {
         ])
     }
 
-    func testQwen4TextPullPinsTheBundleAndOmitsMediaAndDrafters() throws {
-        let name = "qwen4-35b-a3b-jang4m-text"
-        let artifact = try XCTUnwrap(ModelPull.Artifact.named(name))
-        let plan = ModelPull.Plan(artifact: artifact, destination: "/tmp/qwen4-text")
-        XCTAssertTrue(ModelPull.names.contains(name))
-        XCTAssertEqual(plan.arguments, [
-            "download", "OsaurusAI/Qwen4-35B-A3B-JANG_4M",
-            "--revision", "47b7d57d6f04aa05bb1113034962e064a2caa16c",
-            "--exclude", "preprocessor_config.json", "--exclude", "processor_config.json",
-            "--exclude", "video_preprocessor_config.json", "--exclude", "dflash2/*",
-            "--exclude", "mtp_draft/*", "--local-dir", "/tmp/qwen4-text",
-        ])
-    }
-
     func testNamedQwen4LaunchRejectsAnIncompleteBundle() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
-        for name in [Qwen4TextProfile.name, Qwen4JANGHTProfile.name] {
+        for name in [Qwen4JANGHTProfile.name] {
             let model = root.appendingPathComponent(name)
             try FileManager.default.createDirectory(at: model, withIntermediateDirectories: true)
             try Data("{}".utf8).write(to: model.appendingPathComponent("config.json"))
@@ -102,9 +79,6 @@ final class ModelPullTests: XCTestCase {
         let profile = try XCTUnwrap(SetupProfile.all.first { $0.name == artifact.name })
         XCTAssertEqual(profile.context, 32_768)
         XCTAssertEqual(SetupUsage.coding.requested(for: profile), SetupLimits(context: 16_384, reply: 4096))
-        XCTAssertNotNil(ModelPull.Artifact.named("qwen3.6-35b-a3b-text"))
-        XCTAssertEqual(SetupProfile.named("qwen3.6-35b-a3b-text")?.context, 16_384)
-        XCTAssertFalse(SetupProfile.all.contains { $0.name == "qwen3.6-35b-a3b-text" })
     }
 
     func testUnknownProfileFailsWithoutTouchingTheNetwork() {
@@ -115,7 +89,7 @@ final class ModelPullTests: XCTestCase {
 
     func testDryRunDownloadsNothing() throws {
         let dest = NSTemporaryDirectory() + "mei-pull-dryrun-\(UUID().uuidString)"
-        XCTAssertEqual(ModelPull.run(profileName: "ornith-1.5-35b-a3b",
+        XCTAssertEqual(ModelPull.run(profileName: "groot-19b-a3b-text",
                                      destination: dest, dryRun: true), 0)
         XCTAssertFalse(FileManager.default.fileExists(atPath: dest),
                        "a dry run must not create the destination")

@@ -10,8 +10,7 @@ final class ContextBudgetTests: XCTestCase {
         let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("Fixtures/AutomaticModelSettings")
         let expected: [(String, Int?)] = [
-            ("qwen3.6-35b-a3b-text", 36_864), ("qwen3.6-35b-a3b", 28_672),
-            ("ornith-1.5-35b-a3b", 28_672), ("groot-19b-a3b-text", 67_584),
+            ("groot-19b-a3b-text", 67_584),
         ]
         for (profile, cap) in expected {
             let directory = fixtures.appendingPathComponent(profile).path
@@ -131,8 +130,7 @@ final class ContextBudgetTests: XCTestCase {
         XCTAssertThrowsError(try parse(["--context-cap","98305"]))
         let fixtures = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .appendingPathComponent("Fixtures/AutomaticModelSettings")
-        let ceilings = ["groot-19b-a3b-text": 65_536, "qwen3.6-35b-a3b-text": 32_768,
-                        "qwen3.6-35b-a3b": 26_624, "ornith-1.5-35b-a3b": 26_624]
+        let ceilings = ["groot-19b-a3b-text": 65_536]
         for (name, ceiling) in ceilings {
             let model = fixtures.appendingPathComponent(name)
             XCTAssertEqual(ContextProfile.resolve(directory: model.path, fallback: 26_624).autoLimit, ceiling, name)

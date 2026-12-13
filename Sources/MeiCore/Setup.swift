@@ -68,83 +68,6 @@ struct SetupHardware {
     }
 }
 
-struct SetupProfile {
-    let name: String
-    let description: String
-    let memoryTier: UInt64
-    let context: Int
-    let measuredFootprint: Int
-    // A lower rung enters the recommendations only after its own qualification.
-    var shorter: Window? = nil
-    var testedResponse: String? = nil
-
-    struct Window {
-        let context: Int
-        let footprint: Int
-    }
-
-    var fullWindow: Window { .init(context: context, footprint: measuredFootprint) }
-
-    // Conservative bounds from the measured M1 Max workloads in the release
-    // notes and Inkling guide. The setup windows below are resident.
-    static let all: [Self] = [
-        Self(name: "groot-19b-a3b-text",
-             description: "Text only. Start here for everyday questions and local assistants. Groot left more memory free than the larger models in the M1 Max tests.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 17 << 30),
-        Self(name: "gemma-4-e4b-4bit",
-             description: "Text only. For everyday questions and short drafts when you want to leave more memory for other apps. Its setup window is smaller than Groot’s.",
-             memoryTier: 16 << 30, context: 8192, measuredFootprint: 6 << 30,
-             testedResponse: "On the M1 Max, short prompts started in under 0.3 seconds and a test reply ran at about 49 tokens per second."),
-        Self(name: ModelPull.inklingQ4Name,
-             description: "Text only. The standard Inkling choice for writing and tool calls on Macs with room for it.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23_800 << 20),
-        Self(name: "inkling-2-mini-2bit",
-             description: "Text only. For running Inkling on a Mac with less memory. Its smaller weights can trade some answer quality for room to run.",
-             memoryTier: 16 << 30, context: 4096, measuredFootprint: 10_752 << 20,
-             testedResponse: "On the M1 Max, short prompts started in under a second and a test reply ran at about 25 tokens per second. A nearly full window took about a minute to read."),
-        Self(name: Qwen4JANGHTProfile.name,
-             description: "Text only. Use this Qwen profile for reasoning, coding, and tools. It streams its n-gram table from SSD to leave more room in unified memory.",
-             memoryTier: 32 << 30, context: Qwen4JANGHTProfile.context, measuredFootprint: 16 << 30),
-        Self(name: "ornith-1.5-35b-a3b",
-             description: "Text only in this setup. Choose Ornith for longer text. It uses more memory than Groot at the tested settings.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_500 << 20),
-        Self(name: "qwen3.6-35b-a3b",
-             description: "Text and images. Choose this Qwen3.6 profile to ask about a screenshot.",
-             memoryTier: 32 << 30, context: 16_384, measuredFootprint: 24_575 << 20),
-    ]
-
-    static let legacyQwenText = Self(name: "qwen3.6-35b-a3b-text",
-        description: "Text only. Retained for existing Qwen3.6 setups.",
-        memoryTier: 32 << 30, context: 16_384, measuredFootprint: 23 << 30)
-
-    static func named(_ name: String) -> Self? {
-        name == legacyQwenText.name ? legacyQwenText : all.first { $0.name == name }
-    }
-
-    func window(on hardware: SetupHardware) -> Window? {
-        guard hardware.chip.hasPrefix("Apple "), hardware.installed >= memoryTier,
-              hardware.pressure < 2 else { return nil }
-        let limits = [hardware.workingSet, hardware.headroom].compactMap { $0 }
-        guard !limits.isEmpty else { return nil }
-        return [fullWindow, shorter].compactMap { $0 }.first { window in
-            limits.allSatisfy { $0 >= window.footprint }
-        }
-    }
-
-    func recognizes(_ directory: URL) -> Bool {
-        if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.isComplete(directory: directory) }
-        if let compact = CompactModel(rawValue: name) {
-            return CompactModel.recognized(directory: directory) == compact
-                && compact.isComplete(directory: directory)
-        }
-        if name == ModelPull.inklingQ4Name {
-            return SpillContextLimits.qualifiedCap(directory: directory.path, cpuBrand: "Apple M1 Max",
-                                                   memory: 32 << 30) == 49_152
-        }
-        return ModelTuningIdentity.detect(modelDirectory: directory.path)?.name == name
-    }
-}
-
 public enum MeiSetup {
     public static let usage = "Usage: mei setup [--model NAME]"
 
@@ -176,9 +99,11 @@ public enum MeiSetup {
             write("Mei setup needs a Mac with Apple silicon.")
             return
         }
-        let profiles = preselection == SetupProfile.legacyQwenText.name
-            ? SetupProfile.all + [SetupProfile.legacyQwenText] : SetupProfile.all
-        let choices = profiles.compactMap { profile in
+        let existing = try SavedServerConfig.read(from: configURL, required: false)
+        if let name = existing?.defaultModel, ModelPull.Artifact.named(name) == nil {
+            write("Your saved model \(name) is no longer supported. Choose a replacement below.")
+        }
+        let choices = SetupProfile.all.compactMap { profile in
             profile.window(on: hardware).map { (profile: profile, window: $0) }
         }
         write("\(hardware.chip) with \(SetupHardware.gib(Int(hardware.installed))) unified memory")
@@ -202,7 +127,6 @@ public enum MeiSetup {
             return nil
         }
 
-        let existing = try SavedServerConfig.read(from: configURL, required: false)
         if let preselection, !choices.contains(where: { $0.profile.name == preselection }) {
             write("\(preselection) needs more memory than is available on this Mac right now.")
         }

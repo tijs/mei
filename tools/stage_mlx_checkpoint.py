@@ -17,7 +17,7 @@ Layout support
 * Sharded checkpoints use ``model-<NNN>-of-<NNN>.safetensors`` plus a
   ``model.safetensors.index.json``.
 * Single-file checkpoints use one ``model.safetensors`` (optionally still with
-  an index whose weight_map points only at that file, e.g. Ornith 9B).
+  an index whose weight_map points only at that file).
 * A root may have no index at all (backward compatible): the verifier then
   discovers ``model-*.safetensors`` / ``model.safetensors`` directly.
 
@@ -319,7 +319,7 @@ def run_self_test() -> int:
           and r["file_bytes"] == len(shard1) + len(shard2)
           and r["file_bytes"] > r["payload_total"])
 
-    # (b) Single-file model.safetensors with index (Ornith-9B-style).
+    # (b) Single-file model.safetensors with index.
     root = _mkroot(base, "b_single")
     single, ps = _make_safetensors([("x", 5), ("y", 7)])
     (root / "model.safetensors").write_bytes(single)

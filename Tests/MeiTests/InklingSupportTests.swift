@@ -7,36 +7,17 @@ final class InklingSupportTests: XCTestCase {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         addTeardownBlock { try? FileManager.default.removeItem(at: root) }
-        try Data(#"{"model_type":"inkling2_loop"}"#.utf8).write(to: root.appendingPathComponent("config.json"))
+        let q: [String: Any] = ["mode": "affine", "bits": 4, "group_size": 64]
+        let metadata: [String: Any] = [
+            "model_type": "inkling2_loop",
+            "quantization": ["language_model.model.embed_tokens": q, "language_model.lm_head": q],
+        ]
+        try JSONSerialization.data(withJSONObject: metadata).write(to: root.appendingPathComponent("config.json"))
         try Data(#"{"temperature":1.0}"#.utf8)
             .write(to: root.appendingPathComponent("generation_config.json"))
         var config = ServerConfig(modelDirectory: root.path, servedModelID: "test")
         config.enableInklingMini = true; config.contextCap = 4096; config.cacheMode = .off
         return config
-    }
-
-    func testMeasuredFusedMaskScope() {
-        XCTAssertTrue(InklingSupport.Profile.compact.usesMeasuredFusedMask(contextCap: 4096))
-        XCTAssertFalse(InklingSupport.Profile.compact.usesMeasuredFusedMask(contextCap: 4097))
-        XCTAssertFalse(InklingSupport.Profile.original.usesMeasuredFusedMask(contextCap: 4096))
-        XCTAssertTrue(InklingSupport.Profile.vocabularyQ4.usesMeasuredFusedMask(contextCap: 8192))
-        XCTAssertTrue(InklingSupport.Profile.publishedOriginal.usesMeasuredFusedMask(contextCap: 8192))
-    }
-
-    func testCompactVisitPrefixScope() {
-        func eligible(_ profile: InklingSupport.Profile = .compact, _ chip: String = "Apple M1 Max",
-                      _ memory: UInt64 = 32 << 30, _ cap: Int = 4096,
-                      _ step: Int = 16, _ budget: Int = 512 << 20) -> Bool {
-            InklingSupport.supportsCompactVisitPrefix(profile: profile, cpuBrand: chip, memory: memory,
-                                                       cap: cap, step: step, budget: budget)
-        }
-        XCTAssertTrue(eligible())
-        XCTAssertFalse(eligible(.publishedOriginal))
-        XCTAssertFalse(eligible(.compact, "Apple M5"))
-        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 16 << 30))
-        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4097))
-        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4096, 32))
-        XCTAssertFalse(eligible(.compact, "Apple M1 Max", 32 << 30, 4096, 16, (512 << 20) + 1))
     }
 
     func testGreedyCompletionPrefillEligibility() throws {
@@ -45,10 +26,6 @@ final class InklingSupportTests: XCTestCase {
             InklingSupport.greedyCompletionStep(profile: profile, cpuBrand: cpu, memory: memory, cap: cap)
         }
         XCTAssertEqual(step(), 256)
-        XCTAssertNil(step(.original))
-        XCTAssertNil(step(.publishedOriginal))
-        XCTAssertFalse(InklingSupport.Profile.publishedOriginal.usesBoundedLocalCache(contextCap: 8192))
-        XCTAssertTrue(InklingSupport.Profile.publishedOriginal.usesBoundedLocalCache(contextCap: 26_624))
         XCTAssertNil(step(.vocabularyQ4, "Apple M5"))
         XCTAssertNil(step(.vocabularyQ4, "Apple M1 Max", 16 << 30))
         XCTAssertNil(step(.vocabularyQ4, "Apple M1 Max", 32 << 30, 26_625))
@@ -127,11 +104,6 @@ final class InklingSupportTests: XCTestCase {
         XCTAssertEqual(profile, .vocabularyQ4)
         XCTAssertEqual(profile.defaultContext(physicalMemory: 32 << 30), 26_624)
         XCTAssertEqual(profile.defaultContext(physicalMemory: 24 << 30), 8192)
-        XCTAssertEqual(InklingSupport.Profile.original.defaultContext(physicalMemory: 32 << 30), 26_624)
-        XCTAssertEqual(InklingSupport.Profile.original.defaultContext(physicalMemory: 24 << 30), 8192)
-        XCTAssertTrue(profile.usesBoundedLocalCache(contextCap: 8192))
-        XCTAssertFalse(InklingSupport.Profile.original.usesBoundedLocalCache(contextCap: 8192))
-        XCTAssertTrue(InklingSupport.Profile.original.usesBoundedLocalCache(contextCap: 32_768))
         let args = ["--model-dir", fixture.modelDirectory]
         let parsed = try ServerConfig.parse(arguments: args, recommendedWorkingSetBytes: nil)
         XCTAssertEqual(parsed.contextCap, profile.defaultContext(physicalMemory: ProcessInfo.processInfo.physicalMemory))
@@ -164,9 +136,9 @@ final class InklingSupportTests: XCTestCase {
         var tiered = header
         tiered["mei_affine_vocabulary_range"] = ["lower": 24_576, "upper": 199_936]
         try JSONSerialization.data(withJSONObject: tiered).write(to: url)
-        XCTAssertEqual(InklingSupport.profile(directory: fixture.modelDirectory), .original)
+        XCTAssertNil(InklingSupport.profile(directory: fixture.modelDirectory))
         try Data(#"{"model_type":"inkling2_loop","quantization":false}"#.utf8).write(to: url)
-        XCTAssertEqual(InklingSupport.profile(directory: fixture.modelDirectory), .original)
+        XCTAssertNil(InklingSupport.profile(directory: fixture.modelDirectory))
     }
 
     func testSpillAndResidentPrefixCeilingsAreIndependent() throws {
@@ -198,7 +170,7 @@ final class InklingSupportTests: XCTestCase {
             case 3: c.enableCompiledDecode = true
             case 4: c.maxActiveGenerations = 2
             case 5: c.cacheMode = .disk
-            case 6: c.cacheMode = .memory
+            case 6: c.cacheMode = .memory; c.ssmAnchorBoundaryCount = 1
             default: c.maxKVWindowSize = 512
             }
             XCTAssertThrowsError(try InklingSupport.validateLoad(c))
@@ -216,7 +188,7 @@ final class InklingSupportTests: XCTestCase {
     func testJSON5CannotBypassExperimentalAdmission() throws {
         var c = try config()
         let path = URL(fileURLWithPath: c.modelDirectory).appendingPathComponent("config.json")
-        try Data("// authored JSON5\n{model_type:'inkling2_loop'}".utf8).write(to: path)
+        try Data("// authored JSON5\n{model_type:'inkling2_loop', quantization:{'language_model.model.embed_tokens':{mode:'affine',bits:4,group_size:64}, 'language_model.lm_head':{mode:'affine',bits:4,group_size:64}}}".utf8).write(to: path)
         XCTAssertTrue(InklingSupport.isModel(directory: c.modelDirectory))
         c.enableInklingMini = false
         XCTAssertThrowsError(try InklingSupport.validateLoad(c))

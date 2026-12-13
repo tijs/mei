@@ -6,7 +6,7 @@ function median(samples: { seconds: number }[]) {
   return (times[2] + times[3]) / 2;
 }
 
-export const engineTimings = snapshot.measurements.filter(({ name }) => !name.startsWith("Qwen3.6")).map((row) => ({
+export const engineTimings = snapshot.measurements.filter(({ model }) => model === "groot" || model === "inkling-vocab").map((row) => ({
   id: row.model, model: row.name, mei: median(row.mei), omlx: median(row.omlx),
 }));
 
@@ -47,7 +47,7 @@ export function EngineComparison() {
         </figure>
         <p class="chart-method">
           Mei {snapshot.mei} and oMLX {snapshot.omlx}. One warm request at a time, with prompt caching off.
-          oMLX used its DSpark drafter for both Inkling profiles.
+          oMLX used its DSpark drafter for Inkling vocabulary Q4.
         </p>
         <a class="text-link" href="https://github.com/tijs/mei/blob/main/docs/MEI-OMLX-COMPARISON.md">See the tested builds and method on GitHub ↗</a>
       </div>

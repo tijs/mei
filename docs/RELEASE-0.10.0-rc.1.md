@@ -17,10 +17,9 @@ The preview formula exposes `mei-preview`; the stable `mei` formula remains at
 0.9.0. Manual downloads contain `bin/mei`, its Metal libraries and provenance,
 licenses/notices and runtime documentation. Model weights are not bundled.
 
-See [runtime policies](RUNTIME-POLICIES.md), [Flint](FLINT.md) and
-[JANGH2](FLINT-JANGH2.md) for explicit opt-ins. Defaults keep unsafe/compiled
-experiments disabled. The launcher omits unset allocator/token/cache settings;
-explicit zero remains an explicit choice.
+That preview's Flint and JANGH2 paths have since been removed. The launcher
+omits unset allocator/token/cache settings; explicit zero remains an explicit
+choice.
 
 ## Evidence and limits
 

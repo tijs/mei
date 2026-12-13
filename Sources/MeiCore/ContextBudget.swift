@@ -30,28 +30,13 @@ struct ContextProfile: Sendable {
         // Unrecognized exports keep the existing conservative window.
         switch family {
         case "inkling2_loop":
-            let profile = InklingSupport.profile(directory: directory)
-            limit = profile == .original || profile == .compact ? fallback : 32_768
-            cost = (profile == .publishedOriginal ? 152 : 192) << 10
-        case "sensenova_loop":
-            limit = 26_624
-            // Q6 and Q8 grew 8.94–8.95 GiB at 26,368 input + 32 output
-            // on the 32 GiB M1 Max. Separately charge unfaulted weights.
-            cost = 384 << 10
+            limit = InklingSupport.profile(directory: directory) == nil ? fallback : 32_768
+            cost = 192 << 10
         case "qwen3_5_moe", "qwen3_5_moe_text":
             switch ModelTuningIdentity.detect(modelDirectory: directory)?.name {
             case "groot-19b-a3b-text":
                 limit = 65_536
                 cost = 96 << 10
-            case "qwen3.6-35b-a3b":
-                limit = 26_624
-                cost = 144 << 10
-            case "ornith-1.5-35b-a3b":
-                limit = 26_624
-                cost = 160 << 10
-            case "qwen3.6-35b-a3b-text":
-                limit = 32_768
-                cost = 128 << 10
             default:
                 limit = fallback
                 cost = 128 << 10
@@ -73,9 +58,8 @@ struct ContextProfile: Sendable {
             tokenCost = max(cost, attentionLayers * heads * dimension * 4)
         }
         let ceiling = max(1, min(maximum ?? fallback, limit))
-        let unmeasuredLimit = family == "sensenova_loop" ? 4096 : 8192
         return Self(maximum: maximum, autoLimit: ceiling, bytesPerToken: tokenCost,
-                    workspace: 768 << 20, fallback: min(unmeasuredLimit, fallback, ceiling))
+                    workspace: 768 << 20, fallback: min(8192, fallback, ceiling))
     }
 }
 
@@ -100,22 +84,10 @@ struct SpillContextLimits: Equatable {
               let data = try? Data(contentsOf: URL(fileURLWithPath: directory)
                 .appendingPathComponent("config.json")) else { return nil }
         let digest = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        switch digest {
-        // Total prompt and reply tokens observed through automatic SSD admission.
-        case "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76":
-            return 49_152
-        case "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487":
-            return 36_864
-        default:
-            break
-        }
+        if digest == ModelPull.inklingConfigHash { return 49_152 }
         switch ModelTuningIdentity.detect(modelDirectory: directory)?.name {
         case "groot-19b-a3b-text":
             return 67_584
-        case "qwen3.6-35b-a3b-text":
-            return 36_864
-        case "qwen3.6-35b-a3b", "ornith-1.5-35b-a3b":
-            return 28_672
         default:
             return nil
         }

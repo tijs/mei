@@ -8,23 +8,18 @@ import XCTest
 /// verified by `swift test` without touching the GPU (the full matrix's
 /// Metal-touching cells stay gated on an uncontended window).
 final class ServerConfigParsingTests: XCTestCase {
-    func testArchitecturePolicyNamesTheFamilyAndPreservesLegacySemantics() throws {
+    func testArchitecturePolicyNamesTheFamily() throws {
         let canonical = ModelOptimizationProfile.qwen35MoE
-        let legacy = ModelOptimizationProfile.ornith
-        XCTAssertEqual(ModelOptimizationProfile.resolve(requested: legacy, modelDirectory: "/missing"), canonical)
         XCTAssertEqual(canonical.rawValue, "qwen35-moe")
-        XCTAssertEqual(canonical.defaultPrefillStepSize, legacy.defaultPrefillStepSize)
-        XCTAssertEqual(canonical.defaultMaxTokens, legacy.defaultMaxTokens)
         XCTAssertTrue(canonical.isQwen35MoE)
-        XCTAssertTrue(legacy.isQwen35MoE)
         for tuning in ModelTuningRegistry.all {
             XCTAssertEqual(tuning.optimizationProfile, canonical)
         }
         // Existing CLI names still select the same measured model settings.
-        XCTAssertEqual(try parse(["--model-profile", "ornith-1.5-35b-a3b"]).prefillStepSize, 1024)
+        XCTAssertEqual(try parse(["--model-profile", "groot-19b-a3b-text"]).prefillStepSize, 1024)
     }
 
-    func testGrootMetadataSelectsArchitecturePolicyWithoutPretendingToIdentifyOrnith() throws {
+    func testGrootMetadataSelectsArchitecturePolicy() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -93,38 +88,6 @@ final class ServerConfigParsingTests: XCTestCase {
         XCTAssertEqual(explicit.maxTokensDefault, 4096)
     }
 
-    func testModelProfileSelectsTheMeasuredSettingsForThatModel() throws {
-        let ornith = try parse(["--model-profile", "ornith-1.5-35b-a3b"])
-        XCTAssertEqual(ornith.optimizationProfile, .qwen35MoE)
-        // Anchors OFF on Ornith: they cost hermes_ops-multi-step-chain 0/3.
-        XCTAssertEqual(ornith.ssmAnchorBoundaryCount, 0)
-        XCTAssertEqual(ornith.maxTokensDefault, 8192)
-        // 1024, not the .ornith architecture default of 512: every Ornith
-        // number we quote was measured at 1024, and chunked prefill changes
-        // what this architecture writes, so the two are not interchangeable.
-        XCTAssertEqual(ornith.prefillStepSize, 1024)
-
-        // The vision variant ships anchors OFF. Its original "zero cost"
-        // A/B had both arms sharing one never-cleared KV cache, which is the
-        // defect that manufactures exactly that result. Re-measured cold, two
-        // independent pairs, anchors cost hermes_ops-targeted-edit in both --
-        // deterministically: 272 completion tokens and a successful `patch`
-        // call without them, 2401 tokens and an empty tool-call list with.
-        let vision = try parse(["--model-profile", "qwen3.6-35b-a3b"])
-        XCTAssertEqual(vision.ssmAnchorBoundaryCount, 0)
-
-        let text = try parse(["--model-profile", "qwen3.6-35b-a3b-text"])
-        XCTAssertEqual(text.optimizationProfile, .qwen35MoE)
-        // The ONLY profile that keeps anchors: -42% prefill and zero
-        // differences across all 25 tasks, on two cold pairs.
-        XCTAssertEqual(text.ssmAnchorBoundaryCount, 2)
-        XCTAssertEqual(text.prefillStepSize, 1024)
-    }
-
-    /// A profile with no prefill step falls through to the ARCHITECTURE
-    /// default, which is a different number chosen for a different reason.
-    /// That is how `ornith-1.5-35b-a3b` silently resolved to 512 while every
-    /// measurement behind it ran at 1024. Curated profiles state their step.
     func testEveryProfilePinsItsPrefillStepRatherThanInheritingOne() {
         for tuning in ModelTuningRegistry.all {
             XCTAssertNotNil(tuning.prefillStepSize,
@@ -147,26 +110,26 @@ final class ServerConfigParsingTests: XCTestCase {
     /// configurations is the wrong shape for a setting that changes generated
     /// output.
     func testProfilePrefillStepIsClampedOnDevicesThatCannotAffordIt() throws {
-        let roomy = try parse(["--model-profile", "ornith-1.5-35b-a3b"])
+        let roomy = try parse(["--model-profile", "groot-19b-a3b-text"])
         XCTAssertEqual(roomy.prefillStepSize, 1024)
         XCTAssertNil(roomy.prefillStepClampedFrom,
                      "a device above the threshold gets the measured step")
 
-        let cramped = try parse(["--model-profile", "ornith-1.5-35b-a3b"],
+        let cramped = try parse(["--model-profile", "groot-19b-a3b-text"],
                                 workingSet: 16_000_000_000)
-        XCTAssertEqual(cramped.prefillStepSize, 512)
+        XCTAssertEqual(cramped.prefillStepSize, 256)
         XCTAssertEqual(cramped.prefillStepClampedFrom, 1024,
                        "the original is kept so startup can name what was lost")
 
         // Unknown is not treated as generous: we cannot ask every device.
-        let unknown = try parse(["--model-profile", "ornith-1.5-35b-a3b"],
+        let unknown = try parse(["--model-profile", "groot-19b-a3b-text"],
                                 workingSet: nil)
-        XCTAssertEqual(unknown.prefillStepSize, 512)
+        XCTAssertEqual(unknown.prefillStepSize, 256)
         XCTAssertEqual(unknown.prefillStepClampedFrom, 1024)
 
         // An explicit flag still wins, clamp or no clamp — the operator asked.
         let forced = try parse(
-            ["--model-profile", "ornith-1.5-35b-a3b", "--prefill-step-size", "1024"],
+            ["--model-profile", "groot-19b-a3b-text", "--prefill-step-size", "1024"],
             workingSet: 16_000_000_000)
         XCTAssertEqual(forced.prefillStepSize, 1024)
         XCTAssertNil(forced.prefillStepClampedFrom)
@@ -180,7 +143,7 @@ final class ServerConfigParsingTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: directory) }
         try Data("{\"model_type\":\"qwen3_5_moe\"}".utf8)
             .write(to: directory.appendingPathComponent("config.json"))
-        let args = ["--model-dir", directory.path, "--served-model-id", "ornith/test"]
+        let args = ["--model-dir", directory.path, "--served-model-id", "groot/test"]
 
         let roomy = try ServerConfig.parse(
             arguments: args,
@@ -205,30 +168,18 @@ final class ServerConfigParsingTests: XCTestCase {
         XCTAssertTrue(message.contains("answer-invariant"), message)
     }
 
-    /// Anchors are a measured per-model exception, not a default. They cost a
-    /// stable task on Ornith and on Qwen3.6 vision — both by tool-calling
-    /// collapse, not by a worse answer — and only the vision-stripped
-    /// text-only build pays nothing. If this count ever rises, a cold A/B with
-    /// per-arm KV caches has to justify it.
-    func testExactlyOneProfileShipsAnchorsOn() {
-        let on = ModelTuningRegistry.all.filter { ($0.ssmAnchorBoundaries ?? 0) > 0 }
-        XCTAssertEqual(on.map(\.name), ["qwen3.6-35b-a3b-text"])
-    }
-
     func testModelProfileIsCaseInsensitiveAndNamesAreStable() throws {
-        XCTAssertEqual(try parse(["--model-profile", "Ornith-1.5-35B-A3B"])
-                        .modelTuning?.name, "ornith-1.5-35b-a3b")
+        XCTAssertEqual(try parse(["--model-profile", "Groot-19B-A3B-Text"])
+                        .modelTuning?.name, "groot-19b-a3b-text")
         // These names are a documented lookup key in the README; renaming one
         // silently breaks every operator command line that uses it.
-        XCTAssertEqual(ModelTuningRegistry.names,
-                       ["ornith-1.5-35b-a3b", "qwen3.6-35b-a3b-text",
-                        "qwen3.6-35b-a3b", "groot-19b-a3b-text"])
+        XCTAssertEqual(ModelTuningRegistry.names, ["groot-19b-a3b-text"])
     }
 
     func testUnknownModelProfileIsRejectedAndListsTheKnownOnes() {
         XCTAssertThrowsError(try parse(["--model-profile", "llama-3"])) { error in
             let text = "\(error)"
-            XCTAssertTrue(text.contains("ornith-1.5-35b-a3b"),
+            XCTAssertTrue(text.contains("groot-19b-a3b-text"),
                           "the error must list what IS supported, got: \(text)")
         }
     }
@@ -236,7 +187,7 @@ final class ServerConfigParsingTests: XCTestCase {
     func testExplicitFlagsStillBeatTheProfile() throws {
         // Naming a model supplies measured defaults; it must not override an
         // operator who asked for something specific.
-        let c = try parse(["--model-profile", "qwen3.6-35b-a3b-text",
+        let c = try parse(["--model-profile", "groot-19b-a3b-text",
                            "--ssm-anchor-boundaries", "0",
                            "--prefill-step-size", "256"])
         XCTAssertEqual(c.ssmAnchorBoundaryCount, 0)
@@ -366,16 +317,16 @@ final class ServerConfigParsingTests: XCTestCase {
         }
     }
 
-    func testAutoDetectsNestedOrnithModelFromTextConfigMetadata() throws {
+    func testAutoDetectsNestedGrootModelFromTextConfigMetadata() throws {
         let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent("mei-profile-ornith-\(UUID().uuidString)")
+            .appendingPathComponent("mei-profile-groot-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let metadata = "{\"model_type\":\"qwen3_5_moe\",\"text_config\":{\"model_type\":\"qwen3_5_moe_text\"}}"
         try Data(metadata.utf8).write(to: directory.appendingPathComponent("config.json"))
 
         let config = try ServerConfig.parse(
-            arguments: ["--model-dir", directory.path, "--served-model-id", "ornith/test"],
+            arguments: ["--model-dir", directory.path, "--served-model-id", "groot/test"],
             recommendedWorkingSetBytes: 16_000_000_000)
         XCTAssertEqual(config.optimizationProfile, .qwen35MoE)
         // Pinned below the 1024 threshold so this asserts DETECTION, not which
@@ -404,20 +355,20 @@ final class ServerConfigParsingTests: XCTestCase {
         // The base model dir carries generic metadata, so detection alone would
         // say .generic. Naming a model must win — that is the point of selecting
         // by name rather than inferring.
-        let ornith = try parse(["--model-profile", "ornith-1.5-35b-a3b"])
-        XCTAssertEqual(ornith.requestedOptimizationProfile, .qwen35MoE)
-        XCTAssertEqual(ornith.optimizationProfile, .qwen35MoE)
-        // The profile's own step, not the .ornith architecture default of 512.
-        XCTAssertEqual(ornith.prefillStepSize, 1024)
+        let groot = try parse(["--model-profile", "groot-19b-a3b-text"])
+        XCTAssertEqual(groot.requestedOptimizationProfile, .qwen35MoE)
+        XCTAssertEqual(groot.optimizationProfile, .qwen35MoE)
+        // The profile's own step, not the .groot architecture default of 512.
+        XCTAssertEqual(groot.prefillStepSize, 1024)
 
         // An explicit flag still beats the profile's own prefill.
         let pinned = try parse([
-            "--model-profile", "ornith-1.5-35b-a3b", "--prefill-step-size", "128"
+            "--model-profile", "groot-19b-a3b-text", "--prefill-step-size", "128"
         ])
         XCTAssertEqual(pinned.prefillStepSize, 128)
     }
 
-    func testExplicitPrefillWinsOverOrnithProfile() throws {
+    func testExplicitPrefillWinsOverGrootProfile() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("mei-profile-explicit-step-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -425,7 +376,7 @@ final class ServerConfigParsingTests: XCTestCase {
         try Data("{\"model_type\":\"qwen3_5_moe\"}".utf8)
             .write(to: directory.appendingPathComponent("config.json"))
         let config = try ServerConfig.parse(arguments: [
-            "--model-dir", directory.path, "--served-model-id", "ornith/test",
+            "--model-dir", directory.path, "--served-model-id", "groot/test",
             "--prefill-step-size", "256"
         ])
         XCTAssertEqual(config.optimizationProfile, .qwen35MoE)
@@ -499,7 +450,7 @@ final class ServerConfigParsingTests: XCTestCase {
     // model_type values (verified on Qwen3.8-27B-4bit and the Heretic
     // (root + nested text_config of mlx-community/some-unknown-model).
     // The MoE/hybrid qwen3_5_moe family keeps operator-controlled cache
-    // configuration (Ornith behavior preserved).
+    // configuration (Groot behavior preserved).
 
     private func makeModelDir(modelType: String) throws -> URL {
         try makeModelDir(config: ["model_type": modelType])
@@ -580,12 +531,12 @@ final class ServerConfigParsingTests: XCTestCase {
         XCTAssertFalse(config.kvCacheDirExplicit)
     }
 
-    func testOrnithMoeModelGetsDisposableDiskKVDefault() throws {
+    func testGrootMoeModelGetsDisposableDiskKVDefault() throws {
         let dir = try makeModelDir(modelType: "qwen3_5_moe")
         defer { try? FileManager.default.removeItem(at: dir) }
         let config = try ServerConfig.parse(
             arguments: ["--model-dir", dir.path,
-                        "--served-model-id", "ornith-ai/Ornith-1.5-35B-A3B-MLX-4bit"],
+                        "--served-model-id", "groot-ai/Groot-19B-A3B-Text-MLX-4bit"],
             recommendedWorkingSetBytes: 16_000_000_000)
         XCTAssertEqual(config.optimizationProfile, .qwen35MoE)
         XCTAssertEqual(config.prefillStepSize, 512)   // device-pinned; see above

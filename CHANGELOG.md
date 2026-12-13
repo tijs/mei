@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [1.0.0] - 2026-12-13
+
+- Mei now supports four text models. Setup recommends Gemma 4 E4B on 16 GB Macs and adds Groot, Inkling 2 Mini vocabulary Q4 and Qwen4 on 32 GB Macs with enough free memory.
+- Run `mei setup` again if your saved model was retired. Mei keeps existing downloads and unrelated settings. Local model directories must match a supported bundle. Image inputs and retired runtime flags are no longer supported.
+- The website compares household and Python tasks and shows the original GiraffeBench outputs for all four models. The measurements used Mei 0.32.0 on a 32 GiB M1 Max.
+
 ## [0.32.0] - 2026-12-13
 
 - Mei speeds up JSON objects and strict JSON schemas automatically. It prepares the token table on the first structured request and checks groups of tokens together as the model writes. It also checks long field names and enum values more efficiently.

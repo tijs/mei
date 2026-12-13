@@ -22,10 +22,8 @@ curl http://127.0.0.1:8024/v1/chat/completions \
   -d '{"model":"inkling-2-mini-mei-q4","messages":[{"role":"user","content":"Write a Python function that groups strings by their first letter."}]}'
 ```
 
-The short name `inkling-2-mini` also selects vocabulary Q4. If you previously
-saved the original Inkling in setup, use the commands above to download Q4
-and save settings for that checkpoint. You can load an existing compatible
-local bundle with `mei --model-dir /path/to/bundle`.
+The short name `inkling-2-mini` also selects vocabulary Q4. You can load an
+existing compatible local bundle with `mei --model-dir /path/to/bundle`.
 
 Use `inkling-2-mini-mei-q4` as the model ID in API requests. The four shards
 contain 18.19 GB of tensor data. The embedding and output projection use
@@ -58,8 +56,6 @@ On the 32 GiB M1 Max, a vocabulary-Q4 server with prefix reuse off crossed
 24 GiB of process memory when a 26,368-token request followed two 2,048-token
 requests. With `--cache-limit-bytes 134217728`, Mei 0.17.0 completed the same
 requests and the 26,623-input plus one-output boundary at 23.89 GiB peak.
-
-The original publisher bundle also uses the fused attention mask on the qualified M1 Max. At its named 26,624-token context cap, 2,048-token generation improved 8.72%. Both settings scored 22/25. Both maximum-context answers matched. Use `VMLX_INKLING_FUSED_MASK=0` to run with the original mask implementation.
 
 ### Reuse a repeated prompt prefix in memory
 
@@ -106,9 +102,9 @@ use a 128-token step. In the 256-token qualification, median prefill time for a
 setting. All measured greedy completions matched. The status endpoint reports
 the raw greedy override as `greedyCompletionPrefillStepSize`.
 
-Across two fresh processes per bundle, peak physical footprint was 20.19–20.21 GiB with Q4 and 21.48–21.95 GiB with the original weights. Median decode across ten measurements per prompt rose from 23.85 to 24.52 tokens/s for short input and from 20.21 to 20.44 tokens/s for 2,048 input tokens.
+Across two fresh processes, peak physical footprint was 20.19–20.21 GiB for Q4. Median decode across ten measurements per prompt was 24.52 tokens/s for short input and 20.44 tokens/s for 2,048 input tokens.
 
-The 0.17.0 Q4 control scored **20/25** on the task suite. The original historical release scored **22/25**. Q4 passed 7/10 model-only cases, 10/12 household cases and all three Python automation cases. The additional misses relative to that release were tool-error recovery and handling an uncertain outcome after an outage. Both bundles passed the two separate coding exercises with executable tests. A fresh run of the original weights on the experimental bounded-cache backend scored 21/25.
+The 0.17.0 Q4 control scored **20/25** on the task suite, passing 7/10 model-only cases, 10/12 household cases and all three Python automation cases. It also passed two separate coding exercises with executable tests.
 
 The 26,624-token window allows room for both the prompt and response. A greedy raw completion retrieved an early value from a 26,368-token prompt in 134 seconds of uncached prefill. The same process accepted 26,623 input tokens and returned one output token at the exact cap. Peak footprint across both requests and cancellation recovery was 23.21 GiB. In earlier tests with the 128-token prefill step, near-full retrieval took 173 seconds at the default cap. At 28,672 tokens it took 189 seconds, exceeding the three-minute target. The 32,768-token boundary also worked, with near-full recall taking 222 seconds. A 65,536-token test stopped at the experiment’s 24 GiB process budget. A 200,000-token window remains unverified on this Mac.
 
@@ -117,45 +113,3 @@ The 26,624-token window allows room for both the prompt and response. A greedy r
 Starting with Mei 0.24.0, selective reads are automatic for the verified vocabulary-Q4 bundle on a 32 GiB M1 Max with automatic context and active spill on the startup volume. During SSD-backed decode, Inkling ranks cold KV pages using the current attention query and can read up to 24 selected cold pages alongside the first and recent pages. Prompt prefill uses the full history.
 
 Check `activeKVSpill.decodeMode` and `activeKVSpill.coldPageBudget` in `/v1/mei/status`. To use full-history decode on an eligible setup, start Mei with `VMLX_INKLING_SPILL_COLD_PAGES=0 mei --model inkling-2-mini-mei-q4`. See the [release notes](RELEASE-0.24.0.md) for the qualification results.
-
-## VisualInference 2-bit
-
-This profile uses 2-bit expert weights and supports text chat, streaming and
-native tool calls. Choose Gemma if your client needs schema-constrained output.
-
-```sh
-mei pull inkling-2-mini-2bit
-mei setup --model inkling-2-mini-2bit
-mei
-```
-
-The [pinned VisualInference bundle](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/tree/7c24e179b60b7fbf2834ec09b6ffbe64765b754d)
-downloads 9,758,112,295 bytes (9.09 GiB) under the
-[Apache 2.0 license](https://huggingface.co/VisualInference/Inkling-2-Mini-MLX-2bit/blob/7c24e179b60b7fbf2834ec09b6ffbe64765b754d/LICENSE).
-Mei downloads the text weights and
-tokenizer. Inference normally uses a 16-token prefill step and a 128 MiB MLX allocator
-cache. Setup offers up to 4,096 tokens for input and reply combined.
-
-On an M1 Max with at least 32 GiB and macOS 26.2 or later, Mei can use
-64-token chunks for temperature-zero chats, including tool calls. The automatic
-path covers 1,024–2,048 prompt tokens and a reply budget of 1–768 tokens.
-It requires the recognized compact profile, a single active generation slot,
-no prefix reuse, no KV quantization and at least 3 GiB of available headroom
-after host reserves. When memory is tight, Mei keeps the smaller step.
-A different chunk size can change rounding and generated text, even at
-temperature zero. Use `--prefill-step-size 16` to keep the smaller step.
-
-**Lower-memory option for 32 GB and larger Macs.** The faster path peaked at
-11.52 GiB in a long-chat test. With the smaller step, Mei peaked at 10.37 GiB
-of process memory on a 32 GiB M1 Max with macOS 27.2.1 using the 4,096-token
-profile. Setup checks the Mac’s Metal working set and current headroom before
-offering this profile. Choose Gemma on a 16 GB Mac.
-
-In the tested 4,096-token window, short requests began streaming in
-0.69–0.80 seconds and a 128-token completion ran at about 25 tokens per
-second after prefill. The 3,750-token retrieval prompt took 58 seconds to
-start streaming. The smaller weights can affect answer quality.
-
-### Compact kernels and opt-in memory reuse
-
-On an M1 Max with at least 32 GiB, the recognized compact checkpoint uses the fused mask up to 4,096 tokens. The default cache remains off. Use `--cache-mode memory` for exact reuse of a shared 1,024-token prefix on the 16-token prefill path. The Q4 memory tier also recognizes prefixes on prompts through 8,192 tokens. See the [release measurements and limits](RELEASE-0.27.0.md); these are not physical 16 GB qualifications.

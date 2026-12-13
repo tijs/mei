@@ -5,18 +5,12 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "0.32.0"
+    public static let version = "1.0.0"
     public var modelDirectory: String
     public var servedModelID: String
-    /// Experimental app-owned Flint affine architecture. Never auto-enabled.
-    public var enableFlint: Bool = false
-    /// Separately gated, payload-preserving JANGH2 adapter.
-    public var enableFlintJANGH: Bool = false
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
-    internal var compactModel: CompactModel?
-    public var enableSenseNovaLoop: Bool = false
-    public internal(set) var isSenseNovaLoop: Bool = false
+    internal var isGemma = false
     /// Set when --served-model-id was omitted so startup can report the ID
     /// derived from the selected model or bundle directory.
     public var servedModelIDWasDefaulted: Bool = false
@@ -38,14 +32,11 @@ public struct ServerConfig: Sendable {
     /// Measured settings, selected explicitly or recognized from exact curated
     /// metadata. Unknown artifacts retain architecture defaults.
     public private(set) var modelTuning: ModelTuning?
-    public private(set) var selectedQwen3BitPreset = false
-    internal private(set) var selectedQwen4TextPreset = false
     internal private(set) var selectedQwen4JANGHTPreset = false
     public private(set) var modelTuningWasDetected: Bool = false
     public var prefillStepSize: Int = 64
     var inklingOptimization: InklingOptimization?
     var automaticInklingPrefill = true
-    var automaticCompactChatPrefill = false
     public internal(set) var greedyCompletionPrefillStepSize: Int?
 
     func completionPrefillStep(temperature: Float) -> Int {
@@ -70,9 +61,7 @@ public struct ServerConfig: Sendable {
     public var repetitionPenalty: Float? = nil
     public var presencePenalty: Float? = nil
     public var frequencyPenalty: Float? = nil
-    /// Emit `reasoning_content` deltas/fields for reasoning models (Ornith is
-    /// Qwen3.5-lineage and thinks by default). Hermes ignores unknown fields,
-    /// so exposing thought text is safe and useful for transcripts.
+    /// Emit reasoning_content for models that return a reasoning channel.
     public var emitReasoning: Bool = true
     /// nil = template default (Qwen3.5 templates default to thinking ON).
     public var enableThinking: Bool? = nil
@@ -108,7 +97,7 @@ public struct ServerConfig: Sendable {
     /// allocator buffers. No prompt or inference-memory cap is implied.
     public var prefixCacheLimitBytes: Int = 536_870_912
     /// Directory for the coordinator's on-disk L2 KV tier (hybrid models
-    /// like Ornith's mamba/GatedDelta layers are disk-backed-restore only,
+    /// like mamba/GatedDelta layers are disk-backed-restore only,
     /// so in-process prefix reuse for them needs this tier; paged-in-memory
     /// alone covers non-hybrid topologies). Empty means no directory has
     /// been selected yet. cacheMode resolves whether a disk tier is needed.
@@ -140,7 +129,7 @@ public struct ServerConfig: Sendable {
     public var enableSSMReDerive: Bool = true
     /// vmlx-swift compiled (graph-traced + replayed) decode. Trace once,
     /// replay per token; an evidence-based decode lever for long-context
-    /// workloads. Ornith/qwen3_5 is not on the upstream deny list.
+    /// workloads.
     public var enableCompiledDecode: Bool = false
     /// Skip the compiled promote+trace setup when the prefill offset already
     /// exceeds this many tokens (nil = no threshold; the upstream default
@@ -192,10 +181,8 @@ public struct ServerConfig: Sendable {
     /// generation headroom window.
     public var maxKVSize: Int { contextCap }
 
-    /// Flint's selected bundle declares its sampler. Adopt only its authored
-    /// values when the operator did not set a CLI/programmatic override. This
-    /// is also called by Engine.load for library callers that bypass parsing.
-    mutating func applyFlintGenerationDefaults() throws {
+    /// Apply the selected Inkling bundle's sampler unless the operator set an override.
+    mutating func applyInklingGenerationDefaults() throws {
         if isInklingMini {
             struct InklingDefaults: Decodable {
                 let temperature: Float
@@ -212,26 +199,6 @@ public struct ServerConfig: Sendable {
             if !topPExplicit { topP = defaults.top_p ?? 1; topPExplicit = false }
             if !topKExplicit { topK = defaults.top_k ?? 0; topKExplicit = false }
         }
-        guard enableFlint else { return }
-        let directory = URL(fileURLWithPath: modelDirectory)
-        guard let data = try? Data(contentsOf: directory.appendingPathComponent("config.json")),
-              try FlintSupport.modelType(data: data) == "flint" else { return }
-        // The pinned quantized-cache update traps through the ordinary KV API,
-        // and its public attention helper cannot carry Flint's learned sinks.
-        // Refuse before load rather than dropping sinks or ignoring the flag.
-        guard kvBits == nil else {
-            throw FlintError.unsupported("--kv-bits is not supported with Flint's learned attention sinks; omit it")
-        }
-        let defaults = try JSONDecoder.json5().decode(GenerationConfigFile.self,
-            from: Data(contentsOf: directory.appendingPathComponent("generation_config.json")))
-        guard let temperature = defaults.temperature, let topP = defaults.topP, let topK = defaults.topK,
-              temperature.isFinite, temperature >= 0, topP.isFinite, (0...1).contains(topP), topK >= 0,
-              defaults.doSample != false else {
-            throw FlintError.unsupported("generation_config.json must declare temperature/top_p/top_k with sampling enabled")
-        }
-        if !temperatureExplicit { self.temperature = temperature; temperatureExplicit = false }
-        if !topPExplicit { self.topP = topP; topPExplicit = false }
-        if !topKExplicit { self.topK = topK; topKExplicit = false }
     }
 
     /// Instance-specific disposable KV cache location for the model-aware safe
@@ -317,10 +284,7 @@ public extension ServerConfig {
             case "--model-dir": modelDirectory = try value()
             case "--config": savedConfigURL = URL(fileURLWithPath: try value())
             case "--served-model-id": servedModelID = try value()
-            case "--enable-flint": config.enableFlint = try parseBool(flag, value())
-            case "--enable-flint-jangh": config.enableFlintJANGH = try parseBool(flag, value())
             case "--enable-inkling-mini": inklingOptIn = try parseBool(flag, value())
-            case "--enable-sensenova-loop": config.enableSenseNovaLoop = try parseBool(flag, value())
             case "--host": config.host = try value()
             case "--port":
                 config.port = try parseInt(flag, value())
@@ -479,7 +443,7 @@ public extension ServerConfig {
                 throw ConfigError.invalidValue("use either --model or --model-dir")
             }
             guard let artifact = ModelPull.Artifact.named(selectedModel) else {
-                throw ConfigError.invalidValue("unknown model '\(selectedModel)'; choose from \(ModelPull.names.joined(separator: ", "))")
+                throw ConfigError.invalidValue("unknown model '\(selectedModel)'; run mei setup or choose from \(ModelPull.names.joined(separator: ", "))")
             }
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
             let configPath = URL(fileURLWithPath: directory).appendingPathComponent("config.json").path
@@ -509,28 +473,9 @@ public extension ServerConfig {
         config.servedModelID = resolvedServedModelID
 
         let modelURL = URL(fileURLWithPath: modelDirectory)
-        let compactModel = CompactModel.recognized(directory: modelURL)
-        config.compactModel = compactModel
-        if let selectedModel, let expected = CompactModel(rawValue: selectedModel) {
-            guard compactModel == expected, expected.isComplete(directory: modelURL) else {
-                throw ConfigError.invalidValue("model '\(selectedModel)' is incomplete or does not match the pinned checkpoint; run mei pull \(selectedModel)")
-            }
-        }
-
-        if selectedModel == Qwen4TextProfile.name {
-            guard Qwen4TextProfile.isComplete(directory: modelURL) else {
-                throw ConfigError.invalidValue("model '\(Qwen4TextProfile.name)' is incomplete or does not match the pinned text checkpoint; run mei pull \(Qwen4TextProfile.name)")
-            }
-            config.selectedQwen4TextPreset = true
-            if !contextCapExplicit { config.contextCap = Qwen4TextProfile.context }
-            if !config.maxTokensExplicit { config.maxTokensDefault = 1024 }
-            if !prefillStepSizeExplicit {
-                config.prefillStepSize = 64
-                prefillStepSizeExplicit = true
-            }
-            if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
-               config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
-            if !config.cacheLimitExplicit { config.cacheLimitBytes = 0 }
+        config.isGemma = GemmaProfile.recognized(directory: modelURL)
+        if selectedModel == GemmaProfile.name, !GemmaProfile.isComplete(directory: modelURL) {
+            throw ConfigError.invalidValue("Incomplete Gemma checkpoint. Run mei pull \(GemmaProfile.name)")
         }
 
         if selectedModel == Qwen4JANGHTProfile.name {
@@ -608,11 +553,7 @@ public extension ServerConfig {
             requestedOptimizationProfile = tuning.optimizationProfile
             // Bound freed Metal buffers independently of prefix storage.
             if !config.cacheLimitExplicit {
-                switch tuning.name {
-                case "groot-19b-a3b-text": config.cacheLimitBytes = 128 << 20
-                case "ornith-1.5-35b-a3b": config.cacheLimitBytes = 1 << 30
-                default: break
-                }
+                config.cacheLimitBytes = 128 << 20
             }
             if !prefillStepSizeExplicit, let step = tuning.prefillStepSize {
                 // A profile states the step it was MEASURED at, so naming a
@@ -652,8 +593,7 @@ public extension ServerConfig {
                 config.contextCap = inklingProfile.defaultContext(physicalMemory: ProcessInfo.processInfo.physicalMemory)
             }
             if !prefillStepSizeExplicit {
-                config.automaticCompactChatPrefill = inklingProfile == .compact
-                config.prefillStepSize = inklingProfile == .compact ? 16 : 128
+                config.prefillStepSize = 128
                 config.greedyCompletionPrefillStepSize = InklingSupport.greedyCompletionStep(
                     profile: inklingProfile, cpuBrand: InklingSupport.cpuBrand,
                     memory: ProcessInfo.processInfo.physicalMemory, cap: InklingSupport.runtimeContextCap(config))
@@ -662,15 +602,12 @@ public extension ServerConfig {
             if config.cacheMode == .auto { config.cacheMode = .off }
             if !config.cacheLimitExplicit {
                 // Leave room for a long prompt after serving a prefix hit.
-                config.cacheLimitBytes = config.cacheMode == .memory || inklingProfile == .compact
+                config.cacheLimitBytes = config.cacheMode == .memory
                     ? 128 << 20 : 512 << 20
             }
         }
-        if !contextCapExplicit, config.optimizationProfile == .senseNovaLoop {
-            config.contextCap = 4096
-        }
-        if let compactModel {
-            if !contextCapExplicit { config.contextCap = compactModel.defaultContext }
+        if config.isGemma {
+            if !contextCapExplicit { config.contextCap = GemmaProfile.defaultContext }
             if !config.maxTokensExplicit {
                 config.maxTokensDefault = 1024
                 config.maxTokensExplicit = true
@@ -690,27 +627,12 @@ public extension ServerConfig {
             config.maxTokensDefault = min(savedReply, config.contextCap > 1 ? config.contextCap - 1 : 1)
         }
         if !prefillStepSizeExplicit, !isInkling {
-            // No named profile: the architecture default, device-aware for
-            // the ornith family. Restores behaviour 0.4.1 shipped and the
-            // 0.5.0 branch lost (commit 93f9588 is not in this history).
             config.prefillStepSize = ModelOptimizationProfile.prefillStepSize(
                 modelDirectory: config.modelDirectory,
                 profile: config.optimizationProfile,
                 recommendedWorkingSetBytes: recommendedWorkingSetBytes())
         }
 
-        if hashes == ModelTuningIdentity.qwen3BitHashes,
-           (!prefillStepSizeExplicit || config.prefillStepSize == 2048),
-           config.canSelectQwen3Bit(environment: environment, cpuBrand: InklingSupport.cpuBrand,
-                                   memory: ProcessInfo.processInfo.physicalMemory),
-           ModelOptimizationProfile.canAffordPrefill1024(recommendedWorkingSetBytes: recommendedWorkingSetBytes()) {
-            config.prefillStepSize = 2048
-            config.selectedQwen3BitPreset = true
-        }
-
-        // Architecture-validated generation cap. An explicit --max-tokens
-        // always wins; see ModelOptimizationProfile.defaultMaxTokens for the
-        // runaway evidence behind the ornith value.
         if !config.maxTokensExplicit, !isInkling,
            let profileMax = config.optimizationProfile.defaultMaxTokens {
             config.maxTokensDefault = profileMax
@@ -738,7 +660,7 @@ public extension ServerConfig {
         guard config.prefixCacheLimitBytes > 0 else {
             throw ConfigError.invalidValue("--prefix-cache-limit-bytes must be > 0")
         }
-        try config.applyFlintGenerationDefaults()
+        try config.applyInklingGenerationDefaults()
         return config
     }
 
@@ -749,7 +671,7 @@ public extension ServerConfig {
 
     Model selection:
       --model NAME           Use a named model downloaded with mei pull
-      --model-dir DIR        Local directory with model config + safetensors. Inkling 2 Mini is auto-detected.
+      --model-dir DIR        Local copy of a supported model bundle.
       --config FILE          Read the default model from FILE (default: ~/.config/mei/config.json)
       --served-model-id ID   Exact model ID served by GET /v1/models
     Setup:
@@ -764,16 +686,9 @@ public extension ServerConfig {
                              \(ModelTuningRegistry.names.joined(separator: " | "))
                              Selects architecture handling, prefill step, anchor
                              boundaries and max-tokens together. Omit it for
-                             automatic selection from known artifact metadata;
-                             unknown models use safe architecture defaults.
+                             automatic selection from supported bundle metadata.
                              Explicit flags always win over the profile.
       --version               Print the Mei release version
-      --enable-flint-jangh BOOL  EXPERIMENTAL JANGH2 adapter (also enable Flint)
-      --enable-flint BOOL     EXPERIMENTAL standard MLX affine Flint support
-                             (default false; JANGH2 requires its separate adapter flag)
-      --enable-sensenova-loop BOOL  EXPERIMENTAL pinned 6/8-bit FP32 Loop text export
-                             Default false. One generation, up to 8K total context,
-                             uncompiled decode and unquantized attention KV.
 
     Network:
       --host HOST            (default 127.0.0.1)
@@ -782,10 +697,7 @@ public extension ServerConfig {
     Context / capacity:
       --context-cap TOKENS   Total prompt + reply tokens (default auto; numeric override)
       --max-tokens TOKENS    Server-side per-request generation cap (default 32768)
-      --prefill-step-size N  Chunked prefill window (default 64 for generic;
-                             auto Ornith profile uses validated 512; gemma4
-                             bundles default to measured 256). Explicit values
-                             disable automatic Inkling chat chunk selection.
+      --prefill-step-size N  Override the model’s automatic prefill chunk size.
       --kv-bits N            Quantized KV cache bits (4 or 8; nil = fp16)
       --kv-group-size N      KV quantization group size (default 64)
       --quantized-kv-start N First layer index to quantize (default 0)
@@ -838,8 +750,7 @@ public extension ServerConfig {
                                 Weights use owned storage. Old --load-mmap true
                                 and non-off --mlxpress settings are rejected.
       --cache-limit-bytes N     Freed allocator buffer cache. Use 0 to disable.
-                                Groot and compact Inkling default to 128 MiB.
-                                Ornith 1.5 defaults to 1 GiB.
+                                Groot and Gemma default to 128 MiB.
                                 Inkling Q4 uses 128 MiB with prefix memory
                                 reuse and 512 MiB otherwise.
       --prefix-cache-limit-bytes N Retained prefix KV/companion budget

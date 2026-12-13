@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-Current stable release: [Mei 0.32.0](https://github.com/tijs/mei/releases/tag/v0.32.0).
+[Mei 1.0.0](https://github.com/tijs/mei/releases/tag/v1.0.0) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -116,28 +116,26 @@ make its own network requests or execute tools locally.
 
 ## Choose a model
 
-These named profiles can be downloaded with `mei pull <profile>`:
+Run `mei setup` to see which models fit your Mac. All four take text input. If you're upgrading from a retired model, run setup again to choose a replacement. Mei leaves your previous downloads on disk.
 
-| Model | Profile | Input |
-|---|---|---|
-| Gemma 4 E4B 4-bit | `gemma-4-e4b-4bit` | Text |
-| Inkling 2 Mini, Mei vocabulary Q4 | `inkling-2-mini-mei-q4` | Text |
-| Inkling 2 Mini 2-bit | `inkling-2-mini-2bit` | Text |
-| Groot 19B-A3B | `groot-19b-a3b-text` | Text |
-| Qwen4 35B-A3B, JANGHT3.0 | `qwen4-35b-a3b-text` | Text |
-| Ornith 1.5 35B-A3B | `ornith-1.5-35b-a3b` | Text |
-| Qwen3.6 35B-A3B, vision bundle | `qwen3.6-35b-a3b` | Text and images; see model-specific limits |
+| Model | Memory | Good for | Profile |
+|---|---|---|---|
+| Gemma 4 E4B 4-bit | 16 GB | Short drafts and everyday chat | `gemma-4-e4b-4bit` |
+| Groot 19B-A3B | 32 GB | Local assistants and tool workflows | `groot-19b-a3b-text` |
+| Inkling 2 Mini vocabulary Q4 | 32 GB | Writing and tool calls | `inkling-2-mini-mei-q4` |
+| Qwen4 35B-A3B JANGHT3.0 | 32 GB | Reasoning and code | `qwen4-35b-a3b-text` |
 
-Use the same name with `mei pull <model>` and `mei setup --model <model>`.
+Use the same profile with `mei pull <profile>` and `mei setup --model <profile>`.
 Setup shows the model ID, context window and reply allowance for your client.
-`mei --model <model>` also starts a named model directly. Startup logs show
-the selected settings. Explicit server flags take precedence.
+To run a downloaded model directly, use `mei --model <profile>`.
 
-On a 32 GB or larger Mac, the recommended text Qwen is Qwen4 JANGHT3.0.
-The pinned download needs about 25 GiB of disk space. Mei warms its SSD-backed
-n-gram table before accepting connections. A direct named launch uses a 32K
-context cap, high reasoning, and greedy decoding. Setup saves a window and reply
-allowance for the use you choose.
+The 16 GB recommendation is based on Gemma’s 5.11 GiB peak process footprint
+on a 32 GiB M1 Max. Available memory also matters. See [model details](docs/MODELS.md)
+and [compare task scores and animations](https://mei.computer/#benchmarks).
+
+For Qwen4 JANGHT3.0, allow about 25 GiB of disk space for the pinned download.
+Mei warms its SSD-backed n-gram table before accepting connections. A direct
+named launch uses a 32K context cap, high reasoning, and greedy decoding.
 
 On an M1 Max with at least 32 GiB of memory, the CLI can reuse the beginning
 of a Qwen4 JANGHT3.0 conversation across turns. This works with the named or
@@ -148,31 +146,6 @@ volume and limits the disk cache to 1 GiB. Total writes can exceed that limit.
 Mei removes its temporary files on normal shutdown, Ctrl-C or SIGTERM.
 Reuse can change generated text. Use `--cache-mode off` for the previous behavior.
 
-To switch a saved Qwen3.6 setup to Qwen4, stop Mei and run:
-
-```sh
-mei pull qwen4-35b-a3b-text
-mei setup --model qwen4-35b-a3b-text
-mei
-```
-
-Set your client's model ID to `qwen4-35b-a3b-text`. Existing Qwen3.6 text
-profiles can still be started with `mei --model qwen3.6-35b-a3b-text`.
-
-On a 16 GB Mac, start with Gemma. It peaked at 5.11 GiB of process memory
-with an 8,192-token window on a 32 GiB M1 Max. On a 32 GB or larger Mac,
-choose Inkling 2-bit if you want Inkling with more memory left for other apps.
-On the same Mac, it peaked at 11.52 GiB during a long-chat test with a
-4,096-token window. See the
-[Gemma guide](docs/MODELS.md#gemma-4-e4b-4-bit) and
-[Inkling guide](docs/INKLING.md#visualinference-2-bit) for the tested workloads.
-
-For the Qwen3.6 vision bundle, send images to `POST /v1/chat/completions` as
-`image_url` parts in a user message's `content` array. Set `image_url.url`
-to an inline base64 PNG, JPEG, or WebP data URL. Text and image parts can be
-interleaved. The request limit is 24 megapixels across all images. Both
-buffered and streaming chat count the expanded image tokens toward context.
-
 You can also point Mei at an existing compatible MLX model directory containing
 its configuration, tokenizer, chat template, and safetensors weights. Support is
 specific to the architecture and weight format. Check [the model guide](docs/MODELS.md)
@@ -180,13 +153,14 @@ for artifact requirements, preparation steps, and limitations before downloading
 an arbitrary checkpoint. Weights are not included with Mei and have their own
 licenses.
 
-For **Inkling 2 Mini**, start with vocabulary Q4. It compresses the embedding
-and output weights to save memory while retaining the expert weights. Choose
-2-bit if you need more memory for other apps. See the [Inkling guide](docs/INKLING.md)
-for setup and context limits.
+For **Inkling 2 Mini**, the supported profile is Mei vocabulary Q4. It
+compresses the embedding and output weights while retaining the expert weights.
+Across two fresh processes on the tested 32 GiB M1 Max, the Q4 model peaked at
+about 20.2 GiB of physical footprint. See the [Inkling guide](docs/INKLING.md)
+for measured workloads and context limits.
 
 The [Mei 0.26.0 model benchmark](https://github.com/tijs/local-model-bench/blob/main/results/MEI_026_COHORT.md)
-reports household, Python and visual task results from a 32 GiB M1 Max.
+reports model comparisons and task results from a 32 GiB M1 Max.
 The [benchmark archive](https://github.com/tijs/local-model-bench/blob/main/results/AGENT_SUMMARY.md)
 links earlier comparisons.
 
@@ -259,7 +233,7 @@ Use `mei --help` for the full list of options. Common settings are:
 | Option | Purpose |
 |---|---|
 | `--model NAME` | Model previously downloaded with `mei pull` |
-| `--model-dir DIR` | Local model bundle to load |
+| `--model-dir DIR` | Local copy of a supported model bundle |
 | `--config FILE` | Read saved startup settings from another file |
 | `--served-model-id ID` | Model name clients send in requests |
 | `--port PORT` | Listen on another port; default `8024` |

@@ -39,8 +39,8 @@ Usage (run under the local-model-bench venv so `tokenizers` is importable):
   .venv/bin/python tools/parity_oracle.py \
       --baseline-url http://127.0.0.1:8024/v1 \
       --candidate-url http://127.0.0.1:8025/v1 \
-      --model ornith-ai/Ornith-1.5-35B-A3B-MLX-4bit \
-      --tokenizer-json /path/to/tokenizer.json \
+      --model Tostibrown/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly \
+      --tokenizer-json ~/.cache/mei/models/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly/tokenizer.json \
       --server-log /path/to/candidate.server.log \
       --output artifacts/parity-oracle-<ts>.json
 

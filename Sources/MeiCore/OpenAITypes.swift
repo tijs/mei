@@ -104,7 +104,6 @@ extension MeiJSONValue: Decodable {
 
 public struct ChatRequest: Sendable {
     public var containsUnsupportedContent: Bool = false
-    var containsUnknownContent = false
     public var model: String
     public var messages: [APIMessage]
     public var temperature: Double?
@@ -143,7 +142,6 @@ public struct APIMessage: Sendable {
     /// Parsed tool_calls entries: id, name, arguments (JSON object string).
     public var toolCalls: [APIToolCall]?
     public var reasoningContent: String?
-    var contentParts: [APIContentPart] = []
 
     public struct APIToolCall: Sendable {
         public var id: String?
@@ -175,7 +173,6 @@ public struct CompletionRequest: Sendable {
 
 enum APIContentPart: Sendable, Equatable, Decodable {
     case text(String)
-    case imageURL(String)
     case unsupported
 
     init(from decoder: Decoder) throws {
@@ -187,18 +184,13 @@ enum APIContentPart: Sendable, Equatable, Decodable {
         if (!part.contains(.type) || type == "text"),
            let text = try? part.decode(String.self, forKey: .text) {
             self = .text(text)
-        } else if type == "image_url",
-                  let image = try? part.decode(ImageURL.self, forKey: .imageURL) {
-            self = .imageURL(image.url)
         } else {
             self = .unsupported
         }
     }
 
-    private struct ImageURL: Decodable { let url: String }
     private enum CodingKeys: String, CodingKey {
         case text, type
-        case imageURL = "image_url"
     }
 }
 
@@ -380,10 +372,7 @@ extension ChatRequest {
         }
 
         let raw = try decoder.decode(Raw.self, from: json)
-        self.containsUnknownContent = raw.messages.contains { $0.content?.unsupported == true }
-        self.containsUnsupportedContent = containsUnknownContent || raw.messages.contains { message in
-            message.content?.parts.containsImage == true
-        }
+        self.containsUnsupportedContent = raw.messages.contains { $0.content?.unsupported == true }
         self.model = raw.model
         self.messages = raw.messages.map { message in
             let toolCalls = message.toolCalls?.compactMap { call -> APIMessage.APIToolCall? in
@@ -399,8 +388,7 @@ extension ChatRequest {
                 content: message.content?.value,
                 toolCallID: message.toolCallID,
                 toolCalls: (toolCalls?.isEmpty == false) ? toolCalls : nil,
-                reasoningContent: message.reasoningContent,
-                contentParts: message.content?.parts ?? []
+                reasoningContent: message.reasoningContent
             )
         }
         self.temperature = raw.temperature

@@ -4,33 +4,27 @@ This document covers the **source-built / user-local path** — installing a
 `mei` binary you have *already built* into a single destination directory via
 [`scripts/install_mei.sh`](https://github.com/tijs/mei/blob/main/scripts/install_mei.sh).
 
-Most end users should instead install the **stable v0.27.0 prebuilt release:**
+Most end users should instead install the **stable v1.0.0 prebuilt release:**
 
 - **Homebrew (recommended):**
   ```bash
   brew install tijs/tap/mei
-  mei --version     # -> mei 0.27.0
+  mei --version     # -> mei 1.0.0
   ```
 - **Manual — GitHub release asset:**
   ```bash
-  curl -fLO https://github.com/tijs/mei/releases/download/v0.27.0/mei-0.27.0-macos-arm64.tar.gz
-  curl -fLO https://github.com/tijs/mei/releases/download/v0.27.0/mei-0.27.0-macos-arm64.tar.gz.sha256
-  shasum -a 256 -c mei-0.27.0-macos-arm64.tar.gz.sha256
-  tar -xzf mei-0.27.0-macos-arm64.tar.gz
-  ./mei-0.27.0-macos-arm64/bin/mei --version
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.0.0/mei-1.0.0-macos-arm64.tar.gz
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.0.0/mei-1.0.0-macos-arm64.tar.gz.sha256
+  shasum -a 256 -c mei-1.0.0-macos-arm64.tar.gz.sha256
+  tar -xzf mei-1.0.0-macos-arm64.tar.gz
+  ./mei-1.0.0-macos-arm64/bin/mei --version
   ```
 
 Both already carry the prebuilt `mei` binary and its `mlx.metallib` companion.
 
 For Inkling 2 Mini, follow the [pinned download and launch guide](INKLING.md).
 
-The repository's `scripts/stage_model.sh` can use a shared benchmark model
-store. Put the absolute store base in
-`${XDG_CONFIG_HOME:-$HOME/.config}/local-model-bench/model-root`, with a
-`mei-models/` directory inside it. A configured volume must be available; the
-script fails rather than downloading onto another disk. Use `--model-root`
-or `MEI_MODEL_ROOT` to choose a different staging directory explicitly.
-You do **not** need to build anything for those paths.
+For benchmark staging, `scripts/stage_model.sh` accepts a profile or repository name with `--model-id`. It defaults to Groot and uses the release build or the installed `mei`. Set `LOCAL_MODEL_BENCH_MODEL_ROOT` to an available store containing a `mei-models/` directory, or select a specific destination root with `--model-root` or `MEI_MODEL_ROOT`.
 
 ## About binaries and weights
 
@@ -38,7 +32,7 @@ The **source tree** contains no binary and no model weights. That is unchanged
 whether you build from source or pull the release. The two differ in what the
 release bundle actually ships:
 
-- The **stable v0.27.0 release bundle includes the prebuilt binary** (and its
+- The **stable v1.0.0 release bundle includes the prebuilt binary** (and its
   `mlx.metallib`) — download and run, no build step.
 - This **installer copies an already-built binary** into a single, user-local
   destination directory. It never builds, downloads, or handles weights, and

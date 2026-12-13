@@ -1,8 +1,6 @@
 /// Metal defaults for the supported Inkling checkpoint and device combinations.
-enum InklingOptimization: CaseIterable, Equatable, Sendable {
+enum InklingOptimization: Equatable, Sendable {
     case vocabularyQ4
-    case compactDecode
-    case originalDecode
 
     static let step = 512
 
@@ -10,45 +8,14 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
 
     // The index covers the curated packing layout. Runtime kernels also check
     // tensor shapes and types before dispatch.
-    private var artifactMetadata: [String: String] {
-        switch self {
-        case .vocabularyQ4: [
-            "config.json": "fef4075bfc16b99df7c5464c175ecf9a019c194fae462d4de3c6d9796b712e76",
+    private static let artifactMetadata: [String: String] = [
+            "config.json": ModelPull.inklingConfigHash,
             "model.safetensors.index.json": "650f76924885218c2fe0007b7642476c164ac0d527b665223985bb9a931038c3",
-        ]
-        case .compactDecode: [
-            "config.json": CompactModel.inkling.configHash,
-            "model.safetensors.index.json": "efc10b3d74e1813936781e94525213ecb8abefe9cf4be1b84722e8770acb198e",
-        ]
-        case .originalDecode: [
-            "config.json": "b7be690b1c064bb26aa13ce96dde6189aec8b9d434d20de89d115b0011d01487",
-            "model.safetensors.index.json": "e4084c6853a5e4d574a65f628e8ce5b85b7d6e5417882a2a123ee02b0f8fa989",
-        ]
-        }
-    }
-
-    var description: String {
-        switch self {
-        case .vocabularyQ4: "vocabulary-Q4"
-        case .compactDecode: "2-bit decode"
-        case .originalDecode: "original decode"
-        }
-    }
-
-    private static let originalDecodeDefaults = [
-        "VMLX_INKLING_FUSED_DECODE_RELATIVE_MASK": "1",
-        "VMLX_INKLING_FUSED_KV_CONV": "1",
     ]
 
-    private static let compactDecodeDefaults = originalDecodeDefaults.merging([
-        "VMLX_INKLING_FUSED_KV_CONV_NORM": "1",
-        "VMLX_INKLING_FUSED_L2_CLIP": "1",
-    ]) { current, _ in current }
-
-    private static let vocabularyDecodeDefaults = compactDecodeDefaults.merging([
-        "VMLX_INKLING_FUSED_DECODE_ROUTER": "1",
-        "VMLX_INKLING_MIXED_DECODE_ROUTER": "1",
-    ]) { current, _ in current }
+    var description: String {
+        "vocabulary-Q4"
+    }
 
     private static let requiredQ4Defaults = [
         "VMLX_INKLING_ATTENTION_BITS": "8",
@@ -63,6 +30,12 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
     ]
 
     private static let vocabularyDefaults = [
+        "VMLX_INKLING_FUSED_DECODE_RELATIVE_MASK": "1",
+        "VMLX_INKLING_FUSED_KV_CONV": "1",
+        "VMLX_INKLING_FUSED_KV_CONV_NORM": "1",
+        "VMLX_INKLING_FUSED_L2_CLIP": "1",
+        "VMLX_INKLING_FUSED_DECODE_ROUTER": "1",
+        "VMLX_INKLING_MIXED_DECODE_ROUTER": "1",
         "MLX_INKLING_FP_PREFILL_TILE_ROWS": "adaptive",
         "MLX_INKLING_FP_PREFILL_NATIVE_FRAGMENTS": "1",
         "MLX_INKLING_FP_PREFILL_TILE_PLAN": "1",
@@ -100,11 +73,7 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
     ]
 
     var kernelDefaults: [String: String] {
-        switch self {
-        case .vocabularyQ4: Self.vocabularyDecodeDefaults.merging(Self.vocabularyDefaults) { current, _ in current }
-        case .compactDecode: Self.compactDecodeDefaults
-        case .originalDecode: Self.originalDecodeDefaults
-        }
+        Self.vocabularyDefaults
     }
 
     static func select(
@@ -117,48 +86,17 @@ enum InklingOptimization: CaseIterable, Equatable, Sendable {
               environment["MEI_DISABLE_INKLING_OPTIMIZATION"] != "1",
               let hashes = ModelTuningIdentity.metadataHashes(
                 modelDirectory: config.modelDirectory, files: metadataFiles),
-              let profile = allCases.first(where: { $0.artifactMetadata == hashes }),
-              profile.kernelDefaults.allSatisfy({ environment[$0.key, default: $0.value] == $0.value })
+              artifactMetadata == hashes,
+              Self.vocabularyQ4.kernelDefaults.allSatisfy({ environment[$0.key, default: $0.value] == $0.value })
         else { return nil }
 
-        switch profile {
-        case .vocabularyQ4:
-            guard InklingSupport.supportsQualifiedQ4(profile: .vocabularyQ4, cpuBrand: cpuBrand,
-                      memory: memory, cap: InklingSupport.runtimeContextCap(config)),
-                  config.prefillStepSize == 128,
-                  requiredQ4Defaults.allSatisfy({ environment[$0.key, default: $0.value] == $0.value })
-            else { return nil }
-        case .compactDecode, .originalDecode:
-            let step = profile == .compactDecode ? 16 : 128
-            let cap = profile == .compactDecode ? 4096 : 36_864
-            guard config.prefillStepSize == step, (1...cap).contains(config.contextCap),
-                  environment["VMLX_INKLING_ATTENTION_BITS", default: "0"] == "0",
-                  environment["VMLX_INKLING_DEPTH_MIX", default: "0"] == "0",
-                  environment["VMLX_INKLING_FUSED_MASK", default: "1"] == "1"
-            else { return nil }
-        }
-        return profile
-    }
+        guard InklingSupport.supportsQualifiedQ4(profile: .vocabularyQ4, cpuBrand: cpuBrand,
+                  memory: memory, cap: InklingSupport.runtimeContextCap(config)),
+              config.prefillStepSize == 128,
+              requiredQ4Defaults.allSatisfy({ environment[$0.key, default: $0.value] == $0.value })
+        else { return nil }
 
-    /// Larger chunks change numerical rounding. Keep short tasks and sampling
-    /// on the original route, and only widen within the measured chat window.
-    static func chatPrefillStep(
-        _ config: ServerConfig, promptTokens: Int, replyTokens: Int,
-        temperature: Float, headroom: @autoclosure () -> ContextHeadroom
-    ) -> Int {
-        guard config.inklingOptimization == .compactDecode,
-              config.automaticCompactChatPrefill, config.automaticInklingPrefill,
-              config.prefillStepSize == 16, !config.cacheReuse,
-              temperature == 0, config.kvBits == nil,
-              (1024...2048).contains(promptTokens), (1...768).contains(replyTokens)
-        else { return config.prefillStepSize }
-        // A 64-row prefill reached 11.52 GiB with roughly 9 GiB of weights.
-        // Leave 3 GiB beyond resident weights and the host safety reserve.
-        guard config.maxActiveGenerations == 1 else { return config.prefillStepSize }
-        let room = headroom()
-        guard room.pressure < 2, let bytes = room.bytes, bytes >= 3 << 30
-        else { return config.prefillStepSize }
-        return 64
+        return .vocabularyQ4
     }
 
     static func usesFastPrefill(

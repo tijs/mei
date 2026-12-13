@@ -14,7 +14,7 @@ final class MeiAcceptanceTests: XCTestCase {
     }
 
     var modelID: String {
-        ProcessInfo.processInfo.environment["MEI_SERVED_MODEL_ID"] ?? "ornith-ai/Ornith-1.5-35B-A3B-MLX-4bit"
+        ProcessInfo.processInfo.environment["MEI_SERVED_MODEL_ID"] ?? "groot-19b-a3b-text"
     }
 
     var timeout: TimeInterval {

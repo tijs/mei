@@ -101,33 +101,18 @@ struct MeiMain {
             fflush(stdout)
         }
 
-        // Alignment is checked for EVERY model, not only profiles that declare
-        // requiresAlignedWeights. Misaligned tensors cannot be mmap'd, so MLX
-        // copies them into anonymous RAM at load, and the cost scales with how
-        // much of the weight data sits at bad offsets. Measured range: 4.7 GB
-        // on the Ornith checkpoint (survivable, invisible without measuring) up
-        // to a hard Metal OOM on a community Qwen3.6 mixed quant, where 18.2 GB
-        // of realignment on top of 20 GB of weights would not fit a 32 GB
-        // machine. That crash produced no explanation, because this warning was
-        // gated behind a profile flag the model's profile did not set.
-        //
-        // Nothing about a HuggingFace repo exposes this — not the size, not the
-        // config, not the card. So say it for every model, and say what to do.
+        // Unaligned tensors may require an extra copy in unified memory.
         switch ModelArtifactCheck.alignment(ofModelDirectory: config.modelDirectory) {
         case .aligned:
             break
         case .unaligned(let bad, let total):
-            var message = "mei: WARNING \(bad) of \(total) weight shards are not "
+            let message = "mei: WARNING \(bad) of \(total) weight shards are not "
                 + "naturally aligned. MLX must copy unaligned tensors into RAM at "
                 + "load; depending on how much of the checkpoint is affected this "
                 + "costs memory and long-context prefill speed, and can exhaust "
                 + "the GPU allocator outright. Repack with mei's "
                 + "tools/align_safetensors.py (payload is unchanged; only header "
                 + "padding differs)."
-            if let tuning = config.modelTuning, tuning.requiresAlignedWeights {
-                message += " This profile's settings were measured on the aligned "
-                    + "repack \(tuning.repo); fetch it with: mei pull \(tuning.name)"
-            }
             print(message)
         case .unknown:
             break   // never block a server start on an unreadable check

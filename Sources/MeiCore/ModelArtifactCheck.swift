@@ -2,18 +2,6 @@ import Foundation
 
 /// Is the model on disk the artifact a profile's settings were measured on?
 ///
-/// This exists because the gap between "downloaded the model" and "serving it
-/// well" is invisible. The official Ornith checkpoint is 97% misaligned: 1,421
-/// of 1,757 tensors start at an absolute offset safetensors cannot mmap
-/// directly, so MLX memcpy's them into anonymous RAM at load. Serving the
-/// repacked copy instead is worth 24.28 -> 19.55 GB post-load and a 3.2x faster
-/// fresh prefill at 80k (117.6 s -> 36.7 s), and the profile's numbers were
-/// measured on the repacked one.
-///
-/// Nothing about that is discoverable from the outside. A user who follows the
-/// install instructions, pulls from HuggingFace and names a profile gets a
-/// server that is fatter and slower with no symptom to search for. So Mei
-/// checks, and says so.
 public enum ModelArtifactCheck {
     public enum Alignment: Equatable {
         case aligned

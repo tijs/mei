@@ -1,46 +1,10 @@
-# OpenAI compatibility contract — Chat Completions P0
+# OpenAI-compatible Chat Completions
 
-This document **freezes** the version-pinned P0 OpenAI-compatible Chat
-Completions contract for Mei: which official reference Mei tracks, which
-request/response surface is shipped and covered by tests, which fields are
-deliberately deferred, the status-code/error-envelope shape, and the
-`max_completion_tokens` versus `max_tokens` policy. It is a living reference:
-every "shipped" claim below is derived from the current source and tests and is
-labeled with the exact source location; anything not yet pinned by tests is
-explicitly marked **planned acceptance** and must not be presented as runtime
-behavior.
+Mei 1.0.0 serves a single [supported text model](MODELS.md) at `http://127.0.0.1:8024/v1` by default. Change the bind address with `--host` and `--port`. The runtime uses [vmlx-swift at fdbdf166](https://github.com/tijs/vmlx-swift/tree/fdbdf1667469c4974ca7e5d129591eb57e87ddea).
 
-- Mei release pin: `ServerConfig.version = "0.9.0"` (`Sources/MeiCore/ServerConfig.swift:7`),
-  release tag `v0.9.0` (2026-10-13).
-- Base URL: `http://127.0.0.1:8024/v1` (default; `--host`/`--port` reconfigurable).
-- Mei 0.9.0 engine pin: `tijs/vmlx-swift`
-  `633fe166630ef04310aea7d5a1795555ab32970d`, unchanged since 0.7.0. The
-  released 0.6.1 binary used `fef563a5`; structured output requires the newer
-  seam.
+All four models support chat, streaming and tool calls. Gemma, Groot and Qwen4 also support JSON objects and strict JSON schemas. Inkling rejects structured output. Send text only. Image and audio parts cause an HTTP 400 response, including in mixed messages.
 
-> **Mei 0.9.0 structured-output status.** `response_format` remains enforced
-> by token-level constrained decoding. The 0.9.0 release adds opt-in
-> bounded-overlap concurrency (experimental; the default stays strict
-> single-flight — one generation at a time) and carries the 0.8.0 bounded
-> admission queue (model-free tests plus a 10-check live HTTP integration run
-> against the packaged binary on `mlx-community/Qwen3-4B-4bit`; that covers
-> scheduler and HTTP lifecycle behavior, not model quality). The overlap
-> mode's Peix-like live stand-in passed 10/10 paired runs on Qwen3-4B-4bit;
-> the Qwen3.6-35B-A3B text-only profile failed the 4-GiB memory reserve for
-> that workload. The
-> 0.7.1 fixes to tokenizer escape-prefix dead ends and whitespace-only
-> stalls are carried in this release without relaxing the schema grammar. On
-> the 0.7.1 runtime source (`ea5a67a`), Mei's full live 9-test acceptance suite and CoCore's
-> attached-engine buffered and SSE strict canaries passed on Qwen3.6
-> text-only, Qwen3.6 vision (text-only request), and aligned Ornith; Qwen3-4B
-> remains a previously verified pass. CoCore's attached engine reports
-> `structured_output=true` on the three newer checkpoints. Its tool canary
-> failed for both Qwen3.6 profiles and passed for Ornith, so tool support is
-> distinct. CoCore's installed LaunchAgent/provider Register advertisement is
-> not verified. Image-conditioned structured output for Qwen3.6 vision and
-> post-fix Qwen3-8B remain unverified. The 0.9.0 release uses the `633fe166`
-> vmlx seam; 0.6.1 used `fef563a5`. Everything else below records the broader
-> Chat Completions contract and deferred fields.
+The sections below describe the API contract and its test history. Version-specific evidence and source line numbers refer to the releases in which those checks were introduced.
 
 ## 1. Official reference pin
 
@@ -118,11 +82,7 @@ Shipped and covered by tests at this pin:
    `minimum`/`maximum`/`exclusiveMinimum`/`exclusiveMaximum`/`multipleOf` —
    with exact decimal semantics; see §3/§4). Model-free tests cover
    decode/compile/mask/response paths; the exact CoCore canary passed in live
-   buffered and SSE runs on `mlx-community/Qwen3-4B-4bit`. Mei 0.7.1 also
-   passed the live canary on Qwen3.6 text-only, Qwen3.6 vision (text-only
-   requests), and aligned Ornith (§8). Qwen3.6 tool-call support is not
-   established; the CoCore attached engine reported it false. The Qwen3.6
-   vision model was not tested with image input.
+   buffered and SSE runs on `mlx-community/Qwen3-4B-4bit`. Model-specific behavior is not generalized; see §8.
 
 Everything else from the official reference is **deferred** (§7).
 
@@ -135,7 +95,7 @@ router dispatch — `Sources/MeiCore/Router.swift:51-66`.
 |---|---|---|
 | `model` | string, **required** | Decoded, but **not validated** against the served id (no comparison anywhere in `Router`/`Engine`). Any string or `null` value is accepted. |
 | `messages` | array, **required** | Roles are passed through to the chat template **unvalidated** (`MessageMapping.templateDictionary`, `Sources/MeiCore/MessageMapping.swift:9-49`); `user`/`system`/`assistant`/`tool` are the exercised ones. |
-| `messages[].content` | string or array | Array of `{"type":"text","text":...}` parts joined with `"\n"`; parts without a text field are dropped (`FlexibleString`, `OpenAITypes.swift:172-184`). Image/audio parts are not decoded. |
+| `messages[].content` | string or array | Text parts are joined with a newline. Unsupported content parts cause an HTTP 400 response. |
 | `messages[].tool_call_id` | string | Passed as `tool_call_id` for `role:"tool"` (`MessageMapping.swift:28-30`). |
 | `messages[].tool_calls` | array | `{id?, type?, function:{name, arguments}}`; `name` required, `arguments` defaults to `"{}"` (`OpenAITypes.swift:323-345`). |
 | `messages[].reasoning_content` | string | Passed through to the template (`MessageMapping.swift:20-23`). |
@@ -150,7 +110,7 @@ router dispatch — `Sources/MeiCore/Router.swift:51-66`.
 | `tool_choice` | string or object | `"none"`/`"auto"`/`"required"` map to the template's `tool_choice` verbatim; any other string is a forced tool name (`tool_choice:"required"` + `tool_choice_name`). The nested OpenAI forced form `{"type":"function","function":{"name":X}}` extracts the name from `function.name` — a top-level `name` still wins when both are present — and pins it as `tool_choice_name` (`MessageMapping.additionalContext`, `MessageMapping.swift:65-112`). CoCore's forced-tool canary shape (`report_status`, nested `tool_choice`, strict schema, `max_tokens` 96, `temperature` 0; graze-social/cocore PR #237) is covered by `OpenAITypesTests.testCoCoreForcedToolCanaryPinsReportStatus`. |
 | `repetition_penalty` / `presence_penalty` / `frequency_penalty` | number | Passed to the generator (defaults from config). |
 | `seed` | unsigned int | Honored (`parameters.randomSeed`). Deprecated upstream; Mei keeps it for reproducible benchmark rows (§7). |
-| `reasoning_effort` | string | Passed into the engine's thinking decision (`Engine.swift:274-275,390-401,557-558`). The model template validates levels. The two named Qwen4 text profiles and directories with the same pinned chat template accept `none` (alias for `off`), `off`, `low`, `high`, and `xhigh`. An explicit server `--enable-thinking` setting takes precedence. |
+| `reasoning_effort` | string | Passed into the engine's thinking decision (`Engine.swift:274-275,390-401,557-558`). The model template validates levels. The named Qwen4 text profile and directories with the same pinned chat template accept `none` (alias for `off`), `off`, `low`, `high`, and `xhigh`. An explicit server `--enable-thinking` setting takes precedence. |
 | `stream_options.include_usage` | boolean | Probed from the raw top level of the payload (`OpenAITypes.swift:388-390`); when `true` the stream's terminal sequence includes a usage chunk. Not gated on `stream:true` (upstream says only set when streaming). |
 | `response_format` **(shipped in Mei 0.7.0)** | object | Chat-completions only. Decoded by `ResponseFormat.decode` (`Sources/MeiCore/ResponseFormat.swift:134-184`): `{"type":"text"}` (also absent/`null`) keeps the ordinary path byte-compatible; `{"type":"json_object"}` guarantees a syntactically valid JSON value; `{"type":"json_schema","json_schema":{name,strict,schema}}` accepts only `strict: true` with the recursive subset — root `type: "object"`; every object node declares `properties`, `required`, and `additionalProperties: false`; a property value may be a scalar (`string`/`number`/`integer`/`boolean`), a nullable union (`type: [scalar, "null"]`), a nested strict object, or an array (`items` required, same recursive value space, optional `minItems`/`maxItems`); `enum` is supported on every scalar type — string, number/integer (compared by exact decimal value), and boolean — and on nullable fields may include `null` (which then also decides whether null is accepted); `number`/`integer` scalars additionally accept `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, and `multipleOf` (finite JSON numbers, `multipleOf` strictly positive) with exact decimal semantics (schema numbers use their shortest round-trip decimal form, so `multipleOf: 0.1` accepts `0.3`); a schema whose declared constraints are unsatisfiable for the declared type (and cannot be null) is rejected. Everything else — constraints (`minLength`, `maxLength`, `pattern`, `format`, `uniqueItems`, `minProperties`, …), `$ref`/`oneOf`/`anyOf`/`allOf`, unions other than exactly one scalar plus `"null"`, non-strict forms, malformed envelopes — → 400 `param: "response_format"` **before generation**. Structured + non-empty `tools` is rejected (400); thinking is forced off. Not decoded on `/v1/completions` (still inert there). |
 | `mei_priority` **(shipped with admission scheduling)** | string | Mei extension (not in the upstream reference), on `/v1/chat/completions` **and** `/v1/completions`. `"interactive"` (default when absent/`null`) or `"background"`; any other value, or a non-string, is rejected 400 `invalid_priority`, `param: "mei_priority"` (`RequestPriority.decode`, `OpenAITypes.swift`). Namespaced deliberately: an unqualified top-level `priority` means an integer scheduling priority in other OpenAI-compatible servers (e.g. vLLM), so Mei never reads it — a standard `priority` is ignored under the unknown-field rule below. Queued interactive requests outrank queued background requests; priority never preempts a running generation, and a queued background request can be overtaken indefinitely by continual interactive arrivals (bounded only by `--queue-wait-ms`). See [`docs/INFERENCE-SCHEDULING.md`](INFERENCE-SCHEDULING.md). |
@@ -305,8 +265,7 @@ Serializer: `JSONEncoder` with `.sortedKeys` — deterministic key order
   non-compiled decode path (thinking off; prefix cache disabled). The expanded
   numeric/array schema features (`minimum`/`maximum`, `multipleOf`, scalar
   enums, `minItems`/`maxItems`) also passed live buffered + SSE on that
-  checkpoint. Mei 0.7.1 subsequently passed strict canaries on Qwen3.6
-  text-only, Qwen3.6 vision (text input only), and aligned Ornith; see §8.
+  checkpoint. Model-specific behavior is not generalized; see §8.
 - CoCore evidence: the merged attached-engine implementation at commit
   `0151475bf8c98de10a64cab51c23a46dd84a8fe1` reported readiness, tool canary
   pass, structured-output canary pass, and successful buffered/streaming proxy
@@ -425,8 +384,8 @@ Absent from the decoder → inert per the §3 unknown-field rule, unless noted:
   `minItems`/`maxItems`; structured + non-empty `tools` is rejected; thinking
   is forced off; see §3/§4). Model-free tests cover the contract, and one live
   checkpoint — Qwen3-4B — plus the CoCore attached-engine client passed the
-  smoke canary; the shipped Qwen3.6 (text-only and vision) and Ornith profiles
-  fail it closed and are not advertised for schema jobs (§8). Still absent
+  smoke canary. Model-specific support must be verified for the selected
+  checkpoint and template (§8). Still absent
   from the `/v1/completions` DTO, so it remains inert there.
 - `logprobs`, `top_logprobs`, `logit_bias`.
 - `n` (multiple choices) — response is always one choice; `n` is ignored.
@@ -512,66 +471,13 @@ black-box probes):
   structured canary, plain/tool pass-through, and buffered/streaming
   fail-closed truncation transport.
 
-### Structured-output live model matrix
+### Structured-output model support
 
-Live evidence is **per checkpoint**: a pass on one checkpoint is not evidence
-for another model family, and a tokenizer/template preflight is not evidence at
-all — only a completed canary run is. The released Mei 0.7.0 binary passed the
-full `MeiAcceptanceTests` suite 9/9 on `mlx-community/Qwen3-4B-4bit` on
-2026-10-02. The runtime fix at commit `ea5a67a` passed the same 9-test live
-suite on Qwen3.6 text-only, Qwen3.6 vision, and aligned Ornith on 2026-10-04;
-this code is included in 0.7.1 (the version constant was its only later
-product-source change) and carried into 0.8.0 and 0.9.0. CoCore's actual `AttachedEngine`
-independently passed its
-buffered and SSE canaries on all three. The packaged 0.7.1 binary was not
-loaded against models during this release run. The vision checkpoint was
-exercised with text-only requests; image-conditioned structured output is
-unverified. Provider Register/PDS advertisement remains unverified; a
-checkpoint that fails its canary must remain unadvertised.
-
-| Checkpoint (HF revision) | Result | Live evidence |
-|---|---|---|
-| `mlx-community/Qwen3-4B-4bit` (`4dcb3d101c2a062e5c1d4bb173588c54ea6c4d25`) | **PASS** | Mei 0.7.0 release binary passed the full `MeiAcceptanceTests` suite **9/9** on 2026-10-02, including buffered and streaming structured canaries and both fail-closed truncation transports. Expanded schema features also passed live buffered + SSE: integer `count = 3` under bounds 3..3, number `ratio = 0.3` with exact `multipleOf: 0.1`, and `labels = ["alpha","beta"]` with enum items and item count 2; unsupported `pattern` → HTTP 400 `response_format_unsupported` before generation. |
-| Qwen3.6-35B-A3B **text-only** (`Tostibrown/Qwen3.6-35B-A3B-4bit-textonly`, `693d7a0f4d0c1feb97d8e885ceb2c67d3eb98a56`; profile `qwen3.6-35b-a3b-text`) | **PASS on 0.7.1 runtime source (`ea5a67a`)** | Runtime fix commit `ea5a67a` passed live `MeiAcceptanceTests` **9/9** on 2026-10-04. Buffered and SSE exact CoCore canaries passed; ordinary text, both tool paths, and both fail-closed truncation transports also passed. CoCore `AttachedEngine` separately read back `ready=true structured_output=true tool_calls=false`; its buffered/SSE schema canary passed. Provider Register/PDS readback was not run. The packaged 0.7.1 binary was not model-loaded; only the version constant changed after this test source. |
-| Qwen3.6-35B-A3B **vision** (`mlx-community/Qwen3.6-35B-A3B-4bit`, `38740b847e4cb78f352aba30aa41c76e08e6eb46`; profile `qwen3.6-35b-a3b`) | **PASS on 0.7.1 runtime source (`ea5a67a`, text input only)** | Runtime fix commit `ea5a67a` passed live `MeiAcceptanceTests` **9/9** on 2026-10-04: buffered + SSE exact canaries, ordinary text, both tool paths, and both fail-closed truncation transports. CoCore `AttachedEngine` separately read back `ready=true structured_output=true tool_calls=false`; its buffered/SSE schema canary passed. Provider Register/PDS readback was not run. Request contained text only; image-conditioned structured output was not tested. The packaged 0.7.1 binary was not model-loaded; only the version constant changed after this test source. |
-| **Ornith 1.5 35B-A3B aligned** (`Tostibrown/Ornith-1.5-35B-A3B-MLX-4bit-aligned`, `ddce5cd6e3d8bc720a5bac5a68c22f406f90403d`; profile `ornith-1.5-35b-a3b`) | **PASS on 0.7.1 runtime source (`ea5a67a`)** | Runtime fix commit `ea5a67a` passed live `MeiAcceptanceTests` **9/9** on 2026-10-04: buffered + SSE exact canaries, ordinary text, both tool paths, and both fail-closed truncation transports. CoCore `AttachedEngine` separately read back `ready=true structured_output=true tool_calls=true`; its buffered/SSE schema canary passed. Provider Register/PDS readback was not run. Structured path used ordinary single-sequence, non-compiled decode. The packaged 0.7.1 binary was not model-loaded; only the version constant changed after this test source. |
-| `mlx-community/Qwen3-8B-4bit` (`545dc4251c05440727734bcd94334791f6ab0192`) | **NOT RETESTED after fix** | Its earlier pre-fix live canary stalled on whitespace and failed closed. Candidate `ea5a67a` adds an anti-stall whitespace mask, but this checkpoint has not been re-run on the candidate; do not promote it yet. |
-| `mlx-community/Qwen2.5-3B-Instruct-4bit` (`4f83f8f146fdf28b512a06562b671d7af4fab457`) | fail (not promoted) | Downloaded and exercised as a second family checkpoint; its live acceptance run did not pass the full structured canary class. Not promoted as structured-output evidence. |
-| `mlx-community/Llama-3.2-3B-Instruct-4bit` (`7f0dc925e0d0afb0322d96f9255cfddf2ba5636e`) | fail closed | Plain completion and fail-closed truncation transport passed live; the structured canary failed closed when the tokenizer path reached a state with no legal advancing token; tool-call canaries also did not pass. No structured-success claim. |
-| `mlx-community/gemma-4-12B-it-4bit` (`73bcf09092aa277861d5a191b989b666f7f32e8f`) | fail closed | Attempted once with the exact strict CoCore canary (thinking disabled, `max_tokens` 64, buffered only): generation stopped before a complete JSON value → HTTP 500 `engine_error`; no streaming run was made. No structured-success claim; cache removed after the test. |
-
-Checkpoint facts for the released Qwen3-4B row: `tokenizer_class:
-Qwen2Tokenizer`; its chat template branches on `enable_thinking` and emits
-`<think>`/`</think>` delimiters (added tokens 151667/151668); its `eos_token_id`
-is 151645. The 2026-10-02 release canary used thinking=false, compiled-decode
-false, and cache-reuse=false.
-
-Candidate-matrix tokenizer facts (metadata preflight, followed by successful
-runtime canaries): Qwen3.6 text-only reports `TokenizersBackend`, vocab size
-248044 in tokenizer metadata, EOS 248046; its vision sibling has the same
-`tokenizer.json` hash, vocabulary, special tokens, and chat template. Ornith
-reports `Qwen2Tokenizer`, the same token-to-ID mapping and EOS 248046, but a
-different tokenizer hash and chat template. On these three roots the exact
-canary tokenizes as `[4754, 2738, 3147, 547, 8934]` (`{"`, `status`, `":"`,
-`ok`, `"}`). With `enable_thinking=false`, the templates render an empty think
-block before assistant generation. The candidate live runs used each model's
-named profile, `--compiled-decode false`, and the ordinary single-sequence
-structured path; no batch or speculative structured path was enabled. The
-vision canary had text input only.
-
-Not yet pinned by tests (do not claim as verified): §6 policy statements,
-`max_completion_tokens` inertness, unknown-field ignorance, the complete
-400/404/413/500 error-envelope matrix, and non-function tool pass-through.
-The Mei 0.7.1 candidate passed strict structured canaries on Qwen3.6 text-only,
-Qwen3.6 vision (text requests only), and aligned Ornith, as well as the
-previously verified released Qwen3-4B checkpoint. Qwen3-8B has not been
-retested after the anti-stall fix. CoCore's actual `AttachedEngine` returned
-`ready=true structured_output=true` for the three newly tested checkpoints;
-its tool canary passed only for Ornith. The local CoCore LaunchAgent is not
-loaded and its doctor reports the advisor offline; configured model list
-remains Qwen3-4B, so provider Register/PDS advertisement of the new model IDs
-is not verified. The live Mei/attached-engine results are not evidence that
-the current advisor registered or advertises those model IDs.
+The model-free suites listed above pin the structured-output API and grammar
+behavior. They do not establish that every model can produce valid constrained
+output. Verify structured output with the selected model and chat template
+before relying on it in an application. The currently supported profiles and
+recommendations are listed in the [README](../README.md).
 
 ## 9. Open ambiguities
 

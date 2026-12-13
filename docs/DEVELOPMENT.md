@@ -23,10 +23,7 @@ artifacts/            historical benchmark / evidence notes (never rewritten)
 Casks/  tap/          unrelated untracked packaging scratch (do not commit here)
 ```
 
-`configs/model-lineup.json` is the machine-readable source of truth for
-pinned revisions, GGUF blob SHA-256 digests, quant settings, local staged
-paths, status, test phases, and published model URLs. `tools/` mirrors some
-drivers to `local-model-bench/runner/` in a read-only boundary.
+`configs/model-lineup.json` lists the four supported profiles, repository names, pinned revisions and staging paths. Website tests compare the published profiles to this manifest. Runtime selection lives in `Sources/MeiCore/ModelCatalog.swift` and artifact pins in `ModelPull.swift` and `ModelTuning.swift`.
 
 ## Build
 
@@ -156,16 +153,9 @@ pin.
 agentic acceptance probes, then commit the pin update separately from
 unrelated source changes.
 
-## Experimental architecture paths
-
-[`FLINT.md`](FLINT.md) documents the default-off, app-registered Flint affine
-path, source/license provenance, model-free checks and remaining real-model
-admission gates. It does not change the pinned vMLX dependency or add a
-measured model profile.
-
 ## Process and contributing
 
-Keep model status/test phases in the lineup `configs/model-lineup.json` in
+Keep model pins in the lineup `configs/model-lineup.json` in
 sync with the model docs ([`docs/MODELS.md`](MODELS.md)), and keep benchmark
 methodology in [`docs/BENCHMARKING.md`](BENCHMARKING.md). See
 [`CONTRIBUTING.md`](../CONTRIBUTING.md).

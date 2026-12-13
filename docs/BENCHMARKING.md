@@ -36,22 +36,13 @@ Standalone drivers live in `tools/` (authoritative copies; the
 | `tools/gguf_meta.py` | GGUF header + tensor-name reader (`--check-mtp` reports MTP/Next-N head via `nextn_predict_layers` and `blk.*.nextn.*` tensors; `--tensors [filter]` lists names; handles GGUF v2 vs v3 layout difference) |
 | `tools/llama_ceiling.py` | llama.cpp hardware-ceiling driver on port 8074; `--provenance-only` verifies the binary, GGUF header (arch, context >= 64K, MTP-head presence) and sha256 against the pinned official blob digest WITHOUT launching the server (safe under contention); a digest mismatch is FATAL |
 | `tools/convert_mlx_quant.py` | Mei-owned reproducible source→MLX quant wrapper (`mlx_lm.convert` 0.31.3), enforces a 20 GiB free-disk floor, writes `<name>.provenance.json` (schema v1) only after success, never claims UD/GGUF equivalence, `--dry-run` plans without downloading |
-| `tools/validate_worker_options.py` | re-checks the served-id identity contract against the lineup, cross-checks the four `mei.yaml` backend registrations (read-only), verifies staged checkpoint completeness, probes each option's port |
 | `tools/mei_disk_guard.py` | 20 GiB free-space floor before a server/measurement cycle starts; protects weights, artifacts, and recent-model caches from auto-cleanup |
 
 ## `local-model-bench` integration
 
-The `local-model-bench` harness drives Mei as a first-class `inference_engine`
-(its commit `9df216e` wires the launch scripts and config; the boundary keeps
-that repo read-only — Mei's own probe/bench drivers live in `tools/` with
-outputs under `artifacts/`). Backend ports 8024–8027 are the isolated Mei
-backend ports registered by `local-model-bench/configs/*/mei.yaml`; the
-`umans-coder` profile routes Mei's candidates exactly as served, one custom
-provider per port (see [`docs/WORKER-MODEL-OPTIONS.md`](WORKER-MODEL-OPTIONS.md)).
-Ornith's ~26–28 GB working set prevents co-residency with other models on the
-32 GB target, so exactly **one** Mei process — one model — runs at a time there
-unless a workflow explicitly configures otherwise (e.g. separate ports and
-`--kv-cache-dir`s for smaller candidates).
+The [current comparison](https://mei.computer/#benchmarks) uses local-model-bench v9.15.0 and Mei 0.32.0 on a 32 GiB M1 Max. Each of the [four supported profiles](MODELS.md) ran separately. The household and Python suites used seed 17, one trial per task and prefix reuse off. Qwen4 used greedy decoding after a temperature-1 run timed out. The other models used temperature 1.
+
+GiraffeBench used temperature zero and default reasoning effort. Its ten-frame captures show what the generated Three.js programs drew. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Camera movement counts, so the videos matter as much as the verdict.
 
 ## Methodology
 

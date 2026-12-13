@@ -30,24 +30,14 @@ final class StructuredOutputModelMatrixTests: XCTestCase {
         let endOfSequenceTokenIds: Set<Int>
     }
 
-    /// The three staged matrix checkpoints, with the vocabulary width and EOS
-    /// ids their `config.json` declares (the production Engine reads the same
+    /// The staged Groot checkpoint, with the vocabulary width and EOS
+    /// ids its `config.json` declares (the production Engine reads the same
     /// values). Paths mirror the Kiem model-provenance records; a missing root
     /// skips, never fails.
     static let stagedModels: [StagedModel] = [
         StagedModel(
-            label: "qwen36-text-only",
-            directory: "/Users/tijs/.cache/mei/models/Qwen3.6-35B-A3B-4bit-textonly",
-            vocabularySize: 248_320,
-            endOfSequenceTokenIds: [248_046, 248_044]),
-        StagedModel(
-            label: "qwen36-vision",
-            directory: "/Users/tijs/.local/share/local-model-bench/mei-models/Qwen3.6-35B-A3B-4bit",
-            vocabularySize: 248_320,
-            endOfSequenceTokenIds: [248_046, 248_044]),
-        StagedModel(
-            label: "ornith-aligned",
-            directory: "/Users/tijs/.local/share/local-model-bench/mei-models/Ornith-1.5-35B-A3B-MLX-4bit-aligned",
+            label: "groot",
+            directory: ModelPull.Artifact.named("groot-19b-a3b-text")!.destination(in: ModelPull.modelCache),
             vocabularySize: 248_320,
             endOfSequenceTokenIds: [248_046, 248_044]),
     ]

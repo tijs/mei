@@ -161,7 +161,7 @@ function Page({ base }: { base: string }) {
               <div>
                 <h2 id="models-title">Recommended models</h2>
               </div>
-              <p>Choose a model family, then pick the version that fits your Mac and the work you do.</p>
+              <p>One recommended option for a 16 GB Mac, plus three choices for Macs with 32 GB of memory or more.</p>
             </div>
             <p class="model-section-links">
               <a href="#context">Set up Mei ↗</a>{" · "}
@@ -208,7 +208,7 @@ function Page({ base }: { base: string }) {
               </section>
             ))}
           </section>
-          <BenchmarkComparison />
+          <BenchmarkComparison base={base} />
           <section class="section wrap engine">
             <div>
               <h2>How Mei runs models</h2>

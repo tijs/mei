@@ -40,11 +40,7 @@ struct SavedServerConfig: Codable {
         guard config.version == 1 else {
             throw ConfigError.invalidValue("unsupported Mei config version \(config.version) at \(url.path)")
         }
-        guard ModelPull.Artifact.named(config.defaultModel) != nil else {
-            throw ConfigError.invalidValue(
-                "unknown defaultModel '\(config.defaultModel)' in Mei config at \(url.path); "
-                + "choose from \(ModelPull.names.joined(separator: ", "))")
-        }
+        // Resolve model names at launch so setup can replace a retired default.
         if let setup = config.setup,
            !(setup.context > 1 && (1..<setup.context).contains(setup.reply) && !setup.checkpoint.isEmpty) {
             throw ConfigError.invalidValue("invalid saved context or reply settings at \(url.path)")

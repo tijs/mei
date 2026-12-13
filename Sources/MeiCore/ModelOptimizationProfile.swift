@@ -6,20 +6,14 @@ import Darwin
 
 /// Selects safe runtime defaults for the active model bundle.
 ///
-/// `auto` selects declared Qwen3.5 MoE handling and the experimental
-/// SenseNova Loop envelope. SenseNova admission separately requires explicit
-/// opt-in and a pinned Q6 or Q8 export with FP32 activations. This is architecture policy rather
-/// than measured model tuning; unknown metadata resolves to `generic`.
+/// `auto` selects declared Qwen3.5 MoE handling. This is architecture policy
+/// rather than measured model tuning; unknown metadata resolves to `generic`.
 public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable {
     case auto
     case generic
-    case senseNovaLoop = "sensenova-loop"
     case qwen35MoE = "qwen35-moe"
-    /// Compatibility spelling for callers of the earlier Swift API.
-    case ornith
 
-    public var isQwen35MoE: Bool { self == .qwen35MoE || self == .ornith }
-    public var isOrnith: Bool { isQwen35MoE }
+    public var isQwen35MoE: Bool { self == .qwen35MoE }
 
     public var defaultPrefillStepSize: Int {
         isQwen35MoE ? 512 : 64
@@ -87,10 +81,8 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
         switch requested {
         case .auto:
             return detect(modelDirectory: modelDirectory)
-        case .generic, .qwen35MoE, .senseNovaLoop:
+        case .generic, .qwen35MoE:
             return requested
-        case .ornith:
-            return .qwen35MoE
         }
     }
 
@@ -102,48 +94,11 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
     /// Detect only from valid model metadata; model names and paths are not
     /// enough to activate the memory-sensitive architecture policy.
     public static func detect(modelDirectory: String) -> ModelOptimizationProfile {
-        if SenseNovaSupport.isModel(directory: modelDirectory) { return .senseNovaLoop }
         return collectedModelTypes(in: modelDirectory).isDisjoint(with: qwen35MoEModelTypes)
             ? .generic
             : .qwen35MoE
     }
 
-    /// Model types whose in-process prefix reuse requires the disk-backed KV
-    /// tier, so cache-reuse on without an explicit `--kv-cache-dir` defaults
-    /// them to a disposable on-disk cache. Two empirically distinct reasons:
-    ///
-    /// - Dense Qwen3.5/Qwen3.8-lineage checkpoints (`qwen3_5`/`qwen3_5_text`)
-    ///   CRASH with the in-memory-only paged KV tier (`Fatal error:
-    ///   SmallVector out of range`, vmlx mlx/c/array.cpp:335; trigger isolated
-    ///   by the 2026-09-02 bounded 2x2 — prefill step excluded, KV tier
-    ///   implicated).
-    ///   exact-repeat restore returns cached=0 on the paged in-memory tier;
-    ///   the same requests restore 6173/6174 cached on the disk tier (probe
-    ///   reuse rides the disk tier for this architecture too.
-    ///
-    /// The qwen3_5_moe family is here too, as of 0.4.2. It was previously
-    /// excluded to keep Ornith runs on an operator-controlled cache, and that
-    /// exclusion silently cost every bare invocation its prefix reuse —
-    /// including WITHIN a single conversation, which is the ordinary chat case
-    /// and has nothing to do with the opt-in cross-conversation feature.
-    ///
-    /// That lineage's hybrid cache (MambaCache on the GatedDelta layers,
-    /// RotatingKVCache on the rest) cannot restore from the paged in-memory
-    /// tier at all — the paged store writes zero blocks — so with no disk tier
-    /// there is nowhere for a turn boundary to live and every turn re-prefills
-    /// the whole transcript.
-    ///
-    /// MEASURED on Ornith 1.5, growing conversation, no anchors, 0.4.1 build:
-    ///   turn   bare                  with --kv-cache-dir
-    ///   1      61.55 s  cached 0     61.90 s  cached 0
-    ///   2      61.35 s  cached 0      1.68 s  cached 20,385
-    ///   3      61.72 s  cached 0      1.60 s  cached 20,407
-    ///   4      61.62 s  cached 0      1.69 s  cached 20,441
-    ///   total  246 s                  67 s
-    /// 3.7x over four turns, widening with conversation length. An explicit
-    /// --kv-cache-dir still wins, and --cache-reuse false still disables
-    /// caching entirely, so operator control is preserved where it is asked
-    /// for rather than assumed by omission.
     public static let diskKVRequiredModelTypes: Set<String> =
         ["qwen3_5", "qwen3_5_text",
          "qwen3_5_moe", "qwen3_5_moe_text"]
@@ -168,34 +123,11 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
 
     // MARK: - Compiled routed-MoE decode opt-out (F1 / C2)
 
-    /// The compiled routed-MoE decode region (`Qwen4ExpCompiledRoutedSwitchGLU`,
-    /// reached via `Qwen35CompiledDecodePolicy` and `compileSeparatedDecode`)
-    /// is a measured regression on the text-only qwen3_5_moe topology:
-    /// control 67.11 vs 60.62 tok/s short decode (-9.7%, n=10 per leg,
-    /// distributions non-overlapping) and -4.9% at 30k, with greedy outputs
-    /// token-for-token identical and the same native tool call (Kiem evidence
-    /// 21c84df0). Upstream #455 (8fbdb04) turned it on by default for that
-    /// path, which is how 0.6.0 shipped the rejected experiment.
-    ///
-    /// So the two text-only bundles (Ornith 1.5 35B and the stripped Qwen3.6
-    /// 35B) opt out by default until a current-pin round-robin A/B says
-    /// otherwise. The vision-containing Qwen3.6 bundle already had the region
-    /// at the previous pin, is not part of the #455 change, and is the
-    /// benchmark's control leg — it must stay untouched.
-    ///
-    /// These are the exact Kiem plan switches (notes c85a5754, 5fbb3daa):
-    /// one disables the text path's compiled-decode policy for this family,
-    /// the other disables the region itself wherever it could be reached.
     public static let compiledRoutedMoEDecodeOptOutSwitches: [String: String] = [
         "VMLX_QWEN35_COMPILE_DECODE_REGIONS": "0",
         "VMLX_QWEN4_EXP_COMPILE_ROUTED_MOE": "0",
     ]
 
-    /// Sidecar files whose presence identifies a vision/multimodal bundle.
-    /// The stripped text-only exports removed these along with `vision_config`
-    /// and the vision tensors; the vision bundles carry them
-    /// (`processor_config.json`, `preprocessor_config.json`,
-    /// `video_preprocessor_config.json` on the Qwen3.6 vision repo).
     public static let visionMetadataFileNames: Set<String> = [
         "preprocessor_config.json",
         "processor_config.json",
@@ -326,14 +258,6 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
         return modelTypes
     }
 
-    /// Apply only the validated Ornith memory safeguard. Automatic detection
-    /// sets it only when neither supported environment control was supplied;
-    /// an explicit `ornith` profile passes `force: true` for reproducibility.
-    ///
-    /// `modelDirectory` feeds the F1/C2 compiled routed-MoE decode opt-out,
-    /// which is decided from MODEL METADATA, not from this profile: the two
-    /// text-only qwen3_5_moe bundles are opted out by default. `nil` means the
-    /// bundle is unproven, so nothing is applied — the fail-closed default.
     public func applyRuntimeEnvironment(force: Bool = false, modelDirectory: String? = nil) {
         // Snapshot before any `setenv` below: afterwards the operator's values
         // and this profile's own are indistinguishable through ProcessInfo.
@@ -443,7 +367,7 @@ public enum ModelOptimizationProfile: String, CaseIterable, Sendable, Equatable 
     /// 8192 cannot truncate legitimate work here: per request p99 is 2,933
     /// tokens and the largest non-degenerate completion observed was 4,674. It
     /// only bounds callers that send no max_tokens of their own.
-    public var defaultMaxTokens: Int? { self == .senseNovaLoop ? 256 : (isQwen35MoE ? 8192 : nil) }
+    public var defaultMaxTokens: Int? { isQwen35MoE ? 8192 : nil }
 
     private static func collectModelTypes(
         in value: Any,

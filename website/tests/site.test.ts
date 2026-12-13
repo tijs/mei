@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
 import { modelCommands, modelFamilies, models, latestReleaseUrl, starterModel } from "../src/data.js";
-import { benchmarkReport, benchmarkResults } from "../src/benchmark-results.js";
+import { benchmarkResults } from "../src/benchmark-results.js";
 import { engineTimings } from "../src/engine-comparison.js";
 
 test("installation links to the latest release and model examples use setup", async () => {
@@ -40,7 +40,8 @@ test("model families group their available memory tiers and share artwork", asyn
   assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma"]);
   assert.doesNotMatch(html, /id="family-inkling-16"/);
   assert.deepEqual(models.filter(({ family }) => family === "inkling").map(({ profile }) => profile),
-    ["inkling-2-mini-mei-q4", "inkling-2-mini-2bit"]);
+    ["inkling-2-mini-mei-q4"]);
+  assert.deepEqual(models.filter(({ tier }) => tier === 32).map(({ id }) => id), ["inkling-vocab-q4", "groot", "qwen4"]);
   for (const family of modelFamilies) {
     const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
       ?.split("</section>")[0];
@@ -69,27 +70,42 @@ test("retired comparison routes no longer serve old release details", async () =
     assert.equal((await site.request(`https://test.local${path}`)).status, 404);
 });
 
-test("the model benchmark table identifies each tested profile and its evidence", async () => {
+test("benchmark charts, task times, caveats, and visual media cover the four supported models", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
-  assert.ok(comparison.includes(`href="${benchmarkReport}"`));
-  assert.match(comparison, /<caption>One held-out run per profile<\/caption>/);
+  assert.ok(comparison.includes("Mei 0.32.0 on a 32 GiB M1 Max"));
+  assert.ok(comparison.includes('aria-labelledby="household-chart-title"'));
+  assert.ok(comparison.includes('aria-labelledby="python-chart-title"'));
+  assert.ok(comparison.includes("Household tasks · out of 12"));
+  assert.ok(comparison.includes("Python tasks · out of 3"));
+  assert.ok(comparison.includes("Qwen4 used greedy decoding"));
+  assert.ok(comparison.includes("local-model-bench"));
+  assert.ok(comparison.includes("temperature-1 run timed out"));
   assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
-  assert.ok(html.includes("mei pull qwen4-35b-a3b-text"));
-  assert.ok(html.includes("mei setup --model qwen4-35b-a3b-text"));
-  assert.ok(html.includes("/assets/model-qwen.png"));
-  assert.doesNotMatch(html, /qwen3\.6/i);
-  assert.ok(!comparison.includes("qwen4-35b-a3b-text"));
-  for (const result of benchmarkResults) {
-    const model = models.find(({ profile }) => profile === result.profile);
-    const rowLabel = model ? `href="#${model.id}"` : `<th scope="row">${result.name}`;
-    const row = comparison.split(rowLabel)[1]?.split("</tr>")[0];
-    assert.ok(row);
-    if (result.household !== null) assert.ok(row.includes(`<td>${result.household}/12</td>`));
-    if (result.python !== null) assert.ok(row.includes(`<td>${result.python}/3</td>`));
-    assert.equal(row.includes(`href="${benchmarkReport}#run-evidence"`), Boolean(result.criticalSafetyFailures));
+  assert.deepEqual(benchmarkResults.map(({ profile, household, python, meanTaskSeconds }) =>
+    [profile, household, python, meanTaskSeconds]), [
+    ["gemma-4-e4b-4bit", 7, 1, 44.2],
+    ["inkling-2-mini-mei-q4", 11, 3, 115.8],
+    ["groot-19b-a3b-text", 12, 3, 49.5],
+    ["qwen4-35b-a3b-text", 11, 3, 72.4],
+  ]);
+  assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.map(({ profile }) => profile));
+  assert.equal(models.length, 4);
+  assert.equal((comparison.match(/<video\b/g) ?? []).length, 4);
+  assert.doesNotMatch(comparison, /<video[^>]*autoplay/i);
+  for (const [stem, modelName] of [["gemma", "Gemma 4 E4B"], ["inkling", "Inkling 2 Mini Mei vocabulary Q4"], ["groot", "Groot"], ["qwen4", "Qwen4 35B-A3B"]]) {
+    assert.ok(comparison.includes(`/bench/${stem}.mp4`));
+    assert.ok(comparison.includes(`/bench/${stem}.png`));
+    assert.ok(comparison.includes(modelName));
+    for (const extension of ["mp4", "png"]) {
+      assert.ok(readFileSync(new URL(`../public/bench/${stem}.${extension}`, import.meta.url)).length > 0);
+    }
   }
+  assert.ok(comparison.includes("Complete spotted giraffe"));
+  assert.ok(comparison.includes("THREE.Renderer"));
+  assert.ok(comparison.includes("10 frames"));
+  assert.doesNotMatch(comparison, /Ornith|2-bit|inkling-2-mini-original|qwen3\.6/i);
 });
 
 test("the engine comparison appears before model recommendations", async () => {
@@ -98,7 +114,7 @@ test("the engine comparison appears before model recommendations", async () => {
   assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
   const chart = html.slice(chartAt).split("</section>")[0];
   assert.ok(chart.includes("Mei 0.30.0 and oMLX 0.8.5"));
-  assert.equal(engineTimings.length, 4);
+  assert.deepEqual(engineTimings.map(({ id }) => id), ["groot", "inkling-vocab"]);
   assert.ok(chart.includes("six requests per engine and model"));
   for (const { id, model, mei, omlx } of engineTimings) {
     const row = chart.split(`<h4 id="engine-${id}">${model}</h4>`)[1]?.split("<h4")[0];
@@ -162,5 +178,15 @@ test("explainer comparison has full-page fallbacks and separate client/CoCore se
         );
       }
     }
+  }
+});
+
+test("site model pins match the current lineup", () => {
+  const manifest = JSON.parse(readFileSync(new URL("../../configs/model-lineup.json", import.meta.url), "utf8"));
+  assert.equal(manifest.models.length, models.length);
+  for (const model of models) {
+    const pin = manifest.models.find((m: { id: string }) => m.id === model.profile);
+    assert.equal(pin?.hf_repository, model.repo);
+    assert.equal(pin?.hf_revision, model.revision);
   }
 });

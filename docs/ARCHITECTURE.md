@@ -21,7 +21,7 @@ surface. The high-level flow:
 3. **Chat** — `POST /v1/chat/completions` runs chunked prefill, then decode,
    with in-process KV/prefix reuse across turns. Streaming and non-streaming
    shapes are both supported; `tool_calls` are mapped from the engine's
-   Qwen/Ornith-style `<tool_call>{json}` envelopes.
+   Qwen-style `<tool_call>{json}` envelopes.
 4. **Reasoning** — thinking-model thought text is exposed as
    `reasoning_content` (opt-out via `--emit-reasoning false`); the
    thinking/visible streams are kept separate.
@@ -34,56 +34,11 @@ The launch scripts (`scripts/start_mei_server.sh`, `stop_mei_server.sh`) run an
 isolated runtime: dedicated port 8024, own logs/build/model staging under
 `~/.local/share/local-model-bench/mei-*`.
 
-## Model profile and architecture profile
+## Model selection and prefill
 
-`--model-profile <name>` names one of the models whose settings were measured
-here and loads them together (prefill step, SSM anchors, max tokens). The
-registered names are the ones `mei pull` lists:
+`SetupProfile.all` lists the four [supported models](MODELS.md) and their measured memory envelopes. Setup filters this list against current headroom. The download command uses the same names. `ModelPull` pins each artifact and `Engine.load` checks the local bundle before allocating weights.
 
-| Name | Repo |
-| --- | --- |
-| `ornith-1.5-35b-a3b` | `Tostibrown/Ornith-1.5-35B-A3B-MLX-4bit-aligned` |
-| `qwen3.6-35b-a3b` | `mlx-community/Qwen3.6-35B-A3B-4bit` (vision tower) |
-| `qwen3.6-35b-a3b-text` | `Tostibrown/Qwen3.6-35B-A3B-4bit-textonly` |
-| `groot-19b-a3b-text` | `Tostibrown/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly` |
-
-Omit the flag and exact metadata fingerprints from curated revisions select the
-matching model profile automatically. Recognition checks `config.json`,
-`generation_config.json` and `tokenizer_config.json`, not directory names or
-shared architecture fields. It selects settings and does not verify weights.
-Unknown or modified artifacts fall back to safe architecture defaults.
-`--model-profile none` disables automatic model selection. Explicit serving
-options and low-level kernel overrides remain authoritative.
-
-Groot's profile automatically selects eligible blocked prefill with stock
-router and decode kernels. Its default prefill remains 256; blocked prefill
-uses the stock path below the retained kernel's threshold. Qwen and Ornith do
-not inherit this policy. Startup reports the effective model and kernel policy.
-
-The architecture profile itself decides only two things:
-
-| Architecture profile | `--prefill-step-size` | Fused gate/up cache |
-| --- | --- | --- |
-| Ornith (`qwen3_5_moe`) | 512 (a named model may override, e.g. `ornith-1.5-35b-a3b` uses 1024) | **disabled before model load** |
-| generic | 64 | unchanged |
-
-Explicit flags always win over a named profile. Compiled decode, rotating-KV
-quantization and bounded windows remain default-off. SSM anchors are selected
-by the measured model profile (enabled for Qwen text-only, off for Groot and
-Ornith). Per-model
-recommendation is in [`docs/MODELS.md`](MODELS.md).
-
-## Chunked prefill
-
-`GenerateParameters.prefillStepSize` is always on — the long-context safeguard
-for hybrid (GatedDelta) architectures; the Python serving wrappers this project
-replaces lacked it. The window is set with `--prefill-step-size` (default 64
-for generic; the auto-detected Ornith profile uses 512 for validated
-`qwen3_5_moe` unless a named model profile overrides it; gemma4 bundles default
-to a measured 256). `--compiled-decode`
-and `--compiled-decode-threshold` gate the graph-traced compiled decode;
-skipping the upstream default promptOffset-sized trace avoids a multi-minute
-prefill tax at 45K.
+`ServerConfig` applies model defaults and explicit overrides before `ResolvedServingPlan` installs process-wide kernel settings. Groot uses the Qwen3.5 MoE architecture. Its measured prefill step is 1,024 tokens with a 256-token fallback on constrained devices. Qwen4 uses 128 and warms its SSD lookup table on eligible Macs. Inkling has a separate greedy completion path. A manual prefill override can change generated tokens.
 
 ## Admission and scheduling
 
@@ -110,7 +65,7 @@ the ordinary single-flight contract. Full contract:
 - In-process (and cross-restart, via an on-disk tier) prefix reuse is owned by
   `vmlx-swift`'s `CacheCoordinator` — hash-chained KV blocks plus hybrid
   companion state.
-- Hybrid families (Ornith's `qwen3_5_moe`) are **disk-backed-restore only**,
+- Hybrid families (Groot’s `qwen3_5_moe`) are **disk-backed-restore only**,
   so the disk KV tier must be enabled for reuse: `--kv-cache-dir DIR` or
   `MEI_KV_CACHE_DIR`. Without it every request full-prefills (correct, just
   slower).
@@ -175,7 +130,7 @@ explicit limits (see [`docs/BENCHMARKING.md`](BENCHMARKING.md)).
 
 Mei targets a compact machine: an M1 Mac with 32 GB of unified memory, with
 the primary goal of >=30 decode tok/s, correct tool-calling, and no
-long-context collapse on the Ornith primary model. This narrow scope (one
+long-context collapse on an earlier checkpoint. This narrow scope (one
 model per process, a single API surface) is deliberate.
 
 ## Generation ownership

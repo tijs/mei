@@ -122,7 +122,6 @@ expected_utc="$(date -u -r "$(git -C "$REPO" log -1 --format=%ct)" +%Y-%m-%dT%H:
 assert grep -Fx "installed_at: $expected_utc" "$B/bin/mlx.metallib.provenance"
 assert test -f "$B/LICENSE"
 assert test -f "$B/THIRD-PARTY-NOTICES.md"
-assert grep -q "Flint architecture reference" "$B/THIRD-PARTY-NOTICES.md"
 assert grep -Fq "The Mei source in this repository" "$B/NOTICE.md"
 assert grep -Fq "Copyright (c) 2020 YaoYuan" "$B/NOTICE.md"
 assert grep -Fq "The SwiftNIO Project" "$B/NOTICE.md"

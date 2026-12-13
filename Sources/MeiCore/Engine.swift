@@ -209,7 +209,7 @@ public actor Engine {
 
     // In-process prefix reuse is owned by the container's CacheCoordinator
     // (see Engine.load): hash-chained paged KV blocks plus hybrid companion
-    // state (Ornith GatedDelta), with the chat template's generation-prompt
+    // state (GatedDelta), with the chat template's generation-prompt
     // suffix stripped at store time so growing transcripts hit.
     /// The tokens this chat template appends after the history to open the
     /// assistant turn, learned from the first request that renders both forms.
@@ -271,8 +271,8 @@ public actor Engine {
         self.spillWorkspaceBytes = overflow ? Int.max : workspace
         self.container = container
         self.config = config
-        self.usesQwen4Template = config.selectedQwen4JANGHTPreset || config.selectedQwen4TextPreset
-            || Qwen4TextProfile.usesPinnedTemplate(directory: config.modelDirectory)
+        self.usesQwen4Template = config.selectedQwen4JANGHTPreset
+            || Qwen4JANGHTProfile.usesPinnedTemplate(directory: config.modelDirectory)
         self.loadMemory = loadMemory
         self.scheduler = RequestScheduler(limits: .init(
             maxQueueDepth: config.maxQueueDepth,
@@ -289,24 +289,17 @@ public actor Engine {
     public static func load(plan: ResolvedServingPlan) async throws -> Engine {
         let config = plan.config
         let configuredDirectory = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
-        let directory = config.compactModel == nil ? configuredDirectory : configuredDirectory.resolvingSymlinksInPath()
+        let directory = config.isGemma ? configuredDirectory.resolvingSymlinksInPath() : configuredDirectory
         guard FileManager.default.fileExists(atPath: directory.path) else {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
         }
-        if let compact = config.compactModel,
-           let profile = SetupProfile.all.first(where: { $0.name == compact.rawValue }),
-           profile.window(on: .scan()) == nil {
-            throw ConfigError.invalidValue("there is too little available memory to start \(compact.rawValue). Close other apps and try again.")
+        guard let profile = SetupProfile.all.first(where: { $0.recognizes(directory) }) else {
+            throw ConfigError.invalidValue("Unsupported or incomplete model bundle. Run mei setup to choose a supported model.")
         }
-        var modelConfiguration = try await FlintSupport.prepare(
-            directory: directory, enabled: config.enableFlint, janghEnabled: config.enableFlintJANGH)
-        if config.isSenseNovaLoop {
-            // The root architecture name is distinct from Qwen3.5. Select
-            // the parsers for the pinned release template's XML envelopes.
-            modelConfiguration = ModelConfiguration(
-                directory: directory, toolCallFormat: .xmlFunction,
-                reasoningParserName: "think_xml")
+        if profile.name == GemmaProfile.name, profile.window(on: .scan()) == nil {
+            throw ConfigError.invalidValue("there is too little available memory to start \(GemmaProfile.name). Close other apps and try again.")
         }
+        var modelConfiguration = ModelConfiguration(directory: directory)
         if config.isInklingMini {
             modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .inkling2,
                 reasoningParserName: "inkling2")
@@ -327,7 +320,7 @@ public actor Engine {
             using: #huggingFaceTokenizerLoader(),
             configuration: modelConfiguration,
             loadConfiguration: config.modelLoadConfiguration,
-            factory: config.compactModel != nil ? LLMModelFactory.shared : nil
+            factory: profile.name == GemmaProfile.name ? LLMModelFactory.shared : nil
         )
         let environment = ProcessInfo.processInfo.environment
         if config.selectedQwen4JANGHTPreset, ProcessInfo.processInfo.physicalMemory >= 32 << 30,
@@ -373,7 +366,7 @@ public actor Engine {
             if config.automaticQwenCache { cacheConfig.diskCacheMaxGB = 1 }
             cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
             if config.isInklingMini {
-                cacheConfig.visitPrefixPolicy = config.compactModel == .inkling ? .compact4K : .vocabularyQ4At8K
+                cacheConfig.visitPrefixPolicy = .vocabularyQ4At8K
             }
             await container.enableCachingAsync(config: cacheConfig)
             let topology = await container.cacheTopologySnapshot()
@@ -423,9 +416,9 @@ public actor Engine {
         return Engine(
             container: container, config: config, loadMemory: captureLoadMemorySnapshot(),
             spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget,
-            usePinnedTokenProbes: config.compactModel == .gemma || config.selectedQwen4JANGHTPreset
+            usePinnedTokenProbes: config.isGemma || config.selectedQwen4JANGHTPreset
                 || (config.modelTuningWasDetected &&
-                    ["groot-19b-a3b-text", "ornith-1.5-35b-a3b"].contains(config.modelTuning?.name ?? "")))
+                    config.modelTuning?.name == "groot-19b-a3b-text"))
     }
 
     /// Preserve the actual load peak before starting the inference peak epoch.
@@ -560,14 +553,13 @@ public actor Engine {
 
     private func chatRunLocked(request: ChatRequest, grant: SlotGrant, emit: EventSink?) async throws -> GenerationRun {
         try Task.checkCancellation()
-        try SenseNovaSupport.validateInput(request, textOnly: config.isSenseNovaLoop)
         try InklingSupport.validateInput(request, enabled: config.isInklingMini)
         // Structured requests: compile + build the constraint processor
         // BEFORE any tokenization work, and force thinking off (the grammar
         // constrains the first sampled token to start a JSON value).
         let structuredPlan = try await makeStructuredPlan(for: request)
-        let (template, tokens, context, preparedInput) = try await prepareChatInput(
-            messages: request.messages, containsUnknownContent: request.containsUnknownContent,
+        let (template, tokens, context) = try await prepareChatInput(
+            messages: request.messages, containsUnsupportedContent: request.containsUnsupportedContent,
             tools: request.tools,
             enableThinking: requestEnableThinking(request),
             reasoningEffort: request.reasoningEffort,
@@ -576,25 +568,21 @@ public actor Engine {
         let reservation = UUID()
         let placement = try await reserve(reservation, prompt: tokens.count, maxTokens: request.maxTokens)
         defer { reservations.withLock { $0.release(reservation) } }
-        let anchors = preparedInput == nil
-            ? try await ssmAnchorOffsets(
+        let anchors = try await ssmAnchorOffsets(
                 template: template, tools: request.tools, context: context, tokens: tokens)
-            : []
         let parameters = try await makeParameters(
             reply: placement.reply, tokens: tokens, request: request, templateCount: template.count,
             context: context, anchorOffsets: anchors)
-        let prefixCounts = preparedInput == nil
-            ? await canonicalPrefixBoundaries(
+        let prefixCounts = await canonicalPrefixBoundaries(
                 template: template, tools: request.tools, context: context,
                 tokens: tokens, anchors: parameters.ssmAnchorBoundaries)
-            : nil
         if config.logRequests {
             print("mei: chat request tokens \(tokens.count)")
             fflush(stdout)
         }
-        let input = preparedInput ?? LMInput(
+        let input = LMInput(
             tokens: MLXArray(tokens).expandedDimensions(axis: 0), tokenIds: tokens,
-            cachePrefixTokenCounts: prefixCounts ?? parameters.ssmAnchorBoundaries,
+            cachePrefixTokenCounts: prefixCounts,
             cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
             toolSchemas: MessageMapping.templateTools(request.tools))
         return try await generate(input: input, tokens: tokens, parameters: parameters, placement: placement,
@@ -687,16 +675,16 @@ public actor Engine {
     }
 
     private func prepareChatInput(
-        messages: [APIMessage], containsUnknownContent: Bool,
+        messages: [APIMessage], containsUnsupportedContent: Bool,
         tools: [MeiJSONValue]?,
         enableThinking: Bool?,
         reasoningEffort: String?,
         toolChoice: MeiJSONValue?,
         structured: Bool = false
     ) async throws -> (template: [[String: any Sendable]], tokens: [Int],
-                       context: [String: any Sendable]?, input: LMInput?) {
-        guard !containsUnknownContent else {
-            throw RequestFieldError.invalidMessageContent("unsupported message content part")
+                       context: [String: any Sendable]?) {
+        guard !containsUnsupportedContent else {
+            throw RequestFieldError.invalidMessageContent("Mei accepts text content only")
         }
         let template = messages.map { MessageMapping.templateDictionary(from: $0) }
         let templateTools = MessageMapping.templateTools(tools)
@@ -711,17 +699,10 @@ public actor Engine {
                 structured: structured,
                 qwen4: usesQwen4Template),
             toolChoice: toolChoice)
-        if messages.contains(where: { $0.contentParts.containsImage }) {
-            let input = try await VisionChatInput.prepare(
-                messages: messages, template: template, tools: templateTools,
-                context: context, container: container)
-            let tokens = input.text.tokenIds ?? input.text.tokens.asArray(Int.self)
-            return (template, tokens, context, input)
-        }
         let tokenizer = await container.tokenizer
         let tokens = try tokenizer.applyChatTemplate(
             messages: template, tools: templateTools, additionalContext: context)
-        return (template, tokens, context, nil)
+        return (template, tokens, context)
     }
 
     private var qwenCachePolicy = QwenCachePolicy()
@@ -944,18 +925,7 @@ public actor Engine {
         // any request whose token stream extends a stored prefix resumes from
         // the coordinator's KV and only the new tokens are prefilled.
         //
-        // Emit the token array as `[1, T]` (batch-first), matching the shape
-        // the cache-restore path already rebuilds for VLM-routed bundles
-        // (vmlx Evaluate.swift "Rebuild inputForPrepare with tokens shaped as
-        // [1, T]"). A multimodal bundle such as mlx-community/Qwen3.8-27B-4bit
-        // (vision_config + processor files) routes to MLXVLM.Qwen35 through
-        // the loader's VLM-first factory registry, and its `prepare` reads
-        // `tokens.dim(1)` unconditionally — a 1-D token array dies there with
-        // `Fatal error: SmallVector out of range` (mlx/c/array.cpp:335) at ANY
-        // prompt length (measured 11/60/30k/65k tokens). Text-only bundles
-        // (Mei-produced 5-bit) load the rank-safe MLXLLM default prepare,
-        // which flattens and only rejects batch > 1, so [1, T] is safe for
-        // both model classes.
+        // Match the batch-first [1, T] shape used on cache restore.
         let input = LMInput(
             tokens: MLXArray(tokens).expandedDimensions(axis: 0),
             tokenIds: tokens)
@@ -1203,13 +1173,7 @@ public actor Engine {
             parameters.quantizedKVStart = config.quantizedKVStart
         }
         parameters.temperature = Float(request.temperature ?? Double(config.temperature))
-        parameters.prefillStepSize = InklingOptimization.chatPrefillStep(
-            config, promptTokens: tokens.count, replyTokens: reply,
-            temperature: parameters.temperature,
-            headroom: .sample(allocatorLimit: config.memoryLimitBytes, observingOnly: true))
-        if config.logRequests, parameters.prefillStepSize != config.prefillStepSize {
-            print("mei: automatic compact Inkling chat prefill uses \(parameters.prefillStepSize) rows")
-        }
+        parameters.prefillStepSize = config.prefillStepSize
         parameters.topP = Float(request.topP ?? Double(config.topP))
         parameters.topK = request.topK ?? config.topK
         parameters.minP = Float(request.minP ?? Double(config.minP))

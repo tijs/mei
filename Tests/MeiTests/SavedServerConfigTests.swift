@@ -3,9 +3,30 @@ import XCTest
 @testable import MeiCore
 
 final class SavedServerConfigTests: XCTestCase {
+    func testStandardLineupRejectsRetiredSelections() throws {
+        let standard = SetupProfile.all.map(\.name)
+        XCTAssertEqual(standard, [
+            "groot-19b-a3b-text", "gemma-4-e4b-4bit", "inkling-2-mini-mei-q4",
+            "qwen4-35b-a3b-text",
+        ])
+        XCTAssertEqual(ModelPull.names, standard)
+        for name in standard { XCTAssertNotNil(ModelPull.Artifact.named(name)) }
+        for name in ["inkling-2-mini-2bit", "qwen4-35b-a3b-jang4m-text", "ornith-1.5-35b-a3b", "qwen3.6-35b-a3b", "qwen3.6-35b-a3b-text"] {
+            XCTAssertNil(SetupProfile.named(name))
+            XCTAssertNil(ModelPull.Artifact.named(name))
+            XCTAssertNil(ModelTuningRegistry.named(name))
+            try withFixture { root, url in
+                try JSONSerialization.data(withJSONObject: ["version": 1, "defaultModel": name]).write(to: url)
+                XCTAssertThrowsError(try parse([], root: root, configURL: url)) {
+                    XCTAssertTrue($0.localizedDescription.contains("mei setup"))
+                }
+            }
+        }
+    }
+
     func testRecommendationUsesInstalledMemoryAndCurrentHeadroomIndependently() throws {
         let gemma = try XCTUnwrap(SetupProfile.all.first { $0.name == "gemma-4-e4b-4bit" })
-        let inkling = try XCTUnwrap(SetupProfile.all.first { $0.name == "inkling-2-mini-2bit" })
+        let inkling = try XCTUnwrap(SetupProfile.all.first { $0.name == ModelPull.inklingQ4Name })
         let groot = try XCTUnwrap(SetupProfile.all.first { $0.name == "groot-19b-a3b-text" })
         let sixteen = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                     workingSet: 10 << 30, headroom: 8 << 30, pressure: 1)
@@ -14,7 +35,7 @@ final class SavedServerConfigTests: XCTestCase {
         XCTAssertNil(groot.window(on: sixteen))
         let sufficient = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                         workingSet: 11 << 30, headroom: 11 << 30, pressure: 1)
-        XCTAssertEqual(inkling.window(on: sufficient)?.context, 4096)
+        XCTAssertEqual(SetupProfile.all.filter { $0.window(on: sufficient) != nil }.map(\.name), [gemma.name])
         let busy = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                  workingSet: 10 << 30, headroom: 5 << 30, pressure: 1)
         XCTAssertNil(gemma.window(on: busy))
@@ -108,10 +129,11 @@ final class SavedServerConfigTests: XCTestCase {
             XCTAssertEqual(override.port, 9012)
             XCTAssertEqual(override.contextCap, 4096)
 
+            try Data(#"{"version":1,"defaultModel":"retired"}"#.utf8).write(to: configURL)
             let explicit = try parse(
-                ["--config", configURL.path, "--model", "qwen3.6-35b-a3b-text"],
+                ["--config", configURL.path, "--model", "groot-19b-a3b-text"],
                 root: root, configURL: root.appendingPathComponent("unused.json"))
-            XCTAssertEqual(explicit.servedModelID, "qwen3.6-35b-a3b-text")
+            XCTAssertEqual(explicit.servedModelID, "groot-19b-a3b-text")
         }
     }
 
@@ -150,7 +172,8 @@ final class SavedServerConfigTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: root) }
         let configURL = root.appendingPathComponent("mei.json")
         try Data(#"{"version":1,"defaultModel":"groot-19b-a3b-text"}"#.utf8).write(to: configURL)
-        for name in ["groot-19b-a3b-text", "qwen3.6-35b-a3b-text"] {
+        do {
+            let name = "groot-19b-a3b-text"
             let artifact = try XCTUnwrap(ModelPull.Artifact.named(name))
             let directory = URL(fileURLWithPath: artifact.destination(in: root))
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)

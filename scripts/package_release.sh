@@ -138,7 +138,7 @@ python3 "$REPO/scripts/package_notices.py" "$REPO" "${MEI_PACKAGE_CHECKOUTS:-$RE
 for f in LICENSE CHANGELOG.md README.md; do
   [[ -f "$REPO/$f" ]] && cp -p "$REPO/$f" "$BUNDLE_DIR/$f"
 done
-for f in INSTALL.md RELEASE-${VERSION}.md INFERENCE-SCHEDULING.md VMLX-FORK.md RUNTIME-POLICIES.md MODELS.md INKLING.md FLINT.md FLINT-JANGH2.md; do
+for f in INSTALL.md RELEASE-${VERSION}.md INFERENCE-SCHEDULING.md VMLX-FORK.md RUNTIME-POLICIES.md MODELS.md INKLING.md; do
   [[ -f "$REPO/docs/$f" ]] && cp -p "$REPO/docs/$f" "$BUNDLE_DIR/docs/$f" || true
 done
 

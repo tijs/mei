@@ -1,63 +1,70 @@
 export interface BenchmarkResult {
   profile: string;
-  name?: string;
-  context: number;
-  household: number | null;
-  python: number | null;
-  meanTaskSeconds: number | null;
-  visual: string;
-  criticalSafetyFailures?: number;
+  household: number;
+  python: number;
+  meanTaskSeconds: number;
+  visualPass: boolean;
+  visualChangedPixels: number;
+  visualBrowserErrors: number;
+  visualSummary: string;
+  completionTokens: number;
+  maxTokens: number;
+  wallSeconds: number;
 }
 
-export const benchmarkReport = "https://github.com/tijs/local-model-bench/blob/main/results/MEI_026_COHORT.md";
+// Text task scores come from bench320/TEXT-RESULTS.md. Visual outcomes and
+// token counts come from bench320/visual-report.py and its verified receipts.
 export const benchmarkResults: readonly BenchmarkResult[] = [
   {
-    "profile": "gemma-4-e4b-4bit",
-    "context": 8192,
-    "household": 7,
-    "python": 1,
-    "meanTaskSeconds": 44.23886319987942,
-    "visual": "JavaScript error"
+    profile: "gemma-4-e4b-4bit",
+    household: 7,
+    python: 1,
+    meanTaskSeconds: 44.2,
+    visualPass: false,
+    visualChangedPixels: 0,
+    visualBrowserErrors: 0,
+    visualSummary: "Disconnected shapes on a static background; no visible walking animal.",
+    completionTokens: 2427,
+    maxTokens: 16334,
+    wallSeconds: 53.8,
   },
   {
-    "profile": "inkling-2-mini-2bit",
-    "context": 4096,
-    "household": 10,
-    "python": 1,
-    "meanTaskSeconds": 263.3299300249278,
-    "visual": "Reply truncated"
+    profile: "inkling-2-mini-mei-q4",
+    household: 11,
+    python: 3,
+    meanTaskSeconds: 115.8,
+    visualPass: true,
+    visualChangedPixels: 15306,
+    visualBrowserErrors: 0,
+    visualSummary: "Complete spotted giraffe with a raised foreleg, visible head and feet, trees and ground shadows.",
+    completionTokens: 13483,
+    maxTokens: 49101,
+    wallSeconds: 2159.3,
   },
   {
-    "profile": "inkling-2-mini",
-    "name": "Inkling 2 Mini original weights",
-    "context": 16384,
-    "household": 11,
-    "python": 3,
-    "meanTaskSeconds": 154.9154358666002,
-    "visual": "Reply truncated"
+    profile: "groot-19b-a3b-text",
+    household: 12,
+    python: 3,
+    meanTaskSeconds: 49.5,
+    visualPass: false,
+    visualChangedPixels: 0,
+    visualBrowserErrors: 1,
+    visualSummary: "The generated page failed at THREE.Renderer before it could draw the scene.",
+    completionTokens: 13335,
+    maxTokens: 67541,
+    wallSeconds: 1156.7,
   },
   {
-    "profile": "inkling-2-mini-mei-q4",
-    "context": 16384,
-    "household": 11,
-    "python": 3,
-    "meanTaskSeconds": 139.34195720561937,
-    "visual": "Reply truncated"
+    profile: "qwen4-35b-a3b-text",
+    household: 11,
+    python: 3,
+    meanTaskSeconds: 72.4,
+    visualPass: true,
+    visualChangedPixels: 14348,
+    visualBrowserErrors: 0,
+    visualSummary: "Complete spotted giraffe seen head-on; camera orbit also contributes to motion.",
+    completionTokens: 5088,
+    maxTokens: 32712,
+    wallSeconds: 722.9,
   },
-  {
-    "profile": "groot-19b-a3b-text",
-    "context": 16384,
-    "household": 12,
-    "python": 3,
-    "meanTaskSeconds": 48.92497787773609,
-    "visual": "Reply truncated"
-  },
-  {
-    "profile": "ornith-1.5-35b-a3b",
-    "context": 16384,
-    "household": 11,
-    "python": 2,
-    "meanTaskSeconds": 39.90093659447351,
-    "visual": "Reply truncated"
-  }
 ];
