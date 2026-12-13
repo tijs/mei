@@ -17,6 +17,57 @@ import XCTest
 /// pinned without a model.
 final class TokenizerFragmentTableTests: XCTestCase {
 
+    func testLargeSparseTablePreservesOrderAndDiagnosticsAcrossPartitions() throws {
+        let size = 65_539
+        let tokenizer = FakeVocabularyTokenizer(
+            rawTokens: [
+                0: "<eos>", 16_383: "▁A", 16_384: "B", 32_768: "C",
+                32_769: "▁D", 49_153: "E", 49_154: "▁F", 65_537: "�", 65_538: "G",
+            ],
+            specialIds: [0], eosToken: "<eos>", decoder: Self.stripLeadingSpaceDecoder)
+        let table = try TokenizerFragmentTable(tokenizer: tokenizer, vocabularySize: size, pinnedProbes: true)
+        let expected = [16_383: " A", 16_384: "B", 32_768: "C", 32_769: " D", 49_153: "E", 49_154: " F", 65_538: "G"]
+        for (id, text) in expected {
+            XCTAssertEqual(table.fragment(forTokenId: id), Array(text.utf8))
+        }
+        XCTAssertEqual(table.endOfSequenceTokenIds, [0])
+        XCTAssertEqual(table.diagnostics, .init(
+            textFragmentCount: 7, specialTokenIdCount: 1, missingEntryCount: size - 9,
+            emptyDecodeCount: 0, replacementCharacterIdCount: 1,
+            seedTokenId: 0, seedCorrectionCount: 3))
+    }
+
+    func testFilteredProbeRetainsEmptyAndSpecialDistinction() throws {
+        let tokenizer = FakeVocabularyTokenizer(
+            rawTokens: [0: "<eos>", 1: "", 2: "▁A", 3: "�", 4: "B"],
+            specialIds: [0], eosToken: "<eos>", decoder: Self.stripLeadingSpaceDecoder)
+        let reference = try TokenizerFragmentTable(tokenizer: tokenizer, vocabularySize: 6)
+        let fast = try TokenizerFragmentTable(tokenizer: tokenizer, vocabularySize: 6, pinnedProbes: true)
+        XCTAssertEqual(reference.diagnostics, fast.diagnostics)
+        XCTAssertEqual(fast.diagnostics.emptyDecodeCount, 1)
+        XCTAssertEqual(fast.diagnostics.specialTokenIdCount, 1)
+        for id in 0..<6 { XCTAssertEqual(reference.fragment(forTokenId: id), fast.fragment(forTokenId: id)) }
+    }
+
+    func testPublicTableDoesNotAssumeFilteredDecodeIsIdentity() throws {
+        let tokenizer = FakeVocabularyTokenizer(
+            rawTokens: [0: "<eos>", 1: "A"], specialIds: [0],
+            filteredOverride: "custom")
+        let table = try TokenizerFragmentTable(
+            tokenizer: tokenizer, vocabularySize: 2, additionalEndOfSequenceTokenIds: [0])
+        XCTAssertEqual(table.fragment(forTokenId: 1), Array("A".utf8))
+    }
+
+    func testNonemptyEmptyListDecodeFallsBackToStandalone() throws {
+        let tokenizer = FakeVocabularyTokenizer(
+            rawTokens: [0: "<eos>", 1: "A"], specialIds: [0],
+            filteredOverride: "custom", decoder: { $0.isEmpty ? "prefix" : $0.joined() })
+        let table = try TokenizerFragmentTable(
+            tokenizer: tokenizer, vocabularySize: 2, additionalEndOfSequenceTokenIds: [0],
+            pinnedProbes: true)
+        XCTAssertEqual(table.fragment(forTokenId: 1), Array("A".utf8))
+    }
+
     // MARK: - Fake tokenizer
 
     /// A model-free stand-in for the swift-transformers bridge. Raw vocabulary
@@ -36,6 +87,7 @@ final class TokenizerFragmentTableTests: XCTestCase {
         /// `convertTokenToId` resolves an id with no reverse vocabulary entry.
         let tokenToIdOverrides: [String: Int]
         private let decoder: Decoder
+        private let filteredOverride: String?
 
         init(
             rawTokens: [Int: String],
@@ -44,6 +96,7 @@ final class TokenizerFragmentTableTests: XCTestCase {
             eosToken: String? = nil,
             unknownToken: String? = nil,
             tokenToIdOverrides: [String: Int] = [:],
+            filteredOverride: String? = nil,
             decoder: @escaping Decoder = { $0.joined() }
         ) {
             self.rawTokens = rawTokens
@@ -52,6 +105,7 @@ final class TokenizerFragmentTableTests: XCTestCase {
             self.eosToken = eosToken
             self.unknownToken = unknownToken
             self.tokenToIdOverrides = tokenToIdOverrides
+            self.filteredOverride = filteredOverride
             self.decoder = decoder
         }
 
@@ -61,6 +115,7 @@ final class TokenizerFragmentTableTests: XCTestCase {
             let ids = skipSpecialTokens
                 ? tokenIds.filter { !specialIds.contains($0) }
                 : tokenIds
+            if skipSpecialTokens, !ids.isEmpty, let filteredOverride { return filteredOverride }
             return decoder(ids.compactMap { rawTokens[$0] })
         }
 

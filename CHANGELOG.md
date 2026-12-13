@@ -2,6 +2,13 @@
 
 All notable changes to Mei are documented here.
 
+## [0.32.0] - 2026-12-13
+
+- Mei speeds up JSON objects and strict JSON schemas automatically. It prepares the token table on the first structured request and checks groups of tokens together as the model writes. It also checks long field names and enum values more efficiently.
+- Strict schemas now reject incomplete Unicode escapes that cannot lead to a valid field name or enum value. Previously, a request could reach a point where no next token was legal.
+
+On a 32 GiB M1 Max, six JSON requests per model took 51–69% less time than in 0.31.7. All 24 replies matched, including streamed output. The comparison includes first-request setup and excludes server startup. No configuration change or model download is needed. Inkling 2 Mini still does not support structured output.
+
 ## [0.31.7] - 2026-12-13
 
 - Compact Inkling 2 Mini now reads eligible tool prompts in 64-token chunks automatically. On a 32 GiB M1 Max, ten tool requests took 149 seconds combined with larger chunks, down from 278 seconds. Six longer calls that copied 157 IDs in order took 153 seconds, down from 215. Both settings passed all 16 tasks. Peak process memory across the test suites rose from 10.15 to 11.48 GiB. Generated text can change. See the [Inkling guide](docs/INKLING.md#visualinference-2-bit) for limits and the memory fallback.

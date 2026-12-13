@@ -27,9 +27,11 @@ public struct StaticTokenFragmentTable: TokenFragmentTable {
     public let vocabularySize: Int
     public let endOfSequenceTokenIds: Set<Int>
     private let fragments: [[UInt8]?]
+    let maskIndex: JSONFragmentIndex
 
     public init(fragments: [[UInt8]?], endOfSequenceTokenIds: Set<Int> = []) {
         self.fragments = fragments
+        self.maskIndex = JSONFragmentIndex(fragments: fragments, eos: endOfSequenceTokenIds)
         self.vocabularySize = fragments.count
         self.endOfSequenceTokenIds = endOfSequenceTokenIds
     }
@@ -44,6 +46,66 @@ public struct StaticTokenFragmentTable: TokenFragmentTable {
     public func fragment(forTokenId tokenId: Int) -> [UInt8]? {
         guard fragments.indices.contains(tokenId) else { return nil }
         return fragments[tokenId]
+    }
+}
+
+/// Immutable per vocabulary. A rejected prefix rules out every fragment
+/// in that bucket. A successful prefix never substitutes for the full check.
+struct JSONFragmentIndex: Sendable {
+    private struct Bucket: Sendable {
+        let prefix: [UInt8]
+        let ids: [Int]
+    }
+
+    private let buckets: [Bucket]
+    private let plain: [UInt8]
+    private let exceptions: [Int]
+    private let eosIDs: [Int]
+
+    init(fragments: [[UInt8]?], eos: Set<Int>) {
+        // Split space-prefixed words on the next byte as well. A space
+        // alone can advance almost any structural state.
+        var groups = [[Int]](repeating: [], count: 512)
+        var plain = [UInt8](repeating: 0, count: fragments.count)
+        var exceptions = [Int]()
+        for (id, fragment) in fragments.enumerated() {
+            guard !eos.contains(id), let bytes = fragment, let first = bytes.first else { continue }
+            let slot = first == 32 && bytes.count > 1 ? 256 + Int(bytes[1]) : Int(first)
+            groups[slot].append(id)
+            // Complete UTF-8 with no JSON metacharacters or controls
+            // stays in a free string. Space-only runs need the stall check.
+            if !bytes.contains(where: { $0 < 32 || $0 == 34 || $0 == 92 }),
+               bytes.contains(where: { $0 != 32 }),
+               String(validating: bytes, as: UTF8.self) != nil {
+                plain[id] = 1
+            } else {
+                exceptions.append(id)
+            }
+        }
+        self.buckets = groups.enumerated().compactMap { slot, ids in
+            guard !ids.isEmpty else { return nil }
+            let prefix: [UInt8] = slot < 256 ? [UInt8(slot)] : [32, UInt8(slot - 256)]
+            return Bucket(prefix: prefix, ids: ids)
+        }
+        self.plain = plain
+        self.exceptions = exceptions
+        self.eosIDs = eos.filter { fragments.indices.contains($0) }.sorted()
+    }
+
+    func mask(state: JSONGrammarState, allowed: (Int) -> Bool) -> [UInt8] {
+        if state.acceptsPlainStringContent {
+            var result = plain
+            for id in exceptions where allowed(id) { result[id] = 1 }
+            return result
+        }
+        var result = [UInt8](repeating: 0, count: plain.count)
+        for id in eosIDs where allowed(id) { result[id] = 1 }
+        for bucket in buckets {
+            var trial = state
+            guard trial.consume(fragment: bucket.prefix) else { continue }
+            for id in bucket.ids where allowed(id) { result[id] = 1 }
+        }
+        return result
     }
 }
 
@@ -84,6 +146,7 @@ public struct JSONGrammarProcessor: Sendable {
 
     private let table: any TokenFragmentTable
     private var state: JSONGrammarState
+    private let maskIndex: JSONFragmentIndex?
 
     /// True when the most recently consumed token's fragment was whitespace
     /// only. The mask refuses a second consecutive whitespace-only token.
@@ -104,6 +167,8 @@ public struct JSONGrammarProcessor: Sendable {
         }
         self.format = format
         self.table = table
+        self.maskIndex = (table as? TokenizerFragmentTable)?.maskIndex
+            ?? (table as? StaticTokenFragmentTable)?.maskIndex
         self.state = try JSONGrammarState(format: format)
     }
 
@@ -151,16 +216,19 @@ public struct JSONGrammarProcessor: Sendable {
         return trial.consume(fragment: fragment)
     }
 
-    /// Every allowed token id in ascending order, EOS last when allowed.
-    ///
-    /// Diagnostic/test helper: it scans the whole vocabulary. Production
-    /// masking should use `maskedLogits(_:)`, which performs the same scan
-    /// while building the mask.
+    /// Exhaustive reference scan in ascending token order.
     public func allowedTokenIds() -> [Int] {
         (0..<table.vocabularySize).filter { isAllowed(tokenId: $0) }
     }
 
     // MARK: Mask
+
+    func tokenMask() -> [UInt8] {
+        if let maskIndex {
+            return maskIndex.mask(state: state, allowed: isAllowed(tokenId:))
+        }
+        return (0..<table.vocabularySize).map { isAllowed(tokenId: $0) ? 1 : 0 }
+    }
 
     /// Returns a copy of `logits` with every token that cannot advance the
     /// grammar set to `-inf` (the vmlx masking convention).
@@ -181,13 +249,8 @@ public struct JSONGrammarProcessor: Sendable {
         guard vocabularySize == table.vocabularySize else {
             throw JSONGrammarError.vocabularyMismatch(expected: table.vocabularySize, actual: vocabularySize)
         }
-        var allowed = [UInt8](repeating: 0, count: vocabularySize)
-        var anyAllowed = false
-        for tokenId in 0..<vocabularySize where isAllowed(tokenId: tokenId) {
-            allowed[tokenId] = 1
-            anyAllowed = true
-        }
-        guard anyAllowed else { throw JSONGrammarError.noLegalContinuation }
+        let allowed = tokenMask()
+        guard allowed.contains(1) else { throw JSONGrammarError.noLegalContinuation }
         let condition = MLXArray(allowed).asType(.bool)
         return MLX.where(condition, logits, MLXArray(-Float.infinity, dtype: logits.dtype))
     }

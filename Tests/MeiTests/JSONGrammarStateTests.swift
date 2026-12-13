@@ -15,6 +15,32 @@ import XCTest
 /// required keys, `additionalProperties: false`, string enums).
 final class JSONGrammarStateTests: XCTestCase {
 
+    func testEscapesMustExtendTheSameKeyOrEnumCandidate() throws {
+        let schema = try JSONSchemaCompiler.compile(
+            JSONSchemaFormat(
+                name: "escaped", strict: true,
+                schema: try mei(
+                    #"{"type":"object","properties":{"at":{"type":"string","enum":["at","bé","😀","ok","okz"]},"bé":{"type":"string"},"😀":{"type":"string"},"ok":{"type":"string"},"okz":{"type":"string"}},"required":["at","bé","😀","ok","okz"],"additionalProperties":false}"#
+                )))
+        let state = JSONGrammarState(schema: schema)
+        for opening in ["{\"", "{\"at\":\""] {
+            // Only the other prefix has an accented second scalar.
+            assertRejected(opening + #"a\u00e"#, state)
+            assertRejected(opening + "aé", state)
+            // The emoji needs D83D. D80x cannot reach it.
+            assertRejected(opening + #"\ud80"#, state)
+            assertRejected(opening + #"\ud83d\ude1"#, state)
+            assertRejected(opening + "okz\\", state)
+            assertRejected(opening + "okx", state)
+        }
+        assertAccepts(
+            #"{"a\u0074":"b\u00e9","b\u00e9":"","\ud83d\ude00":"","ok":"","ok\u007a":""}"#, state)
+        assertAccepts(
+            #"{"at":"\uD83D\uDE00","bé":"","😀":"","ok":"","okz":""}"#, state)
+        assertAccepts(
+            #"{"at":"ok\u007a","bé":"","😀":"","ok":"","okz":""}"#, state)
+    }
+
     // MARK: - Helpers
 
     private func mei(_ json: String) throws -> MeiJSONValue {

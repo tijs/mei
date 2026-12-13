@@ -221,16 +221,29 @@ public actor Engine {
     private var anchorMemo: (prefixLength: Int, hash: Int, offsets: [Int])?
 
     /// Immutable per-model token-fragment table for structured generation,
-    /// built on the first structured request (one decode per vocabulary
-    /// entry) and reused for the process lifetime: the table depends only on
+    /// built on the first structured request and reused for the process
+    /// lifetime. The table depends only on
     /// the tokenizer and the declared vocabulary size, never on a request.
     /// The grammar state itself is per request (a fresh processor).
     private var fragmentTableCache: (any TokenFragmentTable)?
+    private let usePinnedTokenProbes: Bool
 
     public init(
         container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot? = nil,
         spillGeometry: ActiveKVSpillGeometry? = nil, spillColdPageBudget: Int = 0
     ) {
+        // An externally provided container may use a custom tokenizer.
+        self.init(container: container, config: config, loadMemory: loadMemory,
+            spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget,
+            usePinnedTokenProbes: false)
+    }
+
+    private init(
+        container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot?,
+        spillGeometry: ActiveKVSpillGeometry?, spillColdPageBudget: Int,
+        usePinnedTokenProbes: Bool
+    ) {
+        self.usePinnedTokenProbes = usePinnedTokenProbes
         let profile = ContextProfile.resolve(
             directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
         self.contextProfile = profile
@@ -409,7 +422,10 @@ public actor Engine {
         }
         return Engine(
             container: container, config: config, loadMemory: captureLoadMemorySnapshot(),
-            spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget)
+            spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget,
+            usePinnedTokenProbes: config.compactModel == .gemma || config.selectedQwen4JANGHTPreset
+                || (config.modelTuningWasDetected &&
+                    ["groot-19b-a3b-text", "ornith-1.5-35b-a3b"].contains(config.modelTuning?.name ?? "")))
     }
 
     /// Preserve the actual load peak before starting the inference peak epoch.
@@ -615,7 +631,9 @@ public actor Engine {
         else {
             let vocabularySize = try StructuredGeneration.modelVocabularySize(modelDirectory: config.modelDirectory)
             table = try TokenizerFragmentTable(tokenizer: await container.tokenizer, vocabularySize: vocabularySize,
-                additionalEndOfSequenceTokenIds: await container.configuration.eosTokenIds)
+                additionalEndOfSequenceTokenIds: await container.configuration.eosTokenIds,
+                pinnedProbes: usePinnedTokenProbes)
+            if config.logRequests { print("mei: structured tokenizer pinned probes=\(usePinnedTokenProbes)") }
             fragmentTableCache = table
         }
         return try StructuredGeneration.Plan(format: format, processor: JSONGrammarLogitProcessor(format: format, table: table))

@@ -148,6 +148,47 @@ final class JSONGrammarProcessorTests: XCTestCase {
         try JSONGrammarProcessor(format: .jsonObject, table: toyTable())
     }
 
+    func testIndexedMaskMatchesExhaustiveScanAfterEveryByte() throws {
+        // Every possible single byte, including split and invalid UTF-8.
+        var fragments: [[UInt8]?] = (0...255).map { [UInt8($0)] }
+        for byte in 0...255 {
+            fragments.append([32, UInt8(byte), 120])
+        }
+        let extras = ["", " ", "   ", "\t ", " Δ", "Łódź", "🌿", " free", "\\", "\\u", "\"}", "\":\"", "true", "15,", "ok", "slow", "status"]
+        fragments.append(contentsOf: extras.map { Array($0.utf8) })
+        fragments.append([0xC0, 0x80])
+        fragments.append([0xED, 0xA0, 0x80])
+        let eos = fragments.count
+        fragments.append(Array("textual EOS".utf8))
+        fragments.append(nil)
+        let table = StaticTokenFragmentTable(
+            fragments: fragments, endOfSequenceTokenIds: [eos, eos + 1, -1, eos + 2])
+        let examples: [(CompiledResponseFormat, String)] = [
+            (.jsonObject, #" {"city":"Łódź🌿"," key":[null,true,false,-1.23e+3,"a\uD834\uDD1E\"b\\c"]} "#),
+            (.jsonObject, "12.34e5"),
+            (.jsonObject, "true "),
+            (.jsonSchema(try canarySchema()), #"{"status":"ok"}"#),
+            (.jsonSchema(try SchemaMatrixFixture.schema()), SchemaMatrixFixture.document)
+        ]
+        for (format, document) in examples {
+            var processor = try JSONGrammarProcessor(format: format, table: table)
+            func compare() {
+                let mask = processor.tokenMask()
+                XCTAssertEqual(mask.indices.filter { mask[$0] == 1 }, processor.allowedTokenIds())
+            }
+            compare()
+            for byte in document.utf8 {
+                try processor.consume(tokenId: Int(byte))
+                compare()
+            }
+            XCTAssertTrue(processor.isAccepting)
+            try processor.consume(tokenId: eos)
+            compare()
+            processor.reset()
+            compare()
+        }
+    }
+
     // MARK: - Allowed-token decisions
 
     func testJSONObjectInitialAllowedTokens() throws {

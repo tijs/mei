@@ -136,6 +136,14 @@ public struct JSONGrammarState: Sendable, Equatable {
         phase = Self.initialPhase(for: kind)
     }
 
+    /// Only at a scalar boundary with no key or enum prefix constraints.
+    var acceptsPlainStringContent: Bool {
+        switch phase {
+        case .string(.plain, nil), .string(.freeKey, nil): return true
+        default: return false
+        }
+    }
+
     // MARK: Byte consumption
 
     /// Consumes one byte. Returns false when the byte is illegal in the
@@ -210,10 +218,13 @@ public struct JSONGrammarState: Sendable, Equatable {
 
         /// Appends one decoded scalar; false when no candidate keeps the prefix.
         mutating func append(_ scalar: Unicode.Scalar) -> Bool {
+            guard candidates.contains(where: { candidate in
+                candidate.scalars.count > decoded.count
+                    && candidate.scalars[decoded.count] == scalar
+                    && candidate.scalars.starts(with: decoded)
+            }) else { return false }
             decoded.append(scalar)
-            return candidates.contains { candidate in
-                candidate.scalars.count >= decoded.count && Array(candidate.scalars.prefix(decoded.count)) == decoded
-            }
+            return true
         }
 
         var isComplete: Bool { candidates.contains { $0.scalars == decoded } }
@@ -225,7 +236,9 @@ public struct JSONGrammarState: Sendable, Equatable {
         /// surrogate pair so no fragment can lead into a dead-end state.
         func canAppend(scalarIn range: ClosedRange<UInt32>) -> Bool {
             candidates.contains { candidate in
-                candidate.scalars.count > decoded.count && range.contains(candidate.scalars[decoded.count].value)
+                candidate.scalars.count > decoded.count
+                    && range.contains(candidate.scalars[decoded.count].value)
+                    && candidate.scalars.starts(with: decoded)
             }
         }
     }
@@ -649,6 +662,8 @@ public struct JSONGrammarState: Sendable, Equatable {
         }
         if byte == Self.quote { return closeString(role: role) }
         if byte == Self.backslash {
+            // A complete key or enum with no longer matching alternative can only close.
+            guard roleAllowsScalarRange(role, 0...0x10FFFF) else { return .rejected }
             phase = .stringEscape(role)
             return .consumed
         }
@@ -724,7 +739,7 @@ public struct JSONGrammarState: Sendable, Equatable {
         if (0xD800...0xDBFF).contains(newValue) {
             // A high surrogate must be paired; only proceed when some candidate
             // could still complete with the pair's scalar.
-            guard roleAllowsScalarRange(role, 0x10000...0x10FFFF) else { return .rejected }
+            guard scalarRangeIsFeasible(role: role, low: newValue, high: newValue) else { return .rejected }
             phase = .lowSurrogateEscape(role, high: newValue, offset: 0, value: 0)
             return .consumed
         }
@@ -854,8 +869,11 @@ public struct JSONGrammarState: Sendable, Equatable {
         {
             return true
         }
-        if low <= 0xDBFF, high >= 0xD800, roleAllowsScalarRange(role, 0x10000...0x10FFFF) {
-            return true
+        if low <= 0xDBFF, high >= 0xD800 {
+            // Each high surrogate reaches exactly 1024 supplementary scalars.
+            let first = Swift.max(low, 0xD800) - 0xD800
+            let last = Swift.min(high, 0xDBFF) - 0xD800
+            return roleAllowsScalarRange(role, (0x10000 + (first << 10))...(0x103FF + (last << 10)))
         }
         return false
     }
