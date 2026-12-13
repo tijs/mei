@@ -137,16 +137,57 @@ Produces `dist/mei-<version>-macos-arm64/`, the `.tar.gz`, and its `.sha256`.
 The script verifies every file and the checksum round-trip, and fails loudly on
 mismatch. Model weights are never bundled.
 
+### Build the macOS installer from the same archive
+
+Use the Developer ID Application and Developer ID Installer identities for
+the same team. Keep credentials outside the checkout. The installer uses a
+copy of the CLI with hardened runtime and a secure timestamp. The original
+Homebrew archive and its checksum stay unchanged.
+
+```bash
+set -euo pipefail
+name="mei-<version>-macos-arm64"  # substitute the release version
+export MEI_APP_ID='Developer ID Application: <organization> (<team>)'
+export MEI_INSTALLER_ID='Developer ID Installer: <organization> (<team>)'
+scripts/package_installer.sh
+scripts/test_installer.sh "dist/$name.unnotarized.pkg"
+test ! -e "dist/$name.pkg"
+productsign --timestamp --sign "$MEI_INSTALLER_ID" "dist/$name.unnotarized.pkg" "dist/$name.pkg"
+pkgutil --check-signature "dist/$name.pkg" | grep 'Developer ID Installer:'
+```
+
+With upload approval, submit the signed package once using the authenticated
+Apple team. Record the submission ID. If interrupted, check its status before
+retrying. Wait for Accepted before stapling.
+
+```bash
+asc notarization submit --file "dist/$name.pkg" --wait
+```
+
+```bash
+xcrun stapler staple "dist/$name.pkg"
+scripts/test_installer.sh "dist/$name.pkg"
+(cd dist && shasum -a 256 "$name.pkg" > "$name.pkg.sha256" && shasum -a 256 -c "$name.pkg.sha256")
+```
+
+These checks inspect Installer's choices, exercise the extracted scripts in a
+temporary directory, check the CLI, compare Metal resources and verify
+Gatekeeper. They do not install on the release host. For an existing release,
+use `gh release upload` with just the two new files after verification.
+Never replace the tarball or publish an intermediate package.
+
 ## 6. Publish the GitHub release
 
 ```bash
 gh release create v<version> --repo tijs/mei --title "Mei <version>" \
   --notes-file <notes> \
   dist/mei-<version>-macos-arm64.tar.gz \
-  dist/mei-<version>-macos-arm64.tar.gz.sha256
+  dist/mei-<version>-macos-arm64.tar.gz.sha256 \
+  dist/mei-<version>-macos-arm64.pkg \
+  dist/mei-<version>-macos-arm64.pkg.sha256
 ```
 
-Both assets. The tap needs the tarball URL and its checksum.
+The tap needs the tarball URL and its checksum.
 
 ## 7. Update the Homebrew tap — THE STEP THAT GETS FORGOTTEN
 
@@ -266,7 +307,7 @@ before concluding anything about permissions.
 ## Post-release sanity checklist
 
 - [ ] `mei --version` in the packaged bundle prints the new version
-- [ ] The GitHub release carries both the `.tar.gz` and the `.sha256`
+- [ ] Download the published `.tar.gz` and `.pkg`, verify both checksums and recheck the installer signature and ticket
 - [ ] `Formula/mei.rb` points at the new asset with the new checksum
 - [ ] `brew info tijs/tap/mei` shows the new version
 - [ ] `Package.swift` pins a **pushed** vmlx revision, never a local path

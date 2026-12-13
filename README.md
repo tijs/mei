@@ -23,11 +23,19 @@ See the [changelog](CHANGELOG.md) for recent releases.
   with the model and request size.
 - Disk space for model weights, which are downloaded separately. Check the
   model repository for download size before fetching a bundle.
-- [Homebrew](https://brew.sh/) for the installation steps below.
+- The [Hugging Face CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli) for downloading models with `mei pull`.
 
 ## Get started
 
 ### 1. Install Mei and the model downloader
+
+**Without Homebrew**, open the [latest release](https://github.com/tijs/mei/releases/latest)
+and look for the Apple silicon `.pkg`. Open it, follow the installer and run
+`mei --version` in a new Terminal window. For downloads, follow the
+[standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
+If your release has only a tarball, use the manual instructions below.
+
+**With Homebrew**, run these commands.
 
 ```sh
 brew install tijs/tap/mei
@@ -39,7 +47,7 @@ uv tool install --upgrade huggingface_hub
 hf --version
 ```
 
-Already have Mei? Run `brew update && brew upgrade mei` to update it. You can
+Already using Homebrew for Mei? Run `brew update && brew upgrade mei` to update it. You can
 also download a prebuilt bundle from the [latest release](https://github.com/tijs/mei/releases/latest):
 verify its accompanying SHA-256 checksum, unpack it, and run `bin/mei`. Keep
 `mlx.metallib` beside the executable. No Xcode or source build is needed for

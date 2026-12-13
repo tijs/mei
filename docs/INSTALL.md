@@ -6,7 +6,16 @@ This document covers the **source-built / user-local path** — installing a
 
 Most end users should instead install the **stable v1.0.0 prebuilt release:**
 
-- **Homebrew (recommended):**
+- **macOS Installer** on Apple silicon with macOS 15 or later. When a
+  [release](https://github.com/tijs/mei/releases/latest) includes a `.pkg`,
+  download and open it. Administrator approval is required. The installer
+  puts the runtime in `/usr/local/lib/mei` and links `/usr/local/bin/mei`.
+  Open a new Terminal window and check `type -a mei` and `mei --version`.
+  Run the next release’s package to update. If switching from Homebrew,
+  run `brew unlink mei` first so its copy won’t take precedence. Existing
+  models and settings stay in place. For `mei pull`, install the
+  [standalone hf CLI](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
+- **Homebrew:**
   ```bash
   brew install tijs/tap/mei
   mei --version     # -> mei 1.0.0
@@ -20,7 +29,7 @@ Most end users should instead install the **stable v1.0.0 prebuilt release:**
   ./mei-1.0.0-macos-arm64/bin/mei --version
   ```
 
-Both already carry the prebuilt `mei` binary and its `mlx.metallib` companion.
+All three include the prebuilt `mei` binary and its `mlx.metallib` companion.
 
 For Inkling 2 Mini, follow the [pinned download and launch guide](INKLING.md).
 
@@ -34,11 +43,11 @@ release bundle actually ships:
 
 - The **stable v1.0.0 release bundle includes the prebuilt binary** (and its
   `mlx.metallib`) — download and run, no build step.
-- This **installer copies an already-built binary** into a single, user-local
+- The **user-local script copies an already-built binary** into a single, user-local
   destination directory. It never builds, downloads, or handles weights, and
   it never writes outside that directory.
 
-> The installer is the recommended way to put a source-built `mei` on your
+> The user-local script is the recommended way to put a source-built `mei` on your
 > `PATH` without touching Homebrew, system directories, or anything managed by
 > a package manager. (It also supports copying a prebuilt binary already
 > present next to the installer — see the resolution order below.)

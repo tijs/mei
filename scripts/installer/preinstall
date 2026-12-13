@@ -1,0 +1,21 @@
+#!/bin/sh
+set -eu
+base="${3%/}/usr/local"
+fail() {
+    echo "Mei cannot replace $1. Move the existing installation first." >&2
+    exit 1
+}
+for dir in "$base" "$base/bin" "$base/lib" "$base/lib/mei"; do
+    [ ! -L "$dir" ] || fail "$dir"
+done
+link="$base/bin/mei"
+if [ -L "$link" ] || [ -e "$link" ]; then
+    [ "$(/usr/bin/readlink "$link")" = ../lib/mei/mei ] || fail "$link"
+fi
+if [ -e "$base/lib/mei" ]; then
+    [ -d "$base/lib/mei" ] || fail "$base/lib/mei"
+    # Installer can prepare an empty destination before running preinstall.
+    contents=$(/bin/ls -A "$base/lib/mei")
+    [ -z "$contents" ] && exit 0
+    /usr/sbin/pkgutil --volume "$3" --pkg-info computer.mei.cli >/dev/null 2>&1 || fail "$base/lib/mei"
+fi

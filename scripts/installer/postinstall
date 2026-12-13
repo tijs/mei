@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+base="${3%/}/usr/local"
+link="$base/bin/mei"
+[ ! -L "$base/bin" ] || exit 1
+/bin/mkdir -p "$base/bin"
+if [ -L "$link" ]; then
+    [ "$(/usr/bin/readlink "$link")" = ../lib/mei/mei ]
+else
+    [ ! -e "$link" ] || exit 1
+    /bin/ln -s ../lib/mei/mei "$link"
+fi
