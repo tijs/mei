@@ -33,11 +33,17 @@ GitHub Actions builds and publishes it. There is intentionally no CNAME file.
 
 `src/data.ts` defines the latest-release URL, pinned model downloads and serving
 examples. Installation links to GitHub’s latest stable release, which provides
-the archive and its checksum.
+the signed installer, the archive and their checksums.
 
 Update model cards when changes affect which variant a reader should choose or
 how to run it. Put release-specific measurements in the benchmark section and
 its linked report.
+
+The engine comparison reads the versioned snapshot in `docs/benchmarks/`.
+When refreshing it, update the import in `src/engine-comparison.tsx` and
+`tests/site.test.ts` together with `docs/MEI-OMLX-COMPARISON.md`. Keep the
+earlier snapshots. Verify the prompt and output selectors independently,
+including combinations where an engine could not load a model.
 
 Historical benchmark evidence remains in `public/data/` in the repository.
 The build excludes that directory from the published site. The old comparison

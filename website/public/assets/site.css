@@ -516,6 +516,18 @@ p + p {
   gap: 12px;
   min-height: 23px;
 }
+.engine-count,
+.engine-unavailable {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.engine-unavailable {
+  grid-column: 2 / -1;
+}
+.engine-count {
+  margin: 6px 0 0;
+  font-variant-numeric: tabular-nums;
+}
 .engine-timing .bar-track {
   height: 10px;
   background: #ffffff20;
@@ -1548,4 +1560,80 @@ pre code {
   .visual-title {
     margin-top: 44px;
   }
+}
+
+.engine-selectors,
+.engine-plot:not([data-prompt="2048"][data-output="512"]) {
+  display: none;
+}
+@supports selector(:has(*)) {
+  .engine-plot:not([data-prompt="2048"][data-output="512"]) {
+    display: block;
+  }
+  .engine-selectors {
+    display: grid;
+  }
+  .engine-fallback {
+    display: none;
+  }
+}
+.engine-selectors {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 16px 32px;
+  margin-block: 22px;
+}
+.engine-selectors fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.engine-selectors legend {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.token-options {
+  display: flex;
+  background: #0002;
+  border-radius: 6px;
+  padding: 3px;
+}
+.token-options label {
+  flex: 1;
+  cursor: pointer;
+  position: relative;
+}
+.token-options input {
+  margin: 0;
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.token-options span {
+  display: block;
+  line-height: 40px;
+  font-weight: 800;
+  font-size: 14px;
+  border-radius: 4px;
+  text-align: center;
+}
+.token-options input:checked + span {
+  color: var(--blue);
+  background: var(--paper);
+}
+.token-options input:focus-visible + span {
+  outline: 3px solid var(--bright);
+  outline-offset: 1px;
+}
+.engine-selectors:has([name="engine-prompt"][value="512"]:checked) ~ :not([data-prompt="512"]),
+.engine-selectors:has([name="engine-prompt"][value="2048"]:checked) ~ :not([data-prompt="2048"]),
+.engine-selectors:has([name="engine-prompt"][value="7168"]:checked) ~ :not([data-prompt="7168"]),
+.engine-selectors:has([name="engine-output"][value="128"]:checked) ~ :not([data-output="128"]),
+.engine-selectors:has([name="engine-output"][value="512"]:checked) ~ :not([data-output="512"]),
+.engine-selectors:has([name="engine-output"][value="1024"]:checked) ~ :not([data-output="1024"]) {
+  display: none;
 }

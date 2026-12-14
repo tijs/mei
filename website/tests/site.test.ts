@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createSite, basePath, outputRoutes } from "../src/site.js";
 import { modelCommands, modelFamilies, models, latestReleaseUrl, starterModel } from "../src/data.js";
 import { benchmarkResults } from "../src/benchmark-results.js";
-import { engineTimings } from "../src/engine-comparison.js";
+import timingData from "../../docs/benchmarks/mei-1.0.0-omlx-0.8.5.json";
 
 test("installation links to the latest release and model examples use setup", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
@@ -113,14 +113,50 @@ test("the engine comparison appears before model recommendations", async () => {
   const chartAt = html.indexOf('id="engine-comparison"');
   assert.ok(chartAt >= 0 && chartAt < html.indexOf('id="models"'));
   const chart = html.slice(chartAt).split("</section>")[0];
-  assert.ok(chart.includes("Mei 0.30.0 and oMLX 0.8.5"));
-  assert.deepEqual(engineTimings.map(({ id }) => id), ["groot", "inkling-vocab"]);
-  assert.ok(chart.includes("six requests per engine and model"));
-  for (const { id, model, mei, omlx } of engineTimings) {
-    const row = chart.split(`<h4 id="engine-${id}">${model}</h4>`)[1]?.split("<h4")[0];
-    assert.ok(row);
-    assert.ok(row.includes(`${mei.toFixed(2)} s`));
-    assert.ok(row.includes(`${omlx.toFixed(2)} s`));
+  assert.ok(chart.includes("Mei 1.0.0 and oMLX 0.8.5"));
+  assert.doesNotMatch(chart, /Ornith|Qwen3\.6|NaN|undefined|Infinity/);
+  assert.equal((chart.match(/type="radio"/g) ?? []).length, 6);
+  assert.equal((chart.match(/class="engine-plot"/g) ?? []).length, 9);
+  assert.ok(chart.includes("2K prompt tokens · 512-token output limit"));
+  assert.equal(timingData.measurements.length, 36);
+  for (const prompt of [512, 2048, 7168]) {
+    for (const limit of [128, 512, 1024]) {
+      const rows = timingData.measurements.filter((r) => r.prompt === prompt && r.limit === limit);
+      assert.deepEqual(rows.map(({ model }) => model), ["gemma", "groot", "inkling-vocab", "qwen4"]);
+      for (const raw of rows) {
+        const heading = `<h4 id="engine-${prompt}-${limit}-${raw.model}">${raw.name}</h4>`;
+        const row = chart.split(heading)[1]?.split(/<h4|<div class="engine-plot"/)[0];
+        assert.ok(row);
+        for (const [engine, label] of [["mei", "Mei"], ["omlx", "oMLX"]] as const) {
+          const samples = raw[engine];
+          if (!samples.length) {
+            assert.equal(raw.model, "qwen4");
+            assert.equal(engine, "omlx");
+            assert.ok(raw.omlx_error && row.includes(raw.omlx_error));
+            assert.equal(row.split('class="bar-fill"').length, 2);
+            continue;
+          }
+          assert.equal(samples.length, 6);
+          const times: number[] = [];
+          let correct = 0;
+          for (const sample of samples) {
+            assert.equal(sample.cached_prompt_tokens, 0);
+            assert.ok(Math.abs(sample.prompt_tokens - prompt) <= 3);
+            assert.ok(sample.output_tokens > 0 && sample.output_tokens <= limit);
+            if (sample.output_tokens < limit) assert.equal(sample.finish, "stop");
+            assert.ok(sample.seconds > 0);
+            assert.equal(typeof sample.count_complete, "boolean");
+            correct += Number(sample.count_complete);
+            times.push(sample.seconds);
+          }
+          times.sort((a, b) => a - b);
+          const bar = row.split(`<span class="bar-name">${label}</span>`)[1]?.split('</div>')[0];
+          assert.ok(bar?.includes(`${((times[2] + times[3]) / 2).toFixed(2)} s`));
+          if (limit > 128) assert.ok(row.includes(`${label} ${correct}/6`));
+          else assert.ok(!row.includes("Complete counts"));
+        }
+      }
+    }
   }
 });
 
