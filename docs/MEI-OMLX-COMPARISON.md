@@ -2,7 +2,7 @@
 
 We compared [Mei 1.0.0](https://github.com/tijs/mei/releases/tag/v1.0.0) with [oMLX 0.8.5](https://github.com/jundot/omlx/releases/tag/v0.8.5) on a Mac Studio with a 24-core M1 Max GPU and 32 GiB of unified memory. We kept the stable oMLX build and counting prompt from the [previous comparison](https://github.com/tijs/mei/blob/baa33042429ad0609e28097965c0ee3223889a16/docs/MEI-OMLX-COMPARISON.md).
 
-[Change the prompt and output lengths on the website](https://mei.computer/#engine-comparison) or [download the measurements, hashes and memory readings](benchmarks/mei-1.0.0-omlx-0.8.5.json).
+Use the [Mei 1.0.0 measurements, hashes and memory readings](benchmarks/mei-1.0.0-omlx-0.8.5.json) as a baseline for future runs. Earlier snapshots cover [Mei 0.30.0](benchmarks/mei-0.30.0-omlx-0.8.5.json) and [Mei 0.27.0](benchmarks/mei-0.27.0-omlx-0.8.5.json). Compare matching model variants, prompt lengths and output limits. Save new runs separately so the original measurements remain reproducible.
 
 Measurement dates in Amsterdam were 2026-12-13, 2026-12-14. Two Groot launches stopped during memory pressure and were excluded in full. An overnight wait for external storage ended before the next server launched. No timed request spans that wait.
 
@@ -74,7 +74,7 @@ oMLX returned HTTP 409 during the untimed Qwen4 warmup. Its loader could not loc
 - Run one local server and one request at a time with an 8,192-token context cap. Start fresh processes in Mei, oMLX, oMLX, Mei order for each paired model. Use two Mei launches for Qwen4. On each launch, allow one untimed 8-token warmup with just the counting instruction. Exclude loading and warmup.
 - Send raw `/v1/completions` requests without chat formatting. Repeat `" hello"` 495, 2,031 or 7,149 times and append `"\n\nList the integers from 1 to 100, separated by commas:\n"`. Exact prompt counts depend on the tokenizer. Use temperature 0, top_p 1, top_k 1, repetition penalty 1, presence and frequency penalties 0, and streaming off.
 - Request 128, 512 or 1,024 tokens. For Gemma, Groot and Inkling we measured the original 2K-input, 512-output case separately, then the remaining eight combinations together. Qwen4 ran all nine together. Within each combined launch, cycle through the combinations three times, rotating by three positions each round and reversing the initial order for each engine’s second launch.
-- Check zero cached prompt tokens in every response. Exclude launches with memory pressure warnings. We discarded one oMLX Groot launch after a pressure warning and repeated it in full. Each accepted launch has its own process memory and swap readings in the JSON file.
+- Check zero cached prompt tokens in every response. Exclude launches with memory pressure warnings. Each accepted launch has its own process memory and swap readings in the JSON file.
 
 ## Engine settings
 

@@ -3,7 +3,6 @@ import { modelFamilies, models, modelCommands, latestReleaseUrl, starterModel } 
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
 import { ExplainerPage, SystemDiagram } from "./explainer.js";
 import { BenchmarkComparison } from "./benchmark-comparison.js";
-import { EngineComparison } from "./engine-comparison.js";
 
 export function basePath(value = process.env.BASE_PATH ?? "/mei/") {
   if (!/^\/(?:[a-zA-Z0-9_-]+\/)*$/.test(value))
@@ -151,7 +150,6 @@ function Page({ base }: { base: string }) {
               independently building or maintaining large software projects.
             </aside>
           </section>
-          <EngineComparison />
           <section
             class="section wrap"
             id="models"
