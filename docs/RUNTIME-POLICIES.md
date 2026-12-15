@@ -49,6 +49,13 @@ These defaults do not apply to a custom model directory.
 
 Pass `--kv-cache-dir DIR` for intentional persistence and ensure only one
 server owns it. The CLI skips shutdown cleanup for explicit directories.
+A symbolic link to a whole model directory on local APFS can reuse the same
+cache as the original path. Mei checks the resolved directory and its file
+identities before and after loading. Replacing files or pointing the link at
+a different copy causes a miss. If Mei cannot establish a stable identity,
+it limits reuse to the current process. Link the whole directory because
+some formats require regular files inside the bundle. Protect the cache
+directory like the conversations it contains.
 
 `off` disables prefix reuse. `memory` explicitly forbids a disk tier and fails
 early if the model/SSM anchors cannot support that choice. `disk` uses an explicit

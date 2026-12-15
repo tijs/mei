@@ -188,6 +188,13 @@ export function ExplainerPage({
               start Mei with a model directory, then connect your app to Mei’s
               API.
             </p>
+            <p>
+              If you keep models on an external APFS drive, you can link the
+              whole model folder into Mei’s model directory. With a persistent
+              cache, Mei can reuse work after a restart when the files still
+              match. Keep that cache private because it contains conversation
+              data.
+            </p>
           </section>
           <section
             class="explainer-section explainer-prose"

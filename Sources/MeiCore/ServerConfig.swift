@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.1.2"
+    public static let version = "1.1.3"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false

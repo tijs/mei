@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.1.2](https://github.com/tijs/mei/releases/tag/v1.1.2) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.1.3](https://github.com/tijs/mei/releases/tag/v1.1.3) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.1.2 installer](https://github.com/tijs/mei/releases/download/v1.1.2/mei-1.1.2-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.1.3 installer](https://github.com/tijs/mei/releases/download/v1.1.3/mei-1.1.3-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -258,7 +258,7 @@ Use `mei --help` for the full list of options. Common settings are:
 | `--port PORT` | Listen on another port; default `8024` |
 | `--context-cap auto\|TOKENS` | Choose automatic sizing or a fixed total at launch. See [Advanced context settings](docs/RUNTIME-POLICIES.md#choose-a-context-limit). |
 | `--max-tokens TOKENS` | Set the server's maximum reply length |
-| `--kv-cache-dir DIR` | Configure an on-disk KV cache; support varies by model |
+| `--kv-cache-dir DIR` | Keep a private disk cache across restarts, including [linked model directories](docs/RUNTIME-POLICIES.md) on local APFS |
 | `--kv-spill-dir DIR` | Place active SSD KV pages in an existing writable directory |
 
 Run separate Mei processes on different ports to serve multiple models. By

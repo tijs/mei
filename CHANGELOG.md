@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.3] - 2026-12-15
+
+- [Reuse disk caches after restarting with a linked model directory](docs/RELEASE-1.1.3.md). Mei used to save another copy of the same conversation data each time it started through a symbolic link. In a 12-request Qwen4 replay, the restarted server took 26 seconds instead of 67 and avoided 2.09 GB of duplicate cache data. This affects explicit persistent caches on local APFS volumes.
+
 ## [1.1.2] - 2026-12-15
 
 - [Faster follow-ups for Qwen4 with an explicit disk cache](docs/RELEASE-1.1.2.md). Mei can save the recurrent state captured during a conversation and skip a second pass over the prompt. In a 12-request test on a 32 GiB M1 Max with external storage, this cut average total response time from 301 to 66 seconds. Automatic caching already used this approach. No new settings.

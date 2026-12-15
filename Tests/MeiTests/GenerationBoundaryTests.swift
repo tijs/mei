@@ -101,30 +101,63 @@ final class GenerationBoundaryTests: XCTestCase {
         XCTAssertEqual(budget.outstanding, 100)
     }
 
+    func testPersistentCacheFollowsLoadedBundleAndRejectsRetargetedLink() throws {
+        let fm = FileManager.default
+        let base = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try fm.createDirectory(at: base, withIntermediateDirectories: false)
+        defer { try? fm.removeItem(at: base) }
+        let link = base.appendingPathComponent("selected")
+        let first = base.appendingPathComponent("first")
+        let second = base.appendingPathComponent("second")
+        for root in [first, second] {
+            try fm.createDirectory(at: root, withIntermediateDirectories: false)
+            try Data("{}".utf8).write(to: root.appendingPathComponent("config.json"))
+            try Data([1]).write(to: root.appendingPathComponent("model.safetensors"))
+        }
+        try fm.createSymbolicLink(at: link, withDestinationURL: first)
+        var config = ServerConfig(modelDirectory: link.path, servedModelID: "test")
+        config.kvCacheDir = base.path
+        let loaded = link.resolvingSymlinksInPath()
+        let key = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
+        var direct = config
+        direct.modelDirectory = first.path
+        XCTAssertEqual(key, PrefixCacheNamespace.persistentKey(for: direct, loadingFrom: loaded))
+        try fm.removeItem(at: link)
+        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
+        try fm.createSymbolicLink(at: link, withDestinationURL: second)
+        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
+        let replacement = link.resolvingSymlinksInPath()
+        let other = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: replacement))
+        XCTAssertNotEqual(key, other)
+        try fm.createDirectory(at: second.appendingPathComponent("nested"), withIntermediateDirectories: false)
+        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: replacement))
+    }
+
     func testPersistentCacheKeysDependOnContentsAndGeometry() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: root) }
         var config = ServerConfig(modelDirectory: root.path, servedModelID: "unchanged")
         config.kvCacheDir = root.path
+        let loaded = root.resolvingSymlinksInPath()
         let weights = root.appendingPathComponent("model.safetensors")
         try Data("{}".utf8).write(to: root.appendingPathComponent("config.json"))
-        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config))
+        XCTAssertNil(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
         try Data([1, 2]).write(to: weights)
-        let first = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
-        XCTAssertEqual(first, PrefixCacheNamespace.persistentKey(for: config))
+        let first = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
+        XCTAssertEqual(first, PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
         let attrs = try FileManager.default.attributesOfItem(atPath: weights.path)
         let handle = try FileHandle(forWritingTo: weights)
         try handle.write(contentsOf: Data([2, 1])); try handle.close()
         let originalDate = try XCTUnwrap(attrs[.modificationDate] as? Date)
         try FileManager.default.setAttributes([.modificationDate: originalDate], ofItemAtPath: weights.path)
-        let second = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
+        let second = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
         XCTAssertNotEqual(first, second)
         try Data([2, 1]).write(to: weights, options: .atomic)
-        let replacement = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config))
+        let replacement = try XCTUnwrap(PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
         XCTAssertNotEqual(second, replacement, "copied or replaced artifacts must conservatively miss")
         config.maxKVWindowSize = 512
-        XCTAssertNotEqual(replacement, PrefixCacheNamespace.persistentKey(for: config))
+        XCTAssertNotEqual(replacement, PrefixCacheNamespace.persistentKey(for: config, loadingFrom: loaded))
     }
 
     func testSwapWindowIsIndependentOfIntermediateReads() {

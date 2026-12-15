@@ -289,7 +289,9 @@ public actor Engine {
     public static func load(plan: ResolvedServingPlan) async throws -> Engine {
         let config = plan.config
         let configuredDirectory = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
-        let directory = config.isGemma ? configuredDirectory.resolvingSymlinksInPath() : configuredDirectory
+        let persistent = config.effectiveCacheMode == .disk && !config.disposableKVCache
+        let directory = config.isGemma || persistent
+            ? configuredDirectory.resolvingSymlinksInPath() : configuredDirectory
         guard FileManager.default.fileExists(atPath: directory.path) else {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
         }
@@ -314,7 +316,7 @@ public actor Engine {
         // "hang" failure mode. If the operator configured an explicit limit
         // (bytes), apply it before the allocator starts seeing load traffic.
         applyExplicitMemoryLimits(config)
-        let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config)
+        let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory)
         let textOnly = profile.name == GemmaProfile.name && GemmaTextLoad.canSkipMedia(in: directory)
         let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
             try await loadModelContainer(
@@ -355,7 +357,7 @@ public actor Engine {
             // If anything was replaced while weights were being loaded, do
             // not restore or publish persistent state under either revision.
             let stableIdentity = cacheIdentity.flatMap {
-                $0 == PrefixCacheNamespace.persistentKey(for: config) ? $0 : nil
+                $0 == PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory) ? $0 : nil
             }
             var cacheConfig = CacheCoordinatorConfig(
                 usePagedCache: !config.isInklingMini,

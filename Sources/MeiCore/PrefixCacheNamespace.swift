@@ -10,10 +10,15 @@ import Darwin
 enum PrefixCacheNamespace {
     static func instanceKey() -> String { "mei-instance-\(UUID().uuidString)" }
 
-    static func persistentKey(for config: ServerConfig) -> String? {
-        guard config.effectiveCacheMode == .disk, !config.disposableKVCache,
-              let artifact = try? fingerprint(URL(fileURLWithPath: config.modelDirectory))
-        else { return nil }
+    static func persistentKey(for config: ServerConfig, loadingFrom directory: URL) -> String? {
+        guard config.effectiveCacheMode == .disk, !config.disposableKVCache else { return nil }
+        // Directory enumeration can refuse a symlink even when the loader
+        // can read its files. Fingerprint the actual load root. If the link
+        // has moved since we selected that root, keep the cache private.
+        let current = URL(fileURLWithPath: config.modelDirectory, isDirectory: true)
+            .resolvingSymlinksInPath()
+        guard current.path.utf8.elementsEqual(directory.path.utf8),
+              let artifact = try? fingerprint(directory) else { return nil }
         // A custom kernel policy must not recover state from a different
         // computation. Extra misses for diagnostics-only switches are safe.
         let switches = ProcessInfo.processInfo.environment.filter { key, _ in
