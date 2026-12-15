@@ -3,6 +3,30 @@ import XCTest
 @testable import MeiCore
 
 final class QwenCachePolicyTests: XCTestCase {
+    func testQwenDiskDefaultsPreserveTuningAndOtherCacheModes() {
+        var baseline = ServerConfig(modelDirectory: "", servedModelID: "test")
+        baseline.prefillStepSize = 128
+        baseline.kvCacheDir = "/unused"
+        func resolved(explicit: Bool = false, _ change: (inout ServerConfig) -> Void = { _ in }) -> Bool {
+            var config = baseline
+            change(&config)
+            QwenCachePolicy.applyDiskDefaults(to: &config, cacheTuningExplicit: explicit)
+            return config.enableSSMReDerive
+        }
+        XCTAssertFalse(resolved())
+        XCTAssertTrue(resolved(explicit: true))
+        XCTAssertFalse(resolved(explicit: true) { $0.enableSSMReDerive = false })
+        XCTAssertTrue(resolved { $0.cacheReuse = false })
+        XCTAssertTrue(resolved { $0.kvCacheDir = "" })
+        XCTAssertTrue(resolved { $0.ssmAnchorBoundaryCount = 1 })
+        XCTAssertTrue(resolved { $0.kvBits = 4 })
+        XCTAssertTrue(resolved { $0.maxKVWindowSize = 4096 })
+        XCTAssertTrue(resolved { $0.prefillStepSize = 256 })
+        XCTAssertTrue(resolved { $0.enableCompiledDecode = true })
+        XCTAssertTrue(resolved { $0.activeKVSpillDirectory = URL(fileURLWithPath: "/unused") })
+        XCTAssertTrue(resolved { $0.maxActiveGenerations = 2 })
+    }
+
     func testBurstAndRecovery() {
         var policy = QwenCachePolicy()
         XCTAssertTrue(policy.admit(match: false, history: false, now: 870))

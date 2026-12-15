@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.2] - 2026-12-15
+
+- [Faster follow-ups for Qwen4 with an explicit disk cache](docs/RELEASE-1.1.2.md). Mei can save the recurrent state captured during a conversation and skip a second pass over the prompt. In a 12-request test on a 32 GiB M1 Max with external storage, this cut average total response time from 301 to 66 seconds. Automatic caching already used this approach. No new settings.
+
 ## [1.1.1] - 2026-12-15
 
 - [Gemma 4 E4B skips unused image and audio weights at startup](docs/RELEASE-1.1.1.md). On a 32 GiB M1 Max with external storage, peak MLX allocation during loading fell by 589 MiB and the server was ready 4.6 seconds sooner on average. Active memory after loading stayed the same. No settings or model downloads need to change.

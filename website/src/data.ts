@@ -72,7 +72,7 @@ export const models = [
     repo: "OsaurusAI/Qwen4-35B-A3B-JANGHT3.0",
     revision: "1a8f8703c3521f279381a54e679d8980d7b04d27",
     description:
-      "Choose Qwen4 for reasoning, coding, and tool use. The SSD-backed table leaves more unified memory free. Mei warms the table at startup, and involved replies can take longer.",
+      "Choose Qwen4 for reasoning, coding, and tool use. The SSD-backed table leaves more unified memory free. Mei warms the table at startup. In longer chats, it can reuse saved conversation state to shorten the wait between turns.",
   },
 ] as const;
 

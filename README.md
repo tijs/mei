@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.1.1](https://github.com/tijs/mei/releases/tag/v1.1.1) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.1.2](https://github.com/tijs/mei/releases/tag/v1.1.2) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.1.1 installer](https://github.com/tijs/mei/releases/download/v1.1.1/mei-1.1.1-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.1.2 installer](https://github.com/tijs/mei/releases/download/v1.1.2/mei-1.1.2-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -158,7 +158,12 @@ of 1,024–8,448 tokens, including tool calls. Structured output and raw
 completions bypass reuse. Mei checks for at least 8 GiB free on the temporary
 volume and limits the disk cache to 1 GiB. Total writes can exceed that limit.
 Mei removes its temporary files on normal shutdown, Ctrl-C or SIGTERM.
-Reuse can change generated text. Use `--cache-mode off` for the previous behavior.
+Reuse can change generated text. Use `--cache-mode off` to disable reuse.
+
+If you already use a disk cache with the Qwen4 preset, Mei now saves the
+state it captured during the turn instead of processing the prompt again.
+The [automatic cache](docs/RUNTIME-POLICIES.md) already does this.
+You can keep your usual launch command.
 
 You can also point Mei at an existing compatible MLX model directory containing
 its configuration, tokenizer, chat template, and safetensors weights. Support is

@@ -25,8 +25,7 @@ preset after parsing. It requires an M1 Max with at least 32 GiB of memory,
 8 GiB free on the temporary volume, a single generation slot and the default
 128-token prefill step. If the private directory is unavailable, the CLI
 continues without reuse. Embedded callers retain the uncached preset.
-Explicit cache modes other than auto and user-supplied cache directories
-keep their existing behavior.
+The eligibility rules below apply only to automatic reuse.
 
 Only temperature-zero chat prompts of 1,024–8,448 tokens without structured
 output are eligible. Mei checks disk space again for each request. After two
@@ -35,6 +34,18 @@ history. A match or the end of the window resets the count. If a verified
 prefix ends within 512 tokens of the prompt end, Mei can reuse it without
 saving another snapshot. The 1 GiB disk budget limits retained cache data.
 Temporary writes can be larger and generated text can differ.
+
+With an explicit disk cache, the named or saved Qwen4 preset normally saves
+the recurrent state it captured at each checkpoint. It skips an extra pass
+over the prompt after generation. A request that shares only part of a
+checkpoint may need to process that part again. Automatic reuse already
+saves the captured state. Neither path requires a new setting.
+
+The explicit disk optimization requires the standard 128-token prefill step,
+a single generation slot, unquantized KV, no sliding window, no active spill
+directory, no SSM anchors and compiled decode off. Explicit cache slot or
+prefix budget tuning and `--ssm-rederive` overrides retain their prior behavior.
+These defaults do not apply to a custom model directory.
 
 Pass `--kv-cache-dir DIR` for intentional persistence and ensure only one
 server owns it. The CLI skips shutdown cleanup for explicit directories.

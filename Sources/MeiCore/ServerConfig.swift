@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.1.1"
+    public static let version = "1.1.2"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
@@ -123,10 +123,8 @@ public struct ServerConfig: Sendable {
     /// True when the operator passed `--kv-cache-dir` (even an empty value):
     /// empty explicit paths fail if the model requires disk-backed reuse.
     public private(set) var kvCacheDirExplicit = false
-    /// After each chat generation the coordinator runs one extra prompt-only
-    /// pass to re-derive the hybrid SSM boundary state for reuse (upstream
-    /// default on; costs ~1x prefill at turn end). Off when a benchmark row
-    /// wants to A/B the fallback full-prefill path.
+    /// Recompute intermediate recurrent states for paged reuse. The named
+    /// Qwen4 disk preset can instead reuse its captured boundary snapshots.
     public var enableSSMReDerive: Bool = true
     /// vmlx-swift compiled (graph-traced + replayed) decode. Trace once,
     /// replay per token; an evidence-based decode lever for long-context
@@ -658,6 +656,9 @@ public extension ServerConfig {
             config.mlxPressPolicySource = "environment:" + key
         }
         try config.resolveRuntimePolicies()
+        if config.selectedQwen4JANGHTPreset {
+            QwenCachePolicy.applyDiskDefaults(to: &config, cacheTuningExplicit: cacheTuningExplicit)
+        }
 
         guard config.prefillStepSize > 0 else {
             throw ConfigError.invalidValue("--prefill-step-size must be > 0")

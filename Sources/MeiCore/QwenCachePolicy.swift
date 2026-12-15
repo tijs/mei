@@ -1,6 +1,18 @@
 import Foundation
 
 struct QwenCachePolicy {
+    // The pinned Qwen4 text preset stores the exact recurrent state with
+    // each disk checkpoint. Replaying a whole prompt to populate intermediate
+    // paged blocks delays the next turn and consumes the retained cache budget.
+    static func applyDiskDefaults(to config: inout ServerConfig, cacheTuningExplicit: Bool) {
+        guard config.effectiveCacheMode == .disk, !cacheTuningExplicit,
+              config.ssmAnchorBoundaryCount == 0, config.prefillStepSize == 128,
+              config.kvBits == nil, config.maxKVWindowSize == 0,
+              config.activeKVSpillDirectory == nil, !config.enableCompiledDecode,
+              config.maxActiveGenerations == 1 else { return }
+        config.enableSSMReDerive = false
+    }
+
     static func availableBytes() -> Int? {
         try? FileManager.default.temporaryDirectory.resourceValues(
             forKeys: [.volumeAvailableCapacityKey]).volumeAvailableCapacity
