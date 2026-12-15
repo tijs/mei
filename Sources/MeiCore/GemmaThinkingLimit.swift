@@ -10,6 +10,14 @@ struct GemmaThinkingLimit: LogitProcessor {
     static let open = 100
     static let close = 101
 
+    /// The effective reply can be shorter than the client asked for. Keep
+    /// room for both channel markers inside this allowance. Tiny budgets
+    /// cannot reliably fit both a thought and a final answer.
+    static func threshold(reply: Int) -> Int? {
+        guard reply >= 256 else { return nil }
+        return reply - min(64, reply / 8)
+    }
+
     init(limit: Int) { remaining = limit }
 
     var shouldClose: Bool { phase == .thought && remaining == 0 }

@@ -132,6 +132,16 @@ cp -p "$METAL_TMP/mlx.metallib" "$BUNDLE_DIR/bin/mlx.metallib"
 cp -p "$BINARY" "$BUNDLE_DIR/bin/mei"
 chmod 755 "$BUNDLE_DIR/bin/mei"
 
+# The system Swift runtime is searched first. On older macOS the executable
+# also needs the compatibility library next to it, even without Xcode.
+xcrun swift-stdlib-tool --copy --platform macosx --scan-executable "$BINARY" \
+  --destination "$BUNDLE_DIR/bin"
+span="$BUNDLE_DIR/bin/libswiftCompatibilitySpan.dylib"
+test -f "$span"
+codesign --verify --strict "$span"
+lipo -verify_arch arm64 "$span"
+otool -l "$BINARY" | grep -F 'path @loader_path (offset ' >/dev/null
+
 # reader-facing metadata
 cp -p "$REPO/THIRD-PARTY-NOTICES.md" "$REPO/Package.resolved" "$BUNDLE_DIR/"
 python3 "$REPO/scripts/package_notices.py" "$REPO" "${MEI_PACKAGE_CHECKOUTS:-$REPO/.build/checkouts}" "$BUNDLE_DIR/NOTICE.md"

@@ -46,6 +46,10 @@ cp -R "$part/Payload" "$base/lib/mei"
 [[ "$(readlink "$base/bin/mei")" == ../lib/mei/mei ]]
 [[ "$("$base/bin/mei" --version)" == "mei $version" ]]
 codesign --verify --strict "$base/lib/mei/mei"
+codesign --verify --strict "$base/lib/mei/libswiftCompatibilitySpan.dylib"
+codesign -dvv "$base/lib/mei/libswiftCompatibilitySpan.dylib" 2> "$work/swift-signature"
+grep -q '^Authority=Developer ID Application:' "$work/swift-signature"
+grep -q '^Timestamp=' "$work/swift-signature"
 codesign -dvv "$base/lib/mei/mei" 2> "$work/signature"
 grep -q 'Authority=Developer ID Application:' "$work/signature"
 grep -q 'flags=.*(runtime)' "$work/signature"

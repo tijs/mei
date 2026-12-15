@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.0.1](https://github.com/tijs/mei/releases/tag/v1.0.1) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.0.2](https://github.com/tijs/mei/releases/tag/v1.0.2) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.0.1 installer](https://github.com/tijs/mei/releases/download/v1.0.1/mei-1.0.1-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.0.2 installer](https://github.com/tijs/mei/releases/download/v1.0.2/mei-1.0.2-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -141,8 +141,8 @@ The 16 GB recommendation is based on Gemma’s 5.11 GiB peak process footprint
 on a 32 GiB M1 Max. Available memory also matters. See [model details](docs/MODELS.md)
 and [compare task scores and animations](https://mei.computer/#benchmarks).
 
-If Gemma spends the whole reply thinking, you can [limit its thinking tokens](docs/RELEASE-1.0.1.md)
-to leave room for an answer. This setting is optional and applies to plain chat.
+When a chat client asks Gemma to think, Mei [leaves room for an answer](docs/RELEASE-1.0.2.md)
+based on that reply’s budget. No extra setup is needed.
 
 For Qwen4 JANGHT3.0, allow about 25 GiB of disk space for the pinned download.
 Mei warms its SSD-backed n-gram table before accepting connections. A direct

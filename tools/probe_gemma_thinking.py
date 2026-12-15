@@ -1,5 +1,5 @@
 """Regression probe for a Gemma 4 E4B server started with
---enable-thinking true --cache-mode off --gemma-thinking-limit 48.
+--enable-thinking true --cache-mode off.
 """
 
 import argparse
@@ -25,7 +25,7 @@ def main():
                 "messages": [{"role": "user", "content": prompt}],
                 "temperature": temperature,
                 "seed": 530,
-                "max_tokens": 96,
+                "max_tokens": 256,
                 "stream": streaming,
             }
             call = request_stream if streaming else request_json

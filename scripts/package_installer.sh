@@ -15,12 +15,14 @@ tar -xzf "dist/$name.tar.gz" -C "$work"
 src="$work/$name"
 dest="$work/root/lib/mei"
 mkdir -p "$dest" "$work/root/bin" "$work/resources" "$work/scripts"
-install -m 755 "$src/bin/mei" "$dest/"
+install -m 755 "$src/bin/mei" "$src/bin/libswiftCompatibilitySpan.dylib" "$dest/"
 install -m 644 "$src"/bin/*.metallib* "$src"/{LICENSE,NOTICE.md,THIRD-PARTY-NOTICES.md} "$dest/"
 ln -s ../lib/mei/mei "$work/root/bin/mei"
 [[ "$( "$work/root/bin/mei" --version )" == "mei $version" ]]
 keychain=()
 if [[ -n ${MEI_SIGNING_KEYCHAIN:-} ]]; then keychain=(--keychain "$MEI_SIGNING_KEYCHAIN"); fi
+codesign ${keychain[@]+"${keychain[@]}"} --force --timestamp --options runtime \
+    --sign "${MEI_APP_ID:?Set the Developer ID Application identity}" "$dest/libswiftCompatibilitySpan.dylib"
 codesign ${keychain[@]+"${keychain[@]}"} --force --timestamp --options runtime --identifier computer.mei.cli \
     --sign "${MEI_APP_ID:?Set the Developer ID Application identity}" "$dest/mei"
 codesign --verify --strict "$dest/mei"

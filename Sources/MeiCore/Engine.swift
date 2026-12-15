@@ -558,10 +558,11 @@ public actor Engine {
         // BEFORE any tokenization work, and force thinking off (the grammar
         // constrains the first sampled token to start a JSON value).
         let structuredPlan = try await makeStructuredPlan(for: request)
+        let thinking = requestEnableThinking(request)
         let (template, tokens, context) = try await prepareChatInput(
             messages: request.messages, containsUnsupportedContent: request.containsUnsupportedContent,
             tools: request.tools,
-            enableThinking: requestEnableThinking(request),
+            enableThinking: thinking,
             reasoningEffort: request.reasoningEffort,
             toolChoice: request.toolChoice,
             structured: structuredPlan != nil)
@@ -587,7 +588,7 @@ public actor Engine {
             toolSchemas: MessageMapping.templateTools(request.tools))
         return try await generate(input: input, tokens: tokens, parameters: parameters, placement: placement,
             tools: request.tools, structuredPlan: structuredPlan, grant: grant, raw: false,
-            history: request.messages.contains { $0.role == "assistant" }, emit: emit)
+            history: request.messages.contains { $0.role == "assistant" }, thinking: thinking == true, emit: emit)
     }
 
     private func requestEnableThinking(_ request: ChatRequest) -> Bool? {
@@ -737,7 +738,7 @@ public actor Engine {
     /// task must always drain, including after cancellation or delivery error.
     private func generate(input: LMInput, tokens: [Int], parameters original: GenerateParameters,
         placement: ContextPlacement, tools: [MeiJSONValue]?, structuredPlan: StructuredGeneration.Plan?,
-        grant: SlotGrant, raw: Bool, history: Bool = false, emit: EventSink?) async throws -> GenerationRun {
+        grant: SlotGrant, raw: Bool, history: Bool = false, thinking: Bool = false, emit: EventSink?) async throws -> GenerationRun {
         RequestTimeline.current?.mark(.prepared)
         var parameters = original
         let modelBox: MeiBox<any LanguageModel> = await container.perform { context in
@@ -779,14 +780,13 @@ public actor Engine {
         let logProgress = self.config.logRequests
         let iterationStart = Date()
         var processor: (any LogitProcessor)? = structuredPlan?.processor
-        if let limit = config.gemmaThinkingLimit, !raw, tools == nil, structuredPlan == nil,
-           placement.reply > 2, limit < placement.reply - 2 {
+        if config.isGemma, thinking, !config.cacheReuse, !raw, tools == nil, structuredPlan == nil,
+           let limit = GemmaThinkingLimit.threshold(reply: placement.reply) {
             let tokenizer = await container.tokenizer
-            guard tokenizer.convertTokenToId("<|channel>") == GemmaThinkingLimit.open,
-                  tokenizer.convertTokenToId("<channel|>") == GemmaThinkingLimit.close else {
-                throw EngineError.generationFailed("Gemma channel tokens do not match this tokenizer")
+            if tokenizer.convertTokenToId("<|channel>") == GemmaThinkingLimit.open,
+               tokenizer.convertTokenToId("<channel|>") == GemmaThinkingLimit.close {
+                processor = GemmaThinkingLimit(limit: limit)
             }
-            processor = GemmaThinkingLimit(limit: limit)
         }
         let iterator: TokenIterator
         do {

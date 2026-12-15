@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [1.0.2] - 2026-12-15
+
+- [Gemma now reserves answer space automatically](docs/RELEASE-1.0.2.md) for plain chat with thinking enabled. Remove `--gemma-thinking-limit` from launch scripts. Across 100 mixed requests, strict matches rose from 50 to 59 and empty replies fell from 26 to 12.
+
+- Include the Swift compatibility library in the archive, installer and Homebrew package. This lets Mei find the library on Macs where macOS does not provide it. No model download is needed.
+
 ## [1.0.1] - 2026-12-15
 
 - Added an optional [Gemma 4 E4B thinking limit](docs/RELEASE-1.0.1.md) for plain chat. A long reasoning phase could use up the reply budget before an answer appeared. On 12 prompts tested with two seeds each, a 448-token thinking limit reduced empty answers from 14 to zero and raised exact matches from 9 to 15 out of 24. Existing settings stay unchanged.

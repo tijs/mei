@@ -2,6 +2,16 @@ import XCTest
 @testable import MeiCore
 
 final class GemmaThinkingLimitTests: XCTestCase {
+    func testReserveUsesTheCurrentReplyAndIsBounded() {
+        XCTAssertNil(GemmaThinkingLimit.threshold(reply: 63))
+        XCTAssertNil(GemmaThinkingLimit.threshold(reply: 128))
+        XCTAssertNil(GemmaThinkingLimit.threshold(reply: 255))
+        XCTAssertEqual(GemmaThinkingLimit.threshold(reply: 256), 224)
+        XCTAssertEqual(GemmaThinkingLimit.threshold(reply: 512), 448)
+        XCTAssertEqual(GemmaThinkingLimit.threshold(reply: 1024), 960)
+        XCTAssertEqual(GemmaThinkingLimit.threshold(reply: 4096), 4032)
+    }
+
     func testCountsOnlyInsideInitialChannel() {
         var limit = GemmaThinkingLimit(limit: 2)
         for id in [100, 42] {
