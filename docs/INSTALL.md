@@ -4,7 +4,7 @@ This document covers the **source-built / user-local path** — installing a
 `mei` binary you have *already built* into a single destination directory via
 [`scripts/install_mei.sh`](https://github.com/tijs/mei/blob/main/scripts/install_mei.sh).
 
-Most end users should instead install the **stable v1.0.2 prebuilt release:**
+Most end users should instead install the **stable v1.1.0 prebuilt release:**
 
 - **macOS Installer** on Apple silicon with macOS 15 or later. When a
   [release](https://github.com/tijs/mei/releases/latest) includes a `.pkg`,
@@ -18,17 +18,18 @@ Most end users should instead install the **stable v1.0.2 prebuilt release:**
 - **Homebrew:**
   ```bash
   brew install tijs/tap/mei
-  mei --version     # -> mei 1.0.2
+  mei --version     # -> mei 1.1.0
   ```
 - **Manual — GitHub release asset:**
   ```bash
-  curl -fLO https://github.com/tijs/mei/releases/download/v1.0.2/mei-1.0.2-macos-arm64.tar.gz
-  curl -fLO https://github.com/tijs/mei/releases/download/v1.0.2/mei-1.0.2-macos-arm64.tar.gz.sha256
-  shasum -a 256 -c mei-1.0.2-macos-arm64.tar.gz.sha256
-  tar -xzf mei-1.0.2-macos-arm64.tar.gz
-  ./mei-1.0.2-macos-arm64/bin/mei --version
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.0/mei-1.1.0-macos-arm64.tar.gz
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.0/mei-1.1.0-macos-arm64.tar.gz.sha256
+  shasum -a 256 -c mei-1.1.0-macos-arm64.tar.gz.sha256
+  tar -xzf mei-1.1.0-macos-arm64.tar.gz
+  ./mei-1.1.0-macos-arm64/bin/mei --version
   ```
 
+Keep the bundled `mei-majorana` executable and `libswiftCompatibilitySpan.dylib` beside `mei`.
 All three include the prebuilt `mei` binary and its `mlx.metallib` companion.
 
 For Inkling 2 Mini, follow the [pinned download and launch guide](INKLING.md).
@@ -41,7 +42,7 @@ The **source tree** contains no binary and no model weights. That is unchanged
 whether you build from source or pull the release. The two differ in what the
 release bundle actually ships:
 
-- The **stable v1.0.2 release bundle includes the prebuilt binary** (and its
+- The **stable v1.1.0 release bundle includes the prebuilt binary** (and its
   `mlx.metallib`) — download and run, no build step.
 - The **user-local script copies an already-built binary** into a single, user-local
   destination directory. It never builds, downloads, or handles weights, and
@@ -60,6 +61,8 @@ release bundle actually ships:
    swift package resolve
    swift build -c release
    # -> .build/release/mei
+   # To serve Majorana from source, install CMake and Ninja, then run
+   scripts/build_majorana.sh
    ```
 
 2. Provision the Metal kernel library the binary needs at runtime:
@@ -84,7 +87,7 @@ With no arguments the installer:
 - resolves the source binary as `.../.build/release/mei` (repo release build),
   an explicit `--binary` path, or `$MEI_BINARY`
 - installs it to `$HOME/.local/bin/mei` and sets the executable bit
-- copies any colocated `mlx.metallib`, `default.metallib`, and `*.provenance`
+- copies any colocated `mei-majorana`, `libswiftCompatibilitySpan.dylib`, `mlx.metallib`, `default.metallib`, and `*.provenance`
   alongside it
 - refuses to touch system / package-manager prefixes (`/usr`, `/usr/local`,
   `/opt`, `/opt/homebrew`, `/bin`, `/sbin`, `/Library`) unless `--force`

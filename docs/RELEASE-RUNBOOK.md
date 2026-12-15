@@ -71,6 +71,15 @@ version with the run. With a custom scratch build, also pass
 builds; verify it independently. Changing the Metal artifact requires the
 same real-model correctness/performance checks as other runtime changes.
 
+### Majorana helper
+
+After the final Swift release build, run `scripts/build_majorana.sh` with CMake
+and Ninja installed. Keep the helper, its notice and checksum next to the
+tested executable for packaging. Verify the pinned GGUF, saved startup,
+streaming, oversize rejection, cross-origin rejection and process shutdown
+on an isolated loopback port. Check the signed copy from the expanded installer
+and include `bin/mei-majorana` in the Homebrew formula's libexec directory.
+
 ## 3. Verify before tagging
 
 Do not tag on "it builds". At minimum:

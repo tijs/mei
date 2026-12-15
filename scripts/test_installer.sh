@@ -45,6 +45,11 @@ cp -R "$part/Payload" "$base/lib/mei"
 "$post" "$pkg" /usr/local/lib/mei "$root"
 [[ "$(readlink "$base/bin/mei")" == ../lib/mei/mei ]]
 [[ "$("$base/bin/mei" --version)" == "mei $version" ]]
+codesign --verify --strict "$base/lib/mei/mei-majorana"
+codesign -dvv "$base/lib/mei/mei-majorana" 2> "$work/majorana-signature"
+grep -q '^Authority=Developer ID Application:' "$work/majorana-signature"
+grep -q 'flags=.*(runtime)' "$work/majorana-signature"
+grep -q '^Timestamp=' "$work/majorana-signature"
 codesign --verify --strict "$base/lib/mei/mei"
 codesign --verify --strict "$base/lib/mei/libswiftCompatibilitySpan.dylib"
 codesign -dvv "$base/lib/mei/libswiftCompatibilitySpan.dylib" 2> "$work/swift-signature"

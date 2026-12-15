@@ -7,7 +7,7 @@ final class SavedServerConfigTests: XCTestCase {
         let standard = SetupProfile.all.map(\.name)
         XCTAssertEqual(standard, [
             "groot-19b-a3b-text", "gemma-4-e4b-4bit", "inkling-2-mini-mei-q4",
-            "qwen4-35b-a3b-text",
+            "qwen4-35b-a3b-text", "majorana-1",
         ])
         XCTAssertEqual(ModelPull.names, standard)
         for name in standard { XCTAssertNotNil(ModelPull.Artifact.named(name)) }
@@ -35,7 +35,7 @@ final class SavedServerConfigTests: XCTestCase {
         XCTAssertNil(groot.window(on: sixteen))
         let sufficient = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                         workingSet: 11 << 30, headroom: 11 << 30, pressure: 1)
-        XCTAssertEqual(SetupProfile.all.filter { $0.window(on: sufficient) != nil }.map(\.name), [gemma.name])
+        XCTAssertEqual(SetupProfile.all.filter { $0.window(on: sufficient) != nil }.map(\.name), [gemma.name, Majorana.name])
         let busy = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                  workingSet: 10 << 30, headroom: 5 << 30, pressure: 1)
         XCTAssertNil(gemma.window(on: busy))

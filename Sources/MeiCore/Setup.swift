@@ -153,15 +153,17 @@ public enum MeiSetup {
             }
             let directory = artifact.destination(in: modelCache)
             let modelURL = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-            guard FileManager.default.isReadableFile(atPath: modelURL.appendingPathComponent("config.json").path) else {
+            let marker = profile.name == Majorana.name ? Majorana.file : "config.json"
+            guard FileManager.default.isReadableFile(atPath: modelURL.appendingPathComponent(marker).path) else {
                 write("To install this model, run mei pull \(profile.name), then run mei setup again.")
                 return
             }
+            if profile.name == Majorana.name { write("Checking the Majorana download…") }
             guard profile.recognizes(modelURL) else {
                 write("The files at \(directory) differ from the qualified checkpoint. Install it with mei pull \(profile.name) and run setup again.")
                 return
             }
-            guard let checkpoint = try? PrefixCacheNamespace.fingerprint(modelURL) else {
+            guard let checkpoint = profile.name == Majorana.name ? Majorana.digest : (try? PrefixCacheNamespace.fingerprint(modelURL)) else {
                 write("Mei couldn’t verify the installed checkpoint at \(directory). Setup needs a complete, flat bundle on a local APFS volume.")
                 return
             }
@@ -202,7 +204,10 @@ public enum MeiSetup {
                         selection: .init(usage: usage, context: limits.context, reply: limits.reply, checkpoint: checkpoint),
                         to: configURL) {
                             let current = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-                            guard (try? PrefixCacheNamespace.fingerprint(current)) == checkpoint else {
+                            let matches = profile.name == Majorana.name
+                                ? Majorana.recognizes(current)
+                                : (try? PrefixCacheNamespace.fingerprint(current)) == checkpoint
+                            guard matches else {
                                 throw ConfigError.invalidValue("the model files changed during setup; run mei setup again")
                             }
                         }

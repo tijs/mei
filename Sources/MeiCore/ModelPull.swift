@@ -20,6 +20,7 @@ public enum ModelPull {
         var includedFiles: [String] = []
 
         static func named(_ name: String) -> Self? {
+            if name == Majorana.name { return Majorana.artifact }
             if name == GemmaProfile.name { return GemmaProfile.artifact }
             if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.artifact }
             if name == inklingQ4Name || name == "inkling-2-mini" {
@@ -101,6 +102,7 @@ public enum ModelPull {
             // Inspecting the plan must not cost a 19 GB download. Found by
             // running `mei pull` to check its output and watching it start one.
             print("mei: dry run — nothing downloaded")
+            if artifact.name == Majorana.name { return 0 }
             switch ModelArtifactCheck.alignment(ofModelDirectory: plan.destination) {
             case .aligned: print("mei: destination already holds aligned weights")
             case .unaligned(let bad, let total):
@@ -133,6 +135,10 @@ public enum ModelPull {
             FileHandle.standardError.write(Data(
                 "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
             return 4
+        }
+        if plan.artifact.name == Majorana.name {
+            print("mei: verified Majorana GGUF SHA-256")
+            return 0
         }
         switch ModelArtifactCheck.alignment(ofModelDirectory: plan.destination) {
         case .aligned:

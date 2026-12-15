@@ -8,6 +8,12 @@
       "local_staged_path": "~/.cache/mei/models/gemma-4-e4b-4bit"
     },
     {
+      "id": "majorana-1",
+      "hf_repository": "SyzygyResearch/Majorana-1-GGUF",
+      "hf_revision": "7da69d7a02d071572d62d180af196205fa15861b",
+      "local_staged_path": "~/.cache/mei/models/majorana-1"
+    },
+    {
       "id": "inkling-2-mini-mei-q4",
       "hf_repository": "Tostibrown/Inkling-2-Mini-Mei-Vocab-Q4",
       "hf_revision": "ab7a0a95072f7822cd47ee0eba93f7d7c1f770a7",

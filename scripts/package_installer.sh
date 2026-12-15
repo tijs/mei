@@ -15,7 +15,7 @@ tar -xzf "dist/$name.tar.gz" -C "$work"
 src="$work/$name"
 dest="$work/root/lib/mei"
 mkdir -p "$dest" "$work/root/bin" "$work/resources" "$work/scripts"
-install -m 755 "$src/bin/mei" "$src/bin/libswiftCompatibilitySpan.dylib" "$dest/"
+install -m 755 "$src/bin/mei" "$src/bin/mei-majorana" "$src/bin/libswiftCompatibilitySpan.dylib" "$dest/"
 install -m 644 "$src"/bin/*.metallib* "$src"/{LICENSE,NOTICE.md,THIRD-PARTY-NOTICES.md} "$dest/"
 ln -s ../lib/mei/mei "$work/root/bin/mei"
 [[ "$( "$work/root/bin/mei" --version )" == "mei $version" ]]
@@ -25,6 +25,9 @@ codesign ${keychain[@]+"${keychain[@]}"} --force --timestamp --options runtime \
     --sign "${MEI_APP_ID:?Set the Developer ID Application identity}" "$dest/libswiftCompatibilitySpan.dylib"
 codesign ${keychain[@]+"${keychain[@]}"} --force --timestamp --options runtime --identifier computer.mei.cli \
     --sign "${MEI_APP_ID:?Set the Developer ID Application identity}" "$dest/mei"
+codesign ${keychain[@]+"${keychain[@]}"} --force --timestamp --options runtime --identifier computer.mei.majorana \
+    --sign "$MEI_APP_ID" "$dest/mei-majorana"
+codesign --verify --strict "$dest/mei-majorana"
 codesign --verify --strict "$dest/mei"
 codesign -dvv "$dest/mei" 2>&1 | grep '^Authority=Developer ID Application:'
 install -m 755 scripts/installer/{preinstall,postinstall} "$work/scripts/"

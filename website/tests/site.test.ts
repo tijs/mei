@@ -38,10 +38,10 @@ test("installation links to the latest release and model examples use setup", as
 
 test("model families group their available memory tiers and share artwork", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
-  assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma"]);
-  assert.doesNotMatch(html, /id="family-inkling-16"/);
+  assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma", "majorana"]);
+  assert.match(html, /id="family-inkling-16"/);
   assert.deepEqual(models.filter(({ family }) => family === "inkling").map(({ profile }) => profile),
-    ["inkling-2-mini-mei-q4"]);
+    ["majorana-1", "inkling-2-mini-mei-q4"]);
   assert.deepEqual(models.filter(({ tier }) => tier === 32).map(({ id }) => id), ["inkling-vocab-q4", "groot", "qwen4"]);
   for (const family of modelFamilies) {
     const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
@@ -71,7 +71,7 @@ test("retired comparison routes no longer serve old release details", async () =
     assert.equal((await site.request(`https://test.local${path}`)).status, 404);
 });
 
-test("benchmark charts, task times, caveats, and visual media cover the four supported models", async () => {
+test("benchmark charts, task times, caveats, and visual media cover the four models measured on 0.32.0", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
@@ -91,8 +91,8 @@ test("benchmark charts, task times, caveats, and visual media cover the four sup
     ["groot-19b-a3b-text", 12, 3, 49.5],
     ["qwen4-35b-a3b-text", 11, 3, 72.4],
   ]);
-  assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.map(({ profile }) => profile));
-  assert.equal(models.length, 4);
+  assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.filter(m => m.id !== "majorana").map(({ profile }) => profile));
+  assert.equal(models.length, 5);
   assert.equal((comparison.match(/<video\b/g) ?? []).length, 4);
   assert.doesNotMatch(comparison, /<video[^>]*autoplay/i);
   for (const [stem, modelName] of [["gemma", "Gemma 4 E4B"], ["inkling", "Inkling 2 Mini Mei vocabulary Q4"], ["groot", "Groot"], ["qwen4", "Qwen4 35B-A3B"]]) {

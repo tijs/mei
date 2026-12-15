@@ -407,3 +407,11 @@ The following projects informed Mei experiments and design studies.
   [small-batch Metal 3 projections](https://github.com/robotgamedevelopers/inky/commit/3d33885ef05a1b6289c2d3c811a42da830666328) and
   [specialized expert groups and vocabulary reads](https://github.com/robotgamedevelopers/inky/commit/9dd9aeb915889345d814128df80e072a687eb6ec).
   Both projects publish their source under GPL-3.0.
+
+## Majorana runtime
+
+The separate `mei-majorana` executable is built from the MIT-licensed
+[SyzygyResearch Mach fork of llama.cpp](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba).
+The distribution includes its license and dependency notices in `NOTICE.md`.
+[Majorana 1 weights](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF)
+download separately when requested.

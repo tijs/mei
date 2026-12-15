@@ -17,6 +17,7 @@ MLX_EMBEDDED_NOTICES = {
     "mlx/3rdparty/pocketfft.h": (b"This file is part", b"*/"),
 }
 BORINGSSL_REVISIONS = {
+    "f4fa657fc07c4a3741fc0bfd03905d7c84d147af",
     "0226f30467f540a3f62ef48d453f93927da199b6",
     "8eb25be6fa18d475291122887a7bccd3762ff236",
 }

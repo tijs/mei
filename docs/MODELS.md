@@ -1,10 +1,11 @@
 # Choosing a model
 
-Run `mei setup` to see which models fit your Mac right now. Mei saves your choice after confirmation. Run `mei` to start the server. All four models accept text and support tool calls.
+Run `mei setup` to see which models fit your Mac right now. Mei saves your choice after confirmation. Run `mei` to start the server. All five models accept text. Choose a model other than Majorana if you need tool calls.
 
 | Model | Setup tier | Use it for | Profile |
 | --- | --- | --- | --- |
 | Gemma 4 E4B | 16 GB | Short drafts and everyday chat | `gemma-4-e4b-4bit` |
+| Majorana 1 | 16 GB | Reasoning and code questions | `majorana-1` |
 | Groot | 32 GB | Local assistants and tool workflows with room for other apps | `groot-19b-a3b-text` |
 | Inkling 2 Mini | 32 GB | Writing and tool calls with the [vocabulary Q4 bundle](INKLING.md) | `inkling-2-mini-mei-q4` |
 | Qwen4 | 32 GB | Reasoning and code with an SSD-backed lookup table | `qwen4-35b-a3b-text` |
@@ -12,6 +13,30 @@ Run `mei setup` to see which models fit your Mac right now. Mei saves your choic
 For strict JSON schemas, use Gemma, Groot or Qwen4. See [the comparison](https://mei.computer/#benchmarks) for task results and sample animations.
 
 Use `mei pull <profile> --dry-run` to inspect the exact download. The [model manifest](../configs/model-lineup.json) lists pinned revisions. A local `--model-dir` must contain one of the supported bundles. If an earlier saved model is unavailable, run `mei setup` to select a replacement. Existing downloads stay on disk.
+
+## Majorana 1
+
+[Majorana 1](https://huggingface.co/SyzygyResearch/Majorana-1) is a lossy compression
+of Inkling 2 Mini. Try it for reasoning and code questions when you can wait for an
+answer. Gemma leaves more memory for other apps. Both 16 GB recommendations are
+estimates from a 32 GiB M1 Max. Mei checks for 9 GiB available before starting Majorana.
+
+```sh
+mei pull majorana-1
+mei setup --model majorana-1
+mei
+```
+
+Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b)
+(5.71 GB) and verifies its SHA-256 before launching. The separate
+[Metal runtime](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba)
+ships with Mei. No model conversion or extra service is required.
+
+Use `majorana-1` with local chat or streaming at `http://127.0.0.1:8024/v1`.
+The maximum window is 8,192 tokens including the reply. Saved setup can select a
+smaller window. This profile supports one active chat, loopback only. The MLX
+cache options, scheduler, and request logging do not apply. Use one of the
+other profiles for tool calls. See [API scope](OPENAI-COMPATIBILITY.md).
 
 ## Gemma 4 E4B 4-bit
 

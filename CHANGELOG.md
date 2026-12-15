@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.0] - 2026-12-15
+
+- Added [Majorana 1](docs/RELEASE-1.1.0.md) as a second expected fit for 16 GB Macs. The bundled Metal helper supports local text chat and streaming. Run `mei pull majorana-1` and `mei setup --model majorana-1` to try it.
+- Updated 13 Swift dependencies, including SwiftNIO and Swift Crypto. The vMLX pin and existing defaults stay the same.
+
 ## [1.0.2] - 2026-12-15
 
 - [Gemma now reserves answer space automatically](docs/RELEASE-1.0.2.md) for plain chat with thinking enabled. Remove `--gemma-thinking-limit` from launch scripts. Across 100 mixed requests, strict matches rose from 50 to 59 and empty replies fell from 26 to 12.

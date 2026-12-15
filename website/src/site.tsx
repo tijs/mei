@@ -44,6 +44,7 @@ function ModelOption({ model }: { model: (typeof models)[number] }) {
       <p class="model-size">{model.fullName}</p>
       <p class="model-description">{model.description}</p>
       <div class="model-links">
+        {model.id === "majorana" && <a href="https://huggingface.co/SyzygyResearch/Majorana-1">Majorana model card ↗</a>}
         <a href={`https://huggingface.co/${model.repo}`}>Preparation notes ↗</a>
         <a href={`https://huggingface.co/${model.repo}/tree/${model.revision}`}>Files used by Mei ↗</a>
       </div>
@@ -159,7 +160,7 @@ function Page({ base }: { base: string }) {
               <div>
                 <h2 id="models-title">Recommended models</h2>
               </div>
-              <p>One recommended option for a 16 GB Mac, plus three choices for Macs with 32 GB of memory or more.</p>
+              <p>On a 16 GB Mac, start with Gemma or try Majorana for reasoning. Three more choices are available on Macs with 32 GB or more.</p>
             </div>
             <p class="model-section-links">
               <a href="#context">Set up Mei ↗</a>{" · "}
@@ -213,8 +214,8 @@ function Page({ base }: { base: string }) {
             </div>
             <div class="engine-copy">
               <p>
-                Mei is written in Swift and uses MLX through vMLX to run models
-                on Apple Silicon. Each server process loads one model and
+                Mei is written in Swift and uses MLX through vMLX on Apple Silicon.
+                Majorana uses the Mach fork of llama.cpp on Metal. Each server process loads one model and
                 responds to HTTP requests from your app.
               </p>
               <p>

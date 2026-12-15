@@ -139,10 +139,14 @@ assert test $? -eq 0
 # --- company Metal companions follow the binary --------------------------
 section "colocated mlx.metallib companion copied + idempotent"
 SRC2=$(new_tmp); make_stub "$SRC2"; printf 'MTLB-stub' > "$SRC2/mlx.metallib"; printf 'src: stub\n' > "$SRC2/mlx.metallib.provenance"
+cp -p "$SRC2/mei" "$SRC2/mei-majorana"
+printf 'swift-stub' > "$SRC2/libswiftCompatibilitySpan.dylib"
 P=$(new_tmp)/prefix
 trap 'rm -rf "$SRC2"' EXIT
 "$INSTALLER" --prefix "$P" --binary "$SRC2/mei" >/dev/null 2>&1
 assert test $? -eq 0
+assert test -x "$P/mei-majorana"
+assert cmp "$SRC2/libswiftCompatibilitySpan.dylib" "$P/libswiftCompatibilitySpan.dylib"
 assert test -f "$P/mlx.metallib"
 assert test -f "$P/mlx.metallib.provenance"
 # idempotent: rerun does not error

@@ -5,11 +5,12 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.0.2"
+    public static let version = "1.1.0"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
+    internal var isMajorana = false
     internal var isGemma = false
     /// Set when --served-model-id was omitted so startup can report the ID
     /// derived from the selected model or bundle directory.
@@ -450,7 +451,8 @@ public extension ServerConfig {
                 throw ConfigError.invalidValue("unknown model '\(selectedModel)'; run mei setup or choose from \(ModelPull.names.joined(separator: ", "))")
             }
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
-            let configPath = URL(fileURLWithPath: directory).appendingPathComponent("config.json").path
+            let marker = artifact.name == Majorana.name ? Majorana.file : "config.json"
+            let configPath = URL(fileURLWithPath: directory).appendingPathComponent(marker).path
             guard FileManager.default.isReadableFile(atPath: configPath) else {
                 throw ConfigError.invalidValue("model '\(selectedModel)' is missing from \(directory); run mei pull \(artifact.name)")
             }
@@ -477,6 +479,14 @@ public extension ServerConfig {
         config.servedModelID = resolvedServedModelID
 
         let modelURL = URL(fileURLWithPath: modelDirectory)
+        if selectedModel == Majorana.name || (selectedModel == nil
+            && FileManager.default.fileExists(atPath: modelURL.appendingPathComponent(Majorana.file).path)
+            && !FileManager.default.fileExists(atPath: modelURL.appendingPathComponent("config.json").path)) {
+            let selection = selectedModel == Majorana.name && saved?.defaultModel == Majorana.name ? saved?.setup : nil
+            try Majorana.configure(&config, arguments: arguments, saved: selection,
+                                   explicitContext: contextCapExplicit)
+            return config
+        }
         config.isGemma = GemmaProfile.recognized(directory: modelURL)
         if selectedModel == GemmaProfile.name, !GemmaProfile.isComplete(directory: modelURL) {
             throw ConfigError.invalidValue("Incomplete Gemma checkpoint. Run mei pull \(GemmaProfile.name)")
@@ -683,8 +693,12 @@ public extension ServerConfig {
     Fetching a model:
       mei pull <model> [--dest DIR] [--dry-run]
                              Download the exact repo and revision Mei uses for
-                             the named model, then verify the weights are
-                             naturally aligned. Uses the `hf` CLI.
+                             the named model and verify its files. Uses the `hf` CLI.
+
+    Majorana 1:
+      Local text chat only. Uses the bundled Mach server on 127.0.0.1.
+      Supports model selection, --port, --context-cap (512–8192) and
+      --max-tokens (default reply length). MLX controls do not apply.
 
       --model-profile NAME   Override automatic measured model settings (none disables):
                              \(ModelTuningRegistry.names.joined(separator: " | "))

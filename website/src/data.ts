@@ -25,6 +25,18 @@ export const starterModel = {
 export const models = [
   starterModel,
   {
+    id: "majorana",
+    family: "inkling",
+    name: "Majorana 1",
+    variant: "Majorana 1",
+    tier: 16,
+    fullName: "Compressed Inkling 2 Mini · text chat",
+    profile: "majorana-1",
+    repo: "SyzygyResearch/Majorana-1-GGUF",
+    revision: "7da69d7a02d071572d62d180af196205fa15861b",
+    description: "Try Majorana for step-by-step reasoning and code questions. It takes more time and memory than Gemma and uses a separate Metal runtime included with Mei.",
+  },
+  {
     id: "inkling-vocab-q4",
     family: "inkling",
     name: "Inkling 2 Mini Mei vocabulary Q4",
