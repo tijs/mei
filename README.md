@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.1.3](https://github.com/tijs/mei/releases/tag/v1.1.3) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.1.4](https://github.com/tijs/mei/releases/tag/v1.1.4) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.1.3 installer](https://github.com/tijs/mei/releases/download/v1.1.3/mei-1.1.3-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.1.4 installer](https://github.com/tijs/mei/releases/download/v1.1.4/mei-1.1.4-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).

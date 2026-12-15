@@ -50,6 +50,11 @@ mei setup --model gemma-4-e4b-4bit
 mei
 ```
 
+When an app requests thinking in plain chat, Mei automatically leaves room
+for the answer if at least 256 reply tokens are available. This check runs
+with prefix caching off and skips tool calls and structured output. It does
+not enable thinking. See the [timing and output checks](RELEASE-1.1.4.md).
+
 The [pinned MLX Community bundle](https://huggingface.co/mlx-community/gemma-4-e4b-it-4bit/tree/475b9088d29754a3379866cf5aeb6b41acd313c2)
 downloads 5,179,241,512 bytes (4.82 GiB) and is governed by the
 [Gemma terms](https://ai.google.dev/gemma/terms). Mei loads the language model.

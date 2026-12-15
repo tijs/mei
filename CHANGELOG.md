@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.4] - 2026-12-15
+
+- [Faster thinking requests on Gemma 4 E4B](docs/RELEASE-1.1.4.md). Mei can check previously generated tokens while the GPU works on the next one. Across 68 eligible requests on a 32 GiB M1 Max, total response time fell from 532 to 517 seconds. All 100 tested seeded replies matched Mei 1.1.3.
+
 ## [1.1.3] - 2026-12-15
 
 - [Reuse disk caches after restarting with a linked model directory](docs/RELEASE-1.1.3.md). Mei used to save another copy of the same conversation data each time it started through a symbolic link. In a 12-request Qwen4 replay, the restarted server took 26 seconds instead of 67 and avoided 2.09 GB of duplicate cache data. This affects explicit persistent caches on local APFS volumes.

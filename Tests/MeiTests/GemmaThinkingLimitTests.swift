@@ -1,3 +1,4 @@
+import MLX
 import XCTest
 @testable import MeiCore
 
@@ -34,5 +35,44 @@ final class GemmaThinkingLimitTests: XCTestCase {
                 XCTAssertFalse(limit.shouldClose)
             }
         }
+    }
+
+    func testPipelinedSamplesMatchImmediateDecisionsAtEveryPosition() {
+        let open = GemmaThinkingLimit.open
+        let close = GemmaThinkingLimit.close
+        let ordinary = 42
+        for limit in [1, 2, 3, 224, 448, 960] {
+            for closeAt in Set([1, 2, max(1, limit - 1), limit, limit + 1, limit + 2]) {
+                var ids = [open] + Array(repeating: ordinary, count: limit + 2)
+                ids[closeAt] = close
+                ids += [open, ordinary, close]
+                checkDecisions(limit: limit, ids: ids)
+            }
+        }
+        checkDecisions(limit: 3, ids: [ordinary, open, ordinary, ordinary, ordinary, close])
+    }
+
+    private func checkDecisions(limit: Int, ids: [Int]) {
+        var immediate = GemmaThinkingLimit(limit: limit)
+        var pipelined = immediate
+        for (index, id) in ids.enumerated() {
+            immediate.observe(id)
+            pipelined.didSample(token: MLXArray([Int32(id)]))
+            XCTAssertEqual(pipelined.shouldClose, immediate.shouldClose,
+                           "limit \(limit), sample \(index)")
+        }
+    }
+
+    func testPendingSamplesStayLocalToEachProcessorCopy() {
+        var natural = GemmaThinkingLimit(limit: 2)
+        natural.didSample(token: MLXArray([Int32(GemmaThinkingLimit.open)]))
+        natural.didSample(token: MLXArray([Int32(42)]))
+        var forced = natural
+        natural.didSample(token: MLXArray([Int32(GemmaThinkingLimit.close)]))
+        forced.didSample(token: MLXArray([Int32(42)]))
+        XCTAssertFalse(natural.shouldClose)
+        XCTAssertTrue(forced.shouldClose)
+        forced.didSample(token: MLXArray([Int32(GemmaThinkingLimit.close)]))
+        XCTAssertFalse(forced.shouldClose)
     }
 }

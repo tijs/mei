@@ -41,8 +41,33 @@ struct GemmaThinkingLimit: LogitProcessor {
         return MLX.where(ids .== MLXArray(Int32(Self.close)), logits, MLXArray(-Float.infinity))
     }
 
+    // TokenIterator queues one decode step before returning the preceding
+    // token. Reading the newest sample here would serialize every step.
+    // Inspect the already returned sample two positions behind instead.
+    private var older: MLXArray?
+    private var newer: MLXArray?
+
     mutating func didSample(token: MLXArray) {
         guard phase != .finished else { return }
-        observe(token.reshaped(-1)[0].item(Int.self))
+        if shouldClose {
+            observe(token.item(Int.self))
+            return
+        }
+        if let prior = older { observe(prior.item(Int.self)) }
+        older = newer
+        newer = token
+
+        // Count pending samples against the same deadline, including the
+        // open marker if we haven't inspected it yet. Resolve both before
+        // masking so a natural close at the last position always wins.
+        let pending = older == nil ? 1 : 2
+        if phase != .finished && remaining + (phase == .first ? 1 : 0) <= pending {
+            if let prior = older { observe(prior.item(Int.self)) }
+            if phase != .finished { observe(token.item(Int.self)) }
+        }
+        if phase == .finished || shouldClose {
+            older = nil
+            newer = nil
+        }
     }
 }

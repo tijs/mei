@@ -189,6 +189,12 @@ export function ExplainerPage({
               API.
             </p>
             <p>
+              When an app asks Gemma to think before answering, Mei can leave
+              room for the answer automatically. It checks earlier tokens while
+              the GPU generates the next one. This works in plain chat with
+              at least 256 reply tokens available and prefix caching off.
+            </p>
+            <p>
               If you keep models on an external APFS drive, you can link the
               whole model folder into Mei’s model directory. With a persistent
               cache, Mei can reuse work after a restart when the files still
