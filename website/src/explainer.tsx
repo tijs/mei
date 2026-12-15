@@ -201,6 +201,11 @@ export function ExplainerPage({
               match. Keep that cache private because it contains conversation
               data.
             </p>
+            <p>
+              If your app asks Mei to discourage repetition, a cache hit still
+              counts recent words from the prompt. Mei can reuse the earlier
+              work without losing track of those words.
+            </p>
           </section>
           <section
             class="explainer-section explainer-prose"

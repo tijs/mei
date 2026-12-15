@@ -799,6 +799,10 @@ public actor Engine {
                 input, tokens: tokens, coordinator: container.cacheCoordinator,
                 parameters: parameters, model: model, raw: raw, structured: structuredPlan != nil,
                 history: history)
+            if coordinator != nil {
+                processor = PromptPenaltyWindow.attach(
+                    to: &parameters, tokens: tokens, constraint: processor)
+            }
             iterator = try TokenIterator(
                 input: routed,
                 model: model,

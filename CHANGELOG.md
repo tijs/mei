@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.5] - 2026-12-15
+
+- [Keep repetition penalties consistent on cache hits](docs/RELEASE-1.1.5.md). Mei used to count only the uncached part of some prompts. With the fix, all 128 tested retries on Gemma and Groot matched the first response, up from 100. No settings changes are needed.
+
 ## [1.1.4] - 2026-12-15
 
 - [Faster thinking requests on Gemma 4 E4B](docs/RELEASE-1.1.4.md). Mei can check previously generated tokens while the GPU works on the next one. Across 68 eligible requests on a 32 GiB M1 Max, total response time fell from 532 to 517 seconds. All 100 tested seeded replies matched Mei 1.1.3.
