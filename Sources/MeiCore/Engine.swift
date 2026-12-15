@@ -315,13 +315,16 @@ public actor Engine {
         // (bytes), apply it before the allocator starts seeing load traffic.
         applyExplicitMemoryLimits(config)
         let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config)
-        let container = try await loadModelContainer(
-            from: directory,
-            using: #huggingFaceTokenizerLoader(),
-            configuration: modelConfiguration,
-            loadConfiguration: config.modelLoadConfiguration,
-            factory: profile.name == GemmaProfile.name ? LLMModelFactory.shared : nil
-        )
+        let textOnly = profile.name == GemmaProfile.name && GemmaTextLoad.canSkipMedia(in: directory)
+        let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
+            try await loadModelContainer(
+                from: directory,
+                using: #huggingFaceTokenizerLoader(),
+                configuration: modelConfiguration,
+                loadConfiguration: config.modelLoadConfiguration,
+                factory: profile.name == GemmaProfile.name ? LLMModelFactory.shared : nil
+            )
+        }
         let environment = ProcessInfo.processInfo.environment
         if config.selectedQwen4JANGHTPreset, ProcessInfo.processInfo.physicalMemory >= 32 << 30,
            environment["VMLX_QWEN4_PLE_WARM"] == nil, environment["VMLX_QWEN4_PLE_NOCACHE"] == nil {

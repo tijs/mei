@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.1] - 2026-12-15
+
+- [Gemma 4 E4B skips unused image and audio weights at startup](docs/RELEASE-1.1.1.md). On a 32 GiB M1 Max with external storage, peak MLX allocation during loading fell by 589 MiB and the server was ready 4.6 seconds sooner on average. Active memory after loading stayed the same. No settings or model downloads need to change.
+
 ## [1.1.0] - 2026-12-15
 
 - Added [Majorana 1](docs/RELEASE-1.1.0.md) as a second expected fit for 16 GB Macs. The bundled Metal helper supports local text chat and streaming. Run `mei pull majorana-1` and `mei setup --model majorana-1` to try it.

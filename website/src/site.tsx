@@ -270,7 +270,8 @@ function Page({ base }: { base: string }) {
                 <span class="step-number">02</span>
                 <h3>Download and set up Gemma</h3>
                 <p>
-                  This example uses Gemma 4 E4B, a smaller text model.
+                  Mei uses Gemma 4 E4B for text and skips the image and audio
+                  weights at startup.
                   Install the Hugging Face download tool first. If
                   you already have the <code>hf</code> command, skip that first
                   block.

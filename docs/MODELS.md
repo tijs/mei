@@ -53,6 +53,8 @@ mei
 The [pinned MLX Community bundle](https://huggingface.co/mlx-community/gemma-4-e4b-it-4bit/tree/475b9088d29754a3379866cf5aeb6b41acd313c2)
 downloads 5,179,241,512 bytes (4.82 GiB) and is governed by the
 [Gemma terms](https://ai.google.dev/gemma/terms). Mei loads the language model.
+The download includes image and audio weights. Mei recognizes the bundled
+layout and skips those weights at startup. Your existing download still works.
 After load, the MLX allocator reported 4.02 GiB active on the tested host.
 
 **Expected fit on 16 GB.** Runs on a 32 GiB M1 Max with macOS 27.2.1
