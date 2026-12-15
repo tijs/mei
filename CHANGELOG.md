@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.0.1] - 2026-12-15
+
+- Added an optional [Gemma 4 E4B thinking limit](docs/RELEASE-1.0.1.md) for plain chat. A long reasoning phase could use up the reply budget before an answer appeared. On 12 prompts tested with two seeds each, a 448-token thinking limit reduced empty answers from 14 to zero and raised exact matches from 9 to 15 out of 24. Existing settings stay unchanged.
+
 ## [1.0.0] - 2026-12-13
 
 - Mei now supports four text models. Setup recommends Gemma 4 E4B on 16 GB Macs and adds Groot, Inkling 2 Mini vocabulary Q4 and Qwen4 on 32 GB Macs with enough free memory.

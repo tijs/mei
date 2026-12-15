@@ -1,0 +1,130 @@
+[
+  {
+    "prompt": "In het magazijn ligt de blauwe doos direct links van de groene. Rechts van de groene staat de rode, en verder zijn er geen dozen. Welke kleur staat links van de middelste? Antwoord met één Nederlands bijvoeglijk naamwoord in de onverbogen vorm, in kleine letters.",
+    "expected": "blauw",
+    "seeds": [
+      1152,
+      2152
+    ]
+  },
+  {
+    "prompt": "Ayer Alba prestó a Noé la novela que le había regalado Paz. Hoy Noé se la devolvió. ¿Quién tiene ahora la novela? Responde solo con el nombre.",
+    "expected": "Alba",
+    "seeds": [
+      1153,
+      2153
+    ]
+  },
+  {
+    "prompt": "Un atelier commence à 14 h 35 et dure 95 minutes, pause incluse. Notez uniquement l'heure de fin au format HH:MM.",
+    "expected": "16:10",
+    "seeds": [
+      1154,
+      2154
+    ]
+  },
+  {
+    "prompt": "Der Bus fährt jeweils um 09:05, 09:25, 09:45 und 10:05. Ich komme um 09:20 an und brauche mindestens sieben Minuten zum Umsteigen. Welche Abfahrt kann ich als erste erreichen? Antworte nur im Format HH:MM.",
+    "expected": "09:45",
+    "seeds": [
+      1155,
+      2155
+    ]
+  },
+  {
+    "prompt": "What does Python 3 print? Reply with only the JSON array of integers, no markdown.\na = [11, 7, 9, 8, 13, 12, 2]\nprint(a[1::2][::-1])",
+    "expected": [
+      12,
+      8,
+      7
+    ],
+    "seeds": [
+      1156,
+      2156
+    ]
+  },
+  {
+    "prompt": "What does Python 3 print? Reply with only the JSON array of integers, no markdown.\na = [9, 7, 15, 14, 6, 11, 16]\nprint([sum(a[:i]) for i in (0, 2, 4)])",
+    "expected": [
+      0,
+      16,
+      45
+    ],
+    "seeds": [
+      1157,
+      2157
+    ]
+  },
+  {
+    "prompt": "What does Python 3 print? Reply with only the JSON array of integers, no markdown.\na = [6, 14, 7, 15, 9, 13, 4]\nprint([x % 5 for x in a if x % 2])",
+    "expected": [
+      2,
+      0,
+      4,
+      3
+    ],
+    "seeds": [
+      1158,
+      2158
+    ]
+  },
+  {
+    "prompt": "What does Python 3 print? Reply with only the JSON array of integers, no markdown.\na = [5, 6, 11, 16, 13, 8, 12]\nprint(sorted(a, key=lambda x: x % 3)[:4])",
+    "expected": [
+      6,
+      12,
+      16,
+      13
+    ],
+    "seeds": [
+      1159,
+      2159
+    ]
+  },
+  {
+    "prompt": "Among ready items, find the third smallest ref. Reply only with a JSON object with its ref and shelf, no markdown.\n[{\"ref\":\"Z325\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z618\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z671\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z541\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z293\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z569\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z404\",\"shelf\":\"F\",\"ready\":false},{\"ref\":\"Z277\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z762\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z507\",\"shelf\":\"H\",\"ready\":true}]",
+    "expected": {
+      "ref": "Z507",
+      "shelf": "H"
+    },
+    "seeds": [
+      1160,
+      2160
+    ]
+  },
+  {
+    "prompt": "Regardless of ready status, return shelf names in the order [\"Z587\", \"Z912\", \"Z831\"]. Reply only with a JSON string array, no markdown.\n[{\"ref\":\"Z210\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z681\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z912\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z639\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z290\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z949\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z831\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z510\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z966\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z985\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z476\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z587\",\"shelf\":\"F\",\"ready\":false},{\"ref\":\"Z141\",\"shelf\":\"H\",\"ready\":false}]",
+    "expected": [
+      "F",
+      "J",
+      "J"
+    ],
+    "seeds": [
+      1161,
+      2161
+    ]
+  },
+  {
+    "prompt": "Among ready items, find the third smallest ref. Reply only with a JSON object with its ref and shelf, no markdown.\n[{\"ref\":\"Z694\",\"shelf\":\"F\",\"ready\":false},{\"ref\":\"Z192\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z661\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z155\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z654\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z835\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z531\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z665\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z315\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z687\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z559\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z232\",\"shelf\":\"H\",\"ready\":false},{\"ref\":\"Z459\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z212\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z679\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z670\",\"shelf\":\"J\",\"ready\":false}]",
+    "expected": {
+      "ref": "Z212",
+      "shelf": "H"
+    },
+    "seeds": [
+      1162,
+      2162
+    ]
+  },
+  {
+    "prompt": "Regardless of ready status, return shelf names in the order [\"Z184\", \"Z893\", \"Z325\"]. Reply only with a JSON string array, no markdown.\n[{\"ref\":\"Z430\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z768\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z893\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z652\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z569\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z801\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z491\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z911\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z481\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z325\",\"shelf\":\"H\",\"ready\":false},{\"ref\":\"Z979\",\"shelf\":\"F\",\"ready\":false},{\"ref\":\"Z719\",\"shelf\":\"H\",\"ready\":true},{\"ref\":\"Z239\",\"shelf\":\"F\",\"ready\":false},{\"ref\":\"Z700\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z692\",\"shelf\":\"F\",\"ready\":true},{\"ref\":\"Z520\",\"shelf\":\"J\",\"ready\":false},{\"ref\":\"Z966\",\"shelf\":\"J\",\"ready\":true},{\"ref\":\"Z184\",\"shelf\":\"H\",\"ready\":false},{\"ref\":\"Z540\",\"shelf\":\"F\",\"ready\":true}]",
+    "expected": [
+      "H",
+      "J",
+      "H"
+    ],
+    "seeds": [
+      1163,
+      2163
+    ]
+  }
+]

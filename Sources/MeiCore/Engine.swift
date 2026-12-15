@@ -778,6 +778,16 @@ public actor Engine {
         let restoreBox = RestoreBox()
         let logProgress = self.config.logRequests
         let iterationStart = Date()
+        var processor: (any LogitProcessor)? = structuredPlan?.processor
+        if let limit = config.gemmaThinkingLimit, !raw, tools == nil, structuredPlan == nil,
+           placement.reply > 2, limit < placement.reply - 2 {
+            let tokenizer = await container.tokenizer
+            guard tokenizer.convertTokenToId("<|channel>") == GemmaThinkingLimit.open,
+                  tokenizer.convertTokenToId("<channel|>") == GemmaThinkingLimit.close else {
+                throw EngineError.generationFailed("Gemma channel tokens do not match this tokenizer")
+            }
+            processor = GemmaThinkingLimit(limit: limit)
+        }
         let iterator: TokenIterator
         do {
             let (routed, coordinator) = cacheRoute(
@@ -797,7 +807,7 @@ public actor Engine {
                     }
                     restoreBox.observe(progress)
                 },
-                additionalProcessor: structuredPlan?.processor,
+                additionalProcessor: processor,
                 activeSpillPrefixCache: spillPrefixCache)
         } catch {
             throw spillPreparationError(error, placement: placement)

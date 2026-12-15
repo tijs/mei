@@ -11,6 +11,8 @@ test("installation links to the latest release and model examples use setup", as
   assert.ok(html.includes('href="https://github.com/tijs/mei#get-started"'));
   const install = html.split('id="get-started"')[1];
   assert.ok(install.includes(latestReleaseUrl));
+  assert.ok(install.includes("signed macOS installer"));
+  assert.ok(install.includes("docs/RELEASE-1.0.1.md"));
   assert.doesNotMatch(install, /Mei \d+\.\d+\.\d+|releases\/download\/v/);
   for (const model of models) {
     const card = html.split(`<article class="model" id="${model.id}">`)[1]?.split("</article>")[0];

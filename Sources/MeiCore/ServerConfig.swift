@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.0.0"
+    public static let version = "1.0.1"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
@@ -63,6 +63,8 @@ public struct ServerConfig: Sendable {
     public var frequencyPenalty: Float? = nil
     /// Emit reasoning_content for models that return a reasoning channel.
     public var emitReasoning: Bool = true
+    /// Optional token ceiling inside the first generated Gemma thought channel.
+    var gemmaThinkingLimit: Int?
     /// nil = template default (Qwen3.5 templates default to thinking ON).
     public var enableThinking: Bool? = nil
     public var reasoningEffort: String? = nil
@@ -323,6 +325,10 @@ public extension ServerConfig {
                 config.frequencyPenalty = try parseFloat(flag, value())
             case "--emit-reasoning":
                 config.emitReasoning = try parseBool(flag, value())
+            case "--gemma-thinking-limit":
+                let limit = try parseInt(flag, value())
+                guard limit > 0 else { throw ConfigError.invalidValue("--gemma-thinking-limit must be positive") }
+                config.gemmaThinkingLimit = limit
             case "--enable-thinking":
                 config.enableThinking = try parseBool(flag, value())
             case "--reasoning-effort":
@@ -660,6 +666,11 @@ public extension ServerConfig {
         guard config.prefixCacheLimitBytes > 0 else {
             throw ConfigError.invalidValue("--prefix-cache-limit-bytes must be > 0")
         }
+        if config.gemmaThinkingLimit != nil {
+            guard config.isGemma, config.enableThinking == true, !config.cacheReuse else {
+                throw ConfigError.invalidValue("--gemma-thinking-limit requires Gemma 4 E4B, --enable-thinking true and --cache-mode off")
+            }
+        }
         try config.applyInklingGenerationDefaults()
         return config
     }
@@ -708,6 +719,7 @@ public extension ServerConfig {
 
     Reasoning:
       --emit-reasoning BOOL     Expose reasoning_content (default true)
+      --gemma-thinking-limit N  Limit initial Gemma thought tokens in plain chat (thinking on, cache off)
       --enable-thinking BOOL    Force template enable_thinking (nil = template default)
       --reasoning-effort LEVEL  Model-specific level. Qwen4 accepts off (or none), low, high, xhigh.
 

@@ -260,8 +260,8 @@ function Page({ base }: { base: string }) {
                 </p>
                 <Code label="Install Mei">{"brew install tijs/tap/mei"}</Code>
                 <p class="small">
-                  For a manual install, get the Apple Silicon archive and its SHA-256 checksum
-                  from the <a href={latestReleaseUrl}>latest release ↗</a>. Verify the checksum,
+                  Choose the signed macOS installer or the Apple Silicon archive and its SHA-256 checksum
+                  from the <a href={latestReleaseUrl}>latest release ↗</a>. For the archive, verify the checksum,
                   unpack the archive and run <code>bin/mei</code> from the bundle.
                 </p>
               </article>
@@ -324,6 +324,7 @@ function Page({ base }: { base: string }) {
                 <dt>Coding and tools</dt><dd>For code, logs, or a coding assistant. Keep more recent tool results and leave room for longer replies.</dd>
                 <dt>Long documents</dt><dd>For summarizing or asking about long text. Give the document more room and keep the reply shorter.</dd>
               </dl>
+              <p>If Gemma spends the whole reply thinking, <a href={`${github}/blob/main/docs/RELEASE-1.0.1.md`}>limit its thinking tokens ↗</a> to leave room for the answer.</p>
               <p>Setup shows the model ID and limits to use in your client. If a model needs downloading, setup prints the command. <a href={`${github}/blob/main/docs/RUNTIME-POLICIES.md#choose-a-context-limit`}>Advanced context settings ↗</a></p>
             </section>
             <div class="start-links">
