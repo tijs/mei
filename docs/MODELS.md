@@ -32,7 +32,9 @@ Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Major
 [Metal runtime](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba)
 ships with Mei. No model conversion or extra service is required.
 Mei lets the helper’s CPU workers sleep between jobs while the GPU works.
-See the [chat and CPU measurements](RELEASE-1.1.7.md).
+After a reply, the helper stops asking Metal to keep memory ready sooner.
+The server stays loaded. See the [chat](RELEASE-1.1.7.md) and
+[idle CPU measurements](RELEASE-1.1.9.md).
 
 Allow room in the reply for reasoning. With a short output limit, Majorana can
 use the entire allowance before it returns visible text. For quick replies

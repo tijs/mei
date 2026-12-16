@@ -56,6 +56,15 @@ enum Majorana {
         config.isMajorana = true
     }
 
+    static func environment(_ parent: [String: String]) -> [String] {
+        let inherited = ["HOME", "TMPDIR", "LANG"].compactMap { key in
+            parent[key].map { key + "=" + $0 }
+        }
+        // Mach renews Metal residency every few milliseconds and resets
+        // its countdown on GPU work. Shorten the idle tail from 180 seconds.
+        return inherited + ["GGML_METAL_RESIDENCY_KEEP_ALIVE_S=5"]
+    }
+
     static func arguments(_ config: ServerConfig) -> [String] {
         let model = URL(fileURLWithPath: config.modelDirectory).appendingPathComponent(file)
         return ["-m", model.path, "--host", "127.0.0.1", "--port", String(config.port),
@@ -91,9 +100,7 @@ extension ServerConfig {
         // Replace the process so signals still reach the sole server. Pass no
         // inherited runtime options, proxy settings or download credentials.
         let args = [helper.path] + Majorana.arguments(self)
-        let environment = ["HOME", "TMPDIR", "LANG"].compactMap { key in
-            ProcessInfo.processInfo.environment[key].map { key + "=" + $0 }
-        }
+        let environment = Majorana.environment(ProcessInfo.processInfo.environment)
         var argv = args.map { strdup($0) } + [nil]
         var envp = environment.map { strdup($0) } + [nil]
         defer { for pointer in argv + envp { free(pointer) } }

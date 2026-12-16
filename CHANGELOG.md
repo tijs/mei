@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.9] - 2026-12-16
+
+- [Lower idle CPU use for Majorana](docs/RELEASE-1.1.9.md). Mei shortens the time the helper repeatedly asks Metal to keep memory ready between requests. The server stays loaded. Existing settings and downloads still work.
+
 ## [1.1.8] - 2026-12-16
 
 - [Faster preparation for long Gemma conversations](docs/RELEASE-1.1.8.md). Mei tracks the previous speaker while formatting the chat, saving work on each follow-up. Your existing download and settings still work.

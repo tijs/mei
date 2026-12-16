@@ -16,6 +16,15 @@ final class MajoranaTests: XCTestCase {
         }
     }
 
+    func testHelperHasShortResidencyWindowAndOnlyInheritsAllowedValues() {
+        let setting = "GGML_METAL_RESIDENCY_KEEP_ALIVE_S"
+        XCTAssertEqual(Majorana.environment([:]), [setting + "=5"])
+        let parent = ["LANG": "nl_NL.UTF-8", "HOME": "/tmp/test home", "TMPDIR": "/tmp/work",
+                      "HF_TOKEN": "unused", "GGML_METAL_NO_RESIDENCY": "1", setting: "180"]
+        XCTAssertEqual(Majorana.environment(parent),
+                       ["HOME=/tmp/test home", "TMPDIR=/tmp/work", "LANG=nl_NL.UTF-8", setting + "=5"])
+    }
+
     func testSavedAndExplicitLaunch() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let model = root.appendingPathComponent(Majorana.name)
