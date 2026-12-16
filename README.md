@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.1.6](https://github.com/tijs/mei/releases/tag/v1.1.6) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.1.7](https://github.com/tijs/mei/releases/tag/v1.1.7) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.1.6 installer](https://github.com/tijs/mei/releases/download/v1.1.6/mei-1.1.6-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.1.7 installer](https://github.com/tijs/mei/releases/download/v1.1.7/mei-1.1.7-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -143,6 +143,9 @@ alternative for reasoning. It needs more time and memory than Gemma and
 uses a bundled Metal helper for local chat. Both are expected fits based
 on a 32 GiB M1 Max. Free memory matters too. See [model details](docs/MODELS.md)
 and [compare task scores and animations](https://mei.computer/#benchmarks).
+
+Majorana’s CPU workers now sleep between jobs while the GPU works. Your existing
+model and setup still work. See the [chat and CPU measurements](docs/RELEASE-1.1.7.md).
 
 On an M1 Max with at least 32 GiB of memory, Mei can speed up follow-up
 questions in two recent Gemma chats. With the default 8K setup it keeps

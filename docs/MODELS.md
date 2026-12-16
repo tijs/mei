@@ -31,6 +31,12 @@ Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Major
 (5.71 GB) and verifies its SHA-256 before launching. The separate
 [Metal runtime](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba)
 ships with Mei. No model conversion or extra service is required.
+Mei lets the helper’s CPU workers sleep between jobs while the GPU works.
+See the [chat and CPU measurements](RELEASE-1.1.7.md).
+
+Allow room in the reply for reasoning. With a short output limit, Majorana can
+use the entire allowance before it returns visible text. For quick replies
+under a tight limit, start with Gemma.
 
 Use `majorana-1` with local chat or streaming at `http://127.0.0.1:8024/v1`.
 The maximum window is 8,192 tokens including the reply. Saved setup can select a

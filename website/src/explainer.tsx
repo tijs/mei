@@ -189,6 +189,12 @@ export function ExplainerPage({
               API.
             </p>
             <p>
+              Majorana uses a separate helper that ships with Mei. Its CPU
+              workers can sleep while the GPU works on your reply, leaving
+              more CPU time for other apps. Majorana can spend some of the
+              reply budget on reasoning before you see an answer.
+            </p>
+            <p>
               When an app asks Gemma to think before answering, Mei can leave
               room for the answer automatically. It checks earlier tokens while
               the GPU generates the next one. This works in plain chat with

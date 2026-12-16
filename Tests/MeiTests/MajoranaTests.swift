@@ -37,6 +37,14 @@ final class MajoranaTests: XCTestCase {
         let explicit = try parse(["--model-dir", model.path, "--port", "8031", "--max-tokens", "700"])
         XCTAssertEqual(explicit.contextCap, 8192)
         XCTAssertEqual(explicit.maxTokensDefault, 700)
+        for config in [saved, explicit] {
+            let launch = Majorana.arguments(config)
+            let index = try XCTUnwrap(launch.firstIndex(of: "--poll"))
+            XCTAssertEqual(launch.dropFirst(index + 1).first, "0")
+            XCTAssertEqual(launch.filter { $0 == "--poll" }.count, 1)
+            XCTAssertFalse(launch.contains("--threads-batch"))
+        }
+        XCTAssertThrowsError(try parse(["--model", Majorana.name, "--poll", "50"]))
         let args = Majorana.arguments(explicit)
         for option in ["--offline", "--no-webui", "--no-slots", "--no-cache-prompt",
                        "--cors-origins", "localhost", "--no-ui-mcp-proxy", "8031", "700"] {

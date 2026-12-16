@@ -62,6 +62,9 @@ enum Majorana {
                 "--alias", config.servedModelID, "-ngl", "99", "-fa", "on",
                 "-c", String(config.contextCap), "-n", String(config.maxTokensDefault),
                 "-np", "1", "-b", "512", "-ub", "256", "--threads", "4",
+                // The pinned helper alternates CPU and Metal work. Let its CPU
+                // workers sleep between jobs. The batch pool inherits this too.
+                "--poll", "0",
                 "--offline", "--no-webui", "--no-slots", "--no-context-shift",
                 "--cors-origins", "localhost", "--no-ui-mcp-proxy", "--no-cache-idle-slots",
                 "--no-cache-prompt", "--cache-ram", "0", "--jinja", "-lv", "2"]

@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.7] - 2026-12-16
+
+- [Lower CPU use during Majorana chat](docs/RELEASE-1.1.7.md). Mei lets idle CPU workers sleep while the GPU runs. This also shortened response times in our M1 Max tests. No settings change or new model download is needed.
+
 ## [1.1.6] - 2026-12-16
 
 - [Faster follow-ups in Gemma chats](docs/RELEASE-1.1.6.md). On an M1 Max with at least 32 GiB of memory, Mei can reuse the beginning of two recent conversations automatically. It checks the prompt tokens again after every edit.
