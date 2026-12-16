@@ -40,17 +40,18 @@ Standalone drivers live in `tools/` (authoritative copies; the
 
 ## `local-model-bench` integration
 
-The [current comparison](https://mei.computer/#benchmarks) uses the local-model-bench v9.15.0 tasks on a 32 GiB M1 Max. We ran Gemma, Inkling, Groot and Qwen4 separately on Mei 0.32.0 on December 13, 2026. We added Majorana 1 on Mei 1.1.10 on December 16. The household and Python suites used seed 17, one trial per task and prefix reuse off. Qwen4 used greedy decoding after a temperature-1 run timed out. The other completed suites used temperature 1.
+The [current comparison](https://mei.computer/#benchmarks) uses the local-model-bench v9.15.0 tasks on a 32 GiB M1 Max. We ran Gemma, Inkling, Groot and Qwen4 separately on Mei 0.32.0 on December 13, 2026. We added Majorana 1 on December 16. The household and Python suites used seed 17 and one trial per task. Only the Majorana household rerun on Mei 1.1.11 used automatic prefix reuse. Qwen4 used greedy decoding after a temperature-1 run timed out. The other completed suites used temperature 1.
 
 GiraffeBench used temperature zero and default reasoning effort. Its ten-frame captures show what the generated Three.js programs drew. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Camera movement counts, so the videos matter as much as the verdict.
 
 ### Majorana 1
 
-We ran the signed [Mei 1.1.10](https://github.com/tijs/mei/releases/tag/v1.1.10) package with the bundled Mach helper and [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b). The server used one slot, an 8,192-token context and no prompt reuse. These measurements do not establish physical 16 GB fit or general tool compatibility.
+We ran the signed [Mei 1.1.11](https://github.com/tijs/mei/releases/tag/v1.1.11) and [Mei 1.1.10](https://github.com/tijs/mei/releases/tag/v1.1.10) packages with their bundled Mach helpers and [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b). The server used one slot and an 8,192-token context. These measurements do not establish physical 16 GB fit or general tool compatibility.
 
-- **Household — 8/12.** At temperature 1, top-p 0.95 and top-k 64, multipart capture, grounded retrieval, isolation and completion intent reached the 600-second task limit. The 416.3-second mean includes all four timeouts and excludes startup. The other models’ means cover all 15 tasks.
-- **Python — incomplete.** At temperature 1 the CSV script passed visible and hidden checks, but the final reply missed the 480-second task deadline. The expense task then reached the 180-second turn limit, stopping the suite. A separate greedy run reached the same turn limit on the first task. Neither run yielded a three-task score.
-- **GiraffeBench — incomplete generation.** The 51-token prompt left 8,141 tokens for reasoning and output. Majorana used the full allowance in 959.8 seconds and stopped before returning a complete page. There was no render or motion test.
+- **Household on 1.1.11 — 11/12.** With the same weights, sampling settings and deadlines, grounded retrieval, isolation and completion intent now passed. Only multipart capture reached the 600-second limit. Mean time fell 43.8% to 233.8 seconds including that timeout. The helper reused 2,048 prompt tokens on 71 of 75 completed requests. All 66 replies available in both runs matched in reasoning, output, tool arguments and token counts after excluding random tool call IDs. The extra passes reflect finishing within the deadline. The other models’ means cover all 15 tasks.
+- **Household on 1.1.10 — 8/12.** At temperature 1, top-p 0.95 and top-k 64, multipart capture, grounded retrieval, isolation and completion intent reached the 600-second task limit. The 416.3-second mean includes all four timeouts and excludes startup.
+- **Python on 1.1.10 — incomplete.** At temperature 1 the CSV script passed visible and hidden checks, but the final reply missed the 480-second task deadline. The expense task then reached the 180-second turn limit, stopping the suite. A separate greedy run reached the same turn limit on the first task. Neither run yielded a three-task score.
+- **GiraffeBench on 1.1.10 — incomplete generation.** The 51-token prompt left 8,141 tokens for reasoning and output. Majorana used the full allowance in 959.8 seconds and stopped before returning a complete page. There was no render or motion test.
 
 ## Methodology
 

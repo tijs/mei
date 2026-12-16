@@ -75,12 +75,13 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
-  assert.ok(comparison.includes("Majorana 1 on Mei 1.1.10"));
+  assert.ok(comparison.includes("Majorana 1 on Mei 1.1.11 for household tasks and 1.1.10 for Python and GiraffeBench"));
   assert.ok(comparison.includes("Mei 0.32.0 on the same 32 GiB M1 Max"));
-  assert.ok(comparison.includes("ten-minute limit"));
-  assert.match(comparison, /Majorana 1<\/span><strong>8\/12<\/strong>/);
+  assert.ok(comparison.includes("Only multipart capture reached the ten-minute limit"));
+  assert.ok(comparison.includes("Mei 1.1.10 (8/12)"));
+  assert.match(comparison, /Majorana 1<\/span><strong>11\/12<\/strong>/);
   assert.match(comparison, /Majorana 1<\/span><strong>Incomplete<\/strong>/);
-  assert.ok(comparison.includes("416.3 s (household only)"));
+  assert.ok(comparison.includes("233.8 s (household only)"));
   assert.doesNotMatch(comparison, /null\/3|NaN|undefined/);
   assert.ok(comparison.includes("8,141 available reply tokens"));
   assert.ok(comparison.includes("Rendering and motion were untested"));
@@ -97,7 +98,7 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   assert.deepEqual(benchmarkResults.map(({ profile, household, python, meanTaskSeconds }) =>
     [profile, household, python, meanTaskSeconds]), [
     ["gemma-4-e4b-4bit", 7, 1, 44.2],
-    ["majorana-1", 8, null, null],
+    ["majorana-1", 11, null, null],
     ["inkling-2-mini-mei-q4", 11, 3, 115.8],
     ["groot-19b-a3b-text", 12, 3, 49.5],
     ["qwen4-35b-a3b-text", 11, 3, 72.4],

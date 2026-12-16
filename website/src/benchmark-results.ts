@@ -31,10 +31,10 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
   },
   {
     profile: "majorana-1",
-    household: 8,
+    household: 11,
     python: null,
     meanTaskSeconds: null,
-    meanHouseholdSeconds: 416.3,
+    meanHouseholdSeconds: 233.8,
     visualPass: null,
     visualSummary: "Generation stopped before the page was complete. Rendering and motion were untested.",
     completionTokens: 8141,
