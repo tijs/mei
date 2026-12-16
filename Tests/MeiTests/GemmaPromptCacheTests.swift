@@ -15,9 +15,9 @@ final class GemmaPromptCacheTests: XCTestCase {
 
     func testRequestScope() {
         func allowed(_ tokens: Int, raw: Bool = false, thinking: Bool = false,
-                     tools: Bool = false, structured: Bool = false) -> Bool {
+                     structured: Bool = false) -> Bool {
             GemmaPromptCache.eligible(tokens: tokens, raw: raw, thinking: thinking,
-                                      tools: tools, structured: structured)
+                                      structured: structured)
         }
         XCTAssertFalse(allowed(767))
         XCTAssertTrue(allowed(768))
@@ -25,8 +25,17 @@ final class GemmaPromptCacheTests: XCTestCase {
         XCTAssertFalse(allowed(8192))
         XCTAssertFalse(allowed(2048, raw: true))
         XCTAssertFalse(allowed(2048, thinking: true))
-        XCTAssertFalse(allowed(2048, tools: true))
         XCTAssertFalse(allowed(2048, structured: true))
+    }
+
+    func testToolSnapshotsCannotDisplaceChatsEvenUnderATighterByteLimit() {
+        let fits = GemmaPromptCache.canStoreTools
+        XCTAssertTrue(fits([], 100, 100))
+        XCTAssertFalse(fits([], 101, 100))
+        XCTAssertTrue(fits([40], 60, 100))
+        XCTAssertFalse(fits([40], 61, 100))
+        XCTAssertFalse(fits([20, 20], 1, 100))
+        XCTAssertFalse(fits([100], 1, 100))
     }
 
     func testUnknownAndTightMemoryBypassReuse() {

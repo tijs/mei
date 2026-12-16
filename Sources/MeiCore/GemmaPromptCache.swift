@@ -25,8 +25,8 @@ struct GemmaPromptCache {
         headroom.pressure == 1 && (headroom.bytes ?? 0) >= 3 << 30
     }
 
-    static func eligible(tokens: Int, raw: Bool, thinking: Bool, tools: Bool, structured: Bool) -> Bool {
-        !raw && !thinking && !tools && !structured && (768..<8192).contains(tokens)
+    static func eligible(tokens: Int, raw: Bool, thinking: Bool, structured: Bool) -> Bool {
+        !raw && !thinking && !structured && (768..<8192).contains(tokens)
     }
 
     /// The stock LLM prefill loop runs while remaining > step, so an exact
@@ -37,11 +37,21 @@ struct GemmaPromptCache {
         let tokens: [Int]
         let cache: [any KVCache]
         let bytes: Int
+        let tools: Bool
     }
     private var entries: [Entry] = []
     private var hits = 0
     private var misses = 0
     private var retained: Int { entries.reduce(0) { $0 + $1.bytes } }
+
+    // Retain tool prompts only in the space left by ordinary chats.
+    private var chatBytes: [Int] { entries.compactMap { $0.tools ? nil : $0.bytes } }
+
+    static func canStoreTools(chatBytes: [Int], charge: Int, limit: Int) -> Bool {
+        chatBytes.count < 2 && charge <= limit && chatBytes.reduce(0, +) <= limit - charge
+    }
+
+    var hasToolSlot: Bool { chatBytes.count < 2 }
     var isEmpty: Bool { entries.isEmpty }
     mutating func clear() { entries.removeAll() }
 
@@ -56,8 +66,12 @@ struct GemmaPromptCache {
     mutating func prepare(_ input: LMInput, model: Gemma4TextModel, tokens: [Int],
                           cache: inout [any KVCache], limit: Int) throws -> (LMInput, Int) {
         let end = Self.boundary(tokens.count)
+        let tools = input.toolSchemas != nil
         var restored = 0
-        if let i = entries.indices.filter({ entries[$0].tokens.count <= end && tokens.starts(with: entries[$0].tokens) })
+        if let i = entries.indices.filter({
+            let entry = entries[$0]
+            return entry.tools == tools && entry.tokens.count <= end && tokens.starts(with: entry.tokens)
+        })
             .max(by: { entries[$0].tokens.count < entries[$1].tokens.count }) {
             let item = entries.remove(at: i)
             restored = item.tokens.count
@@ -68,7 +82,7 @@ struct GemmaPromptCache {
         }
         func suffix(_ from: Int) -> LMInput {
             let ids = Array(tokens.dropFirst(from))
-            return LMInput(tokens: MLXArray(ids).expandedDimensions(axis: 0), tokenIds: ids)
+            return LMInput(tokens: MLXArray(ids).expandedDimensions(axis: 0), tokenIds: ids, toolSchemas: input.toolSchemas)
         }
         if restored < end {
             let result = try model.prepare(restored == 0 ? input : suffix(restored), cache: cache, windowSize: Self.step)
@@ -82,13 +96,18 @@ struct GemmaPromptCache {
         try Task.checkCancellation()
         let charge = cache.flatMap { $0.state }.reduce(0) { $0 + $1.nbytes } + end * MemoryLayout<Int>.stride
         if charge <= limit && Self.hasRoom(.sample(allocatorLimit: 0, observingOnly: true)) {
-            while entries.count >= 2 || retained + charge > limit { entries.removeFirst() }
+            if tools, !Self.canStoreTools(chatBytes: chatBytes, charge: charge, limit: limit) {
+                return (suffix(end), restored)
+            }
+            while entries.count >= 2 || retained + charge > limit {
+                entries.remove(at: entries.firstIndex(where: { $0.tools }) ?? 0)
+            }
             let copy = try withError { () -> [any KVCache] in
                 let layers = cache.map { $0.copy() }
                 MLX.eval(layers)
                 return layers
             }
-            entries.append(Entry(tokens: Array(tokens.prefix(end)), cache: copy, bytes: charge))
+            entries.append(Entry(tokens: Array(tokens.prefix(end)), cache: copy, bytes: charge, tools: tools))
         }
         return (suffix(end), restored)
     }

@@ -213,8 +213,10 @@ export function ExplainerPage({
               Switching between two long Gemma chats? On an M1 Max with at
               least 32 GiB of memory, the default 8K setup can keep the start
               of both conversations in memory. Mei checks that the text still
-              matches before reusing it. The saved work expires after five
-              minutes without cache activity.
+              matches before reusing it. If an app sends the same long list
+              of tools with each question, Mei can use spare space to avoid
+              processing it again. Ordinary chats get priority. The saved
+              work expires after five minutes without cache activity.
             </p>
             <p>
               If you keep models on an external APFS drive, you can link the

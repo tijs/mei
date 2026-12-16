@@ -5,6 +5,7 @@ expiry check leaves the server idle for just over five minutes.
 """
 
 import argparse
+import json
 import time
 
 from probe_mei import request_json, request_stream
@@ -49,14 +50,53 @@ def main():
         if cached != expected:
             raise ValueError(f"Expected {expected} cached tokens, got {cached}")
 
+    def lookup(hit, stream=False):
+        tools = [
+            {
+                "type": "function",
+                "function": {
+                    "name": f"green_{i:02d}",
+                    "description": f"Look up the current status for a record in the green archive number {i:02d}.",
+                    "parameters": {
+                        "type": "object",
+                        "properties": {"number": {"type": "integer", "description": "Unique record identifier"}},
+                        "required": ["number"],
+                    },
+                },
+            }
+            for i in range(20)
+        ]
+        payload = {
+            "model": args.model,
+            "messages": [{"role": "user", "content": "Use green_03 to look up number 714."}],
+            "tools": tools,
+            "temperature": 0,
+            "max_tokens": 64,
+        }
+        request = request_stream if stream else request_json
+        response = request(base + "/chat/completions", payload)[0]
+        choice = response["choices"][0]
+        call, = choice["message"]["tool_calls"]
+        fn = call["function"]
+        if choice["finish_reason"] != "tool_calls" or fn["name"] != "green_03" or json.loads(fn["arguments"]) != {"number": 714}:
+            raise ValueError(f"Unexpected tool call {choice!r}")
+        cached = response["usage"]["prompt_tokens_details"]["cached_tokens"]
+        if bool(cached) != hit:
+            raise ValueError(f"Expected tool hit={hit}, got {cached} cached tokens")
+
+    lookup(False)
+    lookup(True, stream=True)
     ask("red", False)
+    lookup(True)
     ask("green", False)
+    lookup(False)
+    lookup(False, stream=True)
     ask("green", True, stream=True)
     ask("red", True)
     ask("blue", False)
     ask("green", False)
     cache = status()["cache"]
-    if cache["alignedPrefixHits"] != 2 or cache["alignedPrefixMisses"] != 4:
+    if cache["alignedPrefixHits"] != 4 or cache["alignedPrefixMisses"] != 5:
         raise ValueError("Unexpected hit or miss count")
     if not 0 < cache["retainedBytes"] <= cache["maxRetainedBytes"] <= 320 << 20:
         raise ValueError("Unexpected memory charge")

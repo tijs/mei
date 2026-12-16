@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.10] - 2026-12-16
+
+- [Faster repeated tool prompts on Gemma](docs/RELEASE-1.1.10.md). On an M1 Max with at least 32 GiB and the default 8K setup, Mei can use spare cache space for long tool prompts. Ordinary chats keep priority within the existing memory limit.
+
 ## [1.1.9] - 2026-12-16
 
 - [Lower idle CPU use for Majorana](docs/RELEASE-1.1.9.md). Mei shortens the time the helper repeatedly asks Metal to keep memory ready between requests. The server stays loaded. Existing settings and downloads still work.

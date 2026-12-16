@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.1.9](https://github.com/tijs/mei/releases/tag/v1.1.9) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.1.10](https://github.com/tijs/mei/releases/tag/v1.1.10) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.1.9 installer](https://github.com/tijs/mei/releases/download/v1.1.9/mei-1.1.9-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.1.10 installer](https://github.com/tijs/mei/releases/download/v1.1.10/mei-1.1.10-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -155,6 +155,8 @@ model and setup.
 On an M1 Max with at least 32 GiB of memory, Mei can speed up follow-up
 questions in two recent Gemma chats. With the default 8K setup it keeps
 [matching parts of long prompts in memory](docs/RELEASE-1.1.6.md) for reuse.
+If your app repeatedly sends the same [tool definitions](docs/RELEASE-1.1.10.md),
+Mei can reuse that work in spare cache space. Ordinary chats get priority.
 You can switch between conversations without choosing a cache setting.
 
 When a chat client asks Gemma to think, Mei [leaves room for an answer](docs/RELEASE-1.0.2.md)

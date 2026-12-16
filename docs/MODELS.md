@@ -72,7 +72,10 @@ See the [timing and output checks](RELEASE-1.1.4.md).
 For ordinary follow-ups the default 8K setup can reuse the beginning of two
 recent chats on an M1 Max with at least 32 GiB. You can edit earlier messages
 or switch chats. Mei compares the actual prompt tokens before reusing work.
-See the [follow-up checks](RELEASE-1.1.6.md).
+Apps that send long lists of tools can also benefit when the beginning of
+the prompt repeats. Ordinary conversations get priority within the same
+memory limit. See the [follow-up checks](RELEASE-1.1.6.md) and
+[tool measurements](RELEASE-1.1.10.md).
 
 The [pinned MLX Community bundle](https://huggingface.co/mlx-community/gemma-4-e4b-it-4bit/tree/475b9088d29754a3379866cf5aeb6b41acd313c2)
 downloads 5,179,241,512 bytes (4.82 GiB) and is governed by the

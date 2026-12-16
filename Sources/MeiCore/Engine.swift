@@ -838,8 +838,9 @@ public actor Engine {
                 history: history)
             var routed = route
             if config.useGemmaPromptCache, let gemma = model as? Gemma4TextModel,
+               tools == nil || (input.toolSchemas != nil && gemmaPrompts.hasToolSlot),
                GemmaPromptCache.eligible(tokens: tokens.count, raw: raw, thinking: thinking,
-                                         tools: tools != nil, structured: structuredPlan != nil),
+                                         structured: structuredPlan != nil),
                GemmaPromptCache.hasRoom(.sample(allocatorLimit: 0, observingOnly: true)) {
                 let start = ProcessInfo.processInfo.systemUptime
                 defer { refreshGemmaStatus() }

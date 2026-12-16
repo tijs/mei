@@ -31,13 +31,22 @@ explicit prefix budget in memory mode still applies. Disk mode is separate.
 Use `--cache-mode off` to disable reuse.
 
 Mei checks for at least 3 GiB of headroom after memory reserves. It skips
-short prompts below 768 tokens, raw completions, thinking, tools and structured
+short prompts below 768 tokens, raw completions, thinking and structured
 output. A thinking request still gets the usual automatic answer reserve.
 Each eligible chat can reuse the longest matching saved prefix. A checkpoint
 ends at a complete prefill step and always leaves the last chunk to generate
 the answer. Only an exact token match qualifies, regardless of the app or
 conversation ID. The memory belongs to the server process, so clients sharing
 that server also share the cache. Use a separate process for each trust boundary.
+
+Requests with tool definitions use spare capacity. With two ordinary chat
+checkpoints, tool requests bypass reuse. With one chat checkpoint, a tool
+prompt can use the second slot if it fits. With no chat checkpoints, two
+tool prompts can share the cache. Mei replaces tool checkpoints first when
+a chat needs room. A tool request never evicts a plain chat. The two kinds
+of request match only their own kind. Mei uses the current request’s schemas
+to parse the reply. A matching prefix can include tool definitions and
+earlier results. Each new tool call still needs to run in the client.
 
 The two checkpoints share a 320 MiB limit on token IDs and stored tensors.
 This is separate from the model, active generation and allocator buffers.
