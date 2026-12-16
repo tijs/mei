@@ -75,13 +75,15 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
-  assert.ok(comparison.includes("Majorana 1 on Mei 1.1.11 for household tasks and 1.1.10 for Python and GiraffeBench"));
+  assert.ok(comparison.includes("Majorana 1 on Mei 1.1.11 for household and Python tasks and 1.1.10 for GiraffeBench"));
   assert.ok(comparison.includes("Mei 0.32.0 on the same 32 GiB M1 Max"));
   assert.ok(comparison.includes("Only multipart capture reached the ten-minute limit"));
   assert.ok(comparison.includes("Mei 1.1.10 (8/12)"));
   assert.match(comparison, /Majorana 1<\/span><strong>11\/12<\/strong>/);
   assert.match(comparison, /Majorana 1<\/span><strong>Incomplete<\/strong>/);
   assert.ok(comparison.includes("233.8 s (household only)"));
+  assert.ok(comparison.includes("Majorana passed the CSV task"));
+  assert.ok(comparison.includes("suite stopped before the third task"));
   assert.doesNotMatch(comparison, /null\/3|NaN|undefined/);
   assert.ok(comparison.includes("8,141 available reply tokens"));
   assert.ok(comparison.includes("Rendering and motion were untested"));

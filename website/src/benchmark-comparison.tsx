@@ -65,14 +65,14 @@ export function BenchmarkComparison({ base }: { base: string }) {
     <section class="section wrap" id="benchmarks" aria-labelledby="benchmark-title">
       <div class="section-heading">
         <h2 id="benchmark-title">Local model benchmarks</h2>
-        <p>We tested Majorana 1 on Mei 1.1.11 for household tasks and 1.1.10 for Python and GiraffeBench. We tested the other four models on Mei 0.32.0 on the same 32 GiB M1 Max. Each score covers one local-model-bench trial per task with synthetic household data or isolated Python exercises.</p>
+        <p>We tested Majorana 1 on Mei 1.1.11 for household and Python tasks and 1.1.10 for GiraffeBench. We tested the other four models on Mei 0.32.0 on the same 32 GiB M1 Max. Each score covers one local-model-bench trial per task with synthetic household data or isolated Python exercises.</p>
       </div>
       <div class="score-charts" aria-label="Task pass counts by model">
         <ScoreChart kind="household" title="Household tasks · out of 12" max={12} />
         <ScoreChart kind="python" title="Python tasks · out of 3" max={3} />
       </div>
       <p class="benchmark-caveat">
-        With automatic prompt reuse, Majorana 1 finished three more household tasks than on Mei 1.1.10 (8/12). Only multipart capture reached the ten-minute limit. Its Python runs at temperature 1 and 0 both stopped at the three-minute turn limit, so there’s no Python score.
+        With automatic prompt reuse, Majorana 1 finished three more household tasks than on Mei 1.1.10 (8/12). Only multipart capture reached the ten-minute limit. In Python, Majorana passed the CSV task but hit the three-minute turn limit on the expense report. The suite stopped before the third task, so there’s no overall Python score.
       </p>
       <p class="benchmark-caveat">
         Qwen4 used greedy decoding after a temperature-1 run timed out. One task reached the 4,096-token reply limit. The other completed suites used temperature 1.
