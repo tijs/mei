@@ -20,6 +20,35 @@ unknown files, symlinks, other sessions and previous runs alone. A crash,
 SIGKILL or interrupted write can leave temporary files for macOS to reclaim.
 Applications embedding Mei manage their own shutdown and cache lifecycle.
 
+## Gemma chat
+
+With the named or saved Gemma 4 E4B model, the CLI can automatically keep
+the beginning of two recent prompts in memory. This applies on an M1 Max
+with at least 32 GiB, the standard 8,192-token context, 64-token prefill
+steps, a single generation slot and the usual unquantized native KV state.
+Explicit memory mode on this configuration can use the same path. A smaller
+explicit prefix budget in memory mode still applies. Disk mode is separate.
+Use `--cache-mode off` to disable reuse.
+
+Mei checks for at least 3 GiB of headroom after memory reserves. It skips
+short prompts below 768 tokens, raw completions, thinking, tools and structured
+output. A thinking request still gets the usual automatic answer reserve.
+Each eligible chat can reuse the longest matching saved prefix. A checkpoint
+ends at a complete prefill step and always leaves the last chunk to generate
+the answer. Only an exact token match qualifies, regardless of the app or
+conversation ID. The memory belongs to the server process, so clients sharing
+that server also share the cache. Use a separate process for each trust boundary.
+
+The two checkpoints share a 320 MiB limit on token IDs and stored tensors.
+This is separate from the model, active generation and allocator buffers.
+Mei drops the checkpoints after five minutes without cache activity, on a
+new request when headroom is low, or at shutdown. It writes no cache files.
+`/v1/mei/status` reports `alignedPrefixHits`, `alignedPrefixMisses` and
+`retainedBytes`. The paged cache remains disabled. Prompt throughput counts
+the full prompt, including the tokens reported in `cached_tokens`.
+
+## Qwen4 chat
+
 The CLI can turn on temporary reuse for the named or saved Qwen4 JANGHT3.0
 preset after parsing. It requires an M1 Max with at least 32 GiB of memory,
 8 GiB free on the temporary volume, a single generation slot and the default

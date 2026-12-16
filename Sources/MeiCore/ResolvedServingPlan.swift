@@ -31,6 +31,16 @@ public struct ResolvedServingPlan: Sendable {
     /// Optional automatic reuse must never make an otherwise valid launch fail.
     /// Explicit directory requests retain their normal error handling.
     package func prepareCLI() throws -> (Self, DisposableCache?) {
+        if config.gemmaCacheCandidate || (config.isGemma && config.cacheMode == .memory),
+           GemmaPromptCache.supports(config, cpu: InklingSupport.cpuBrand,
+                                     memory: ProcessInfo.processInfo.physicalMemory) {
+            var candidate = config
+            if candidate.gemmaCacheCandidate { candidate.cacheMode = .auto }
+            candidate.prefixCacheLimitBytes = min(candidate.prefixCacheLimitBytes, GemmaPromptCache.ceiling)
+            candidate.useGemmaPromptCache = true
+            try candidate.resolveRuntimePolicies()
+            return (try Self(resolved: candidate), nil)
+        }
         guard config.qwenCacheCandidate,
               QwenCachePolicy.supports(config, cpu: InklingSupport.cpuBrand,
                   memory: ProcessInfo.processInfo.physicalMemory,

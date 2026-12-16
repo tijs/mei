@@ -72,6 +72,32 @@ public enum StreamEvent: Sendable {
 public actor Engine {
     private nonisolated let reservations = OSAllocatedUnfairLock(initialState: ContextReservations())
     private let contextProfile: ContextProfile
+    private var gemmaPrompts = GemmaPromptCache()
+    private var gemmaExpiry: Task<Void, Never>?
+    private nonisolated let gemmaStats = OSAllocatedUnfairLock<MeiCacheStatus?>(initialState: nil)
+
+    private func discardGemmaPrompts() {
+        gemmaExpiry?.cancel()
+        gemmaExpiry = nil
+        gemmaPrompts.clear()
+        let status = gemmaPrompts.status(limit: config.prefixCacheLimitBytes)
+        gemmaStats.withLock { $0 = status }
+    }
+
+    private func refreshGemmaStatus() {
+        let status = gemmaPrompts.status(limit: config.prefixCacheLimitBytes)
+        gemmaStats.withLock { $0 = status }
+        gemmaExpiry?.cancel()
+        guard !gemmaPrompts.isEmpty else { return }
+        gemmaExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(300)) } catch { return }
+            await self?.expireGemmaPrompts()
+        }
+    }
+
+    private func expireGemmaPrompts() {
+        if !Task.isCancelled { discardGemmaPrompts() }
+    }
     private let spillGeometry: ActiveKVSpillGeometry?
     private let spillContextCap: Int?
     private nonisolated let spillColdPageBudget: Int
@@ -124,6 +150,9 @@ public actor Engine {
         let reply = try ContextReservations.replyLimit(
             prompt: prompt, requested: maxTokens ?? config.maxTokensDefault, cap: contextCap)
         let total = prompt + reply
+        if !gemmaPrompts.isEmpty, !GemmaPromptCache.hasRoom(.sample(allocatorLimit: 0, observingOnly: true)) {
+            discardGemmaPrompts()
+        }
         if total <= residentContextCap {
             func attempt() throws -> Int {
                 try reservations.withLock { budget in
@@ -345,7 +374,7 @@ public actor Engine {
         // provide for hybrid models. The resolved cache policy selects the
         // disk tier when required. pagedBlockSize 16 follows upstream hybrid
         // guidance (short system-only prefixes still store blocks).
-        if config.cacheReuse {
+        if config.cacheReuse && !config.useGemmaPromptCache {
             let diskEnabled = !config.kvCacheDir.isEmpty
             let diskCacheDir: URL? = diskEnabled
                 ? URL(fileURLWithPath: config.kvCacheDir, isDirectory: true)
@@ -491,7 +520,10 @@ public actor Engine {
     /// disk-quota snapshot, which can take the shared quota lock and query the
     /// disk index even though the endpoint does not return those figures.
     nonisolated func cacheStatus() -> MeiCacheStatus? {
-        Self.cacheStatus(container.cacheCoordinator)
+        if config.useGemmaPromptCache {
+            return gemmaStats.withLock { $0 } ?? GemmaPromptCache().status(limit: config.prefixCacheLimitBytes)
+        }
+        return Self.cacheStatus(container.cacheCoordinator)
     }
 
     static func cacheStatus(_ coordinator: CacheCoordinator?) -> MeiCacheStatus? {
@@ -751,7 +783,7 @@ public actor Engine {
         }
         let model = modelBox.value
         let spilledCache = try spillCache(for: placement, model: model, parameters: &parameters)
-        let cache: [any KVCache]
+        var cache: [any KVCache]
         if let spilledCache {
             cache = spilledCache
         } else if let inkling = model as? Inkling2LoopModel,
@@ -785,7 +817,7 @@ public actor Engine {
         let logProgress = self.config.logRequests
         let iterationStart = Date()
         var processor: (any LogitProcessor)? = structuredPlan?.processor
-        if config.isGemma, thinking, !config.cacheReuse, !raw, tools == nil, structuredPlan == nil,
+        if config.isGemma, thinking, !config.cacheReuse || config.useGemmaPromptCache, !raw, tools == nil, structuredPlan == nil,
            let limit = GemmaThinkingLimit.threshold(reply: placement.reply) {
             let tokenizer = await container.tokenizer
             if tokenizer.convertTokenToId("<|channel>") == GemmaThinkingLimit.open,
@@ -794,12 +826,25 @@ public actor Engine {
             }
         }
         let iterator: TokenIterator
+        var gemmaRestore: Int?
+        var extraPrefill = 0.0
         do {
-            let (routed, coordinator) = cacheRoute(
+            let (route, coordinator) = cacheRoute(
                 input, tokens: tokens, coordinator: container.cacheCoordinator,
                 parameters: parameters, model: model, raw: raw, structured: structuredPlan != nil,
                 history: history)
-            if coordinator != nil {
+            var routed = route
+            if config.useGemmaPromptCache, let gemma = model as? Gemma4TextModel,
+               GemmaPromptCache.eligible(tokens: tokens.count, raw: raw, thinking: thinking,
+                                         tools: tools != nil, structured: structuredPlan != nil),
+               GemmaPromptCache.hasRoom(.sample(allocatorLimit: 0, observingOnly: true)) {
+                let start = ProcessInfo.processInfo.systemUptime
+                defer { refreshGemmaStatus() }
+                (routed, gemmaRestore) = try gemmaPrompts.prepare(
+                    input, model: gemma, tokens: tokens, cache: &cache, limit: config.prefixCacheLimitBytes)
+                extraPrefill = ProcessInfo.processInfo.systemUptime - start
+            }
+            if coordinator != nil || gemmaRestore != nil {
                 processor = PromptPenaltyWindow.attach(
                     to: &parameters, tokens: tokens, constraint: processor)
             }
@@ -875,6 +920,14 @@ public actor Engine {
                                                                   toolCallCount: run.toolCalls.count) { throw error }
                         Self.completeRunForClient(&run, info: terminal,
                             restoreTracker: restoreBox.tracker, iterationStart: iterationStart)
+                        if let gemmaRestore {
+                            run.cachedTokenCount = gemmaRestore
+                            run.cacheHit = gemmaRestore > 0
+                            run.prefillMilliseconds = (terminal.promptTime + extraPrefill) * 1000
+                            if run.prefillMilliseconds > 0 {
+                                run.promptTokensPerSecond = Double(tokens.count) * 1000 / run.prefillMilliseconds
+                            }
+                        }
                         if let emit {
                             answerAt = Date()
                             try emit(.finish(run))

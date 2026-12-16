@@ -192,7 +192,15 @@ export function ExplainerPage({
               When an app asks Gemma to think before answering, Mei can leave
               room for the answer automatically. It checks earlier tokens while
               the GPU generates the next one. This works in plain chat with
-              at least 256 reply tokens available and prefix caching off.
+              at least 256 reply tokens available, including when Mei uses
+              its automatic Gemma memory cache.
+            </p>
+            <p>
+              Switching between two long Gemma chats? On an M1 Max with at
+              least 32 GiB of memory, the default 8K setup can keep the start
+              of both conversations in memory. Mei checks that the text still
+              matches before reusing it. The saved work expires after five
+              minutes without cache activity.
             </p>
             <p>
               If you keep models on an external APFS drive, you can link the

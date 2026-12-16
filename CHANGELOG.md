@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.6] - 2026-12-16
+
+- [Faster follow-ups in Gemma chats](docs/RELEASE-1.1.6.md). On an M1 Max with at least 32 GiB of memory, Mei can reuse the beginning of two recent conversations automatically. It checks the prompt tokens again after every edit.
+
 ## [1.1.5] - 2026-12-15
 
 - [Keep repetition penalties consistent on cache hits](docs/RELEASE-1.1.5.md). Mei used to count only the uncached part of some prompts. With the fix, all 128 tested retries on Gemma and Groot matched the first response, up from 100. No settings changes are needed.

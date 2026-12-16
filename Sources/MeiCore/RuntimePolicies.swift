@@ -85,6 +85,12 @@ public extension ServerConfig {
                 + "--keep-model-in-memory controls a separate residency request.")
         }
         let requiresDisk = ModelOptimizationProfile.needsDiskKVTier(modelDirectory: modelDirectory)
+        if useGemmaPromptCache {
+            useGemmaPromptCache = (cacheMode == .memory || cacheMode == .auto && cacheReuseRequested == nil)
+                && !requiresDisk && kvCacheDir.isEmpty && !kvCacheDirExplicit
+                && GemmaPromptCache.supports(self, cpu: InklingSupport.cpuBrand,
+                                              memory: ProcessInfo.processInfo.physicalMemory)
+        }
         let autoNeedsDisk = automaticQwenCache || requiresDisk || ssmAnchorBoundaryCount > 0
         if disposableKVCache,
            cacheMode == .off || cacheMode == .memory || (cacheMode == .auto && !autoNeedsDisk) {
@@ -139,7 +145,7 @@ public extension ServerConfig {
                 autoEnabledAnchorKVCacheDir = ssmAnchorBoundaryCount > 0 && !requiresDisk
                 resolveDisposableDirectoryIfNeeded()
             } else {
-                cacheDecision = "model supports memory reuse"
+                cacheDecision = useGemmaPromptCache ? "automatic Gemma chat reuse" : "model supports memory reuse"
             }
         }
     }

@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.1.5"
+    public static let version = "1.1.6"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
@@ -80,6 +80,8 @@ public struct ServerConfig: Sendable {
     // parsed configuration uncached until that owner claims a private directory.
     private(set) var qwenCacheCandidate = false
     var automaticQwenCache = false
+    private(set) var gemmaCacheCandidate = false
+    var useGemmaPromptCache = false
     public internal(set) var cacheDecision = "unresolved"
     public internal(set) var disposableKVCache = false
     public var mlxPressPolicy: WeightAdvicePolicy = .off {
@@ -625,7 +627,11 @@ public extension ServerConfig {
                 config.maxTokensExplicit = true
             }
             if config.cacheMode == .auto, config.cacheReuseRequested == nil, !config.kvCacheDirExplicit,
-               config.ssmAnchorBoundaryCount == 0 { config.cacheMode = .off }
+               config.ssmAnchorBoundaryCount == 0 {
+                config.gemmaCacheCandidate = selectedModel == GemmaProfile.name
+                    && !cacheTuningExplicit && !ssmAnchorBoundariesExplicit && !modelProfileExplicit
+                config.cacheMode = .off
+            }
             if !config.cacheLimitExplicit { config.cacheLimitBytes = 128 << 20 }
         }
         let contextProfile = ContextProfile.resolve(directory: modelDirectory, fallback: config.contextCap)
