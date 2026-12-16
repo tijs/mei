@@ -4,7 +4,7 @@ This document covers the **source-built / user-local path** — installing a
 `mei` binary you have *already built* into a single destination directory via
 [`scripts/install_mei.sh`](https://github.com/tijs/mei/blob/main/scripts/install_mei.sh).
 
-Most end users should instead install the **stable v1.1.7 prebuilt release:**
+Most end users should instead install the **stable v1.1.8 prebuilt release:**
 
 - **macOS Installer** on Apple silicon with macOS 15 or later. When a
   [release](https://github.com/tijs/mei/releases/latest) includes a `.pkg`,
@@ -18,15 +18,15 @@ Most end users should instead install the **stable v1.1.7 prebuilt release:**
 - **Homebrew:**
   ```bash
   brew install tijs/tap/mei
-  mei --version     # -> mei 1.1.7
+  mei --version     # -> mei 1.1.8
   ```
 - **Manual — GitHub release asset:**
   ```bash
-  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.7/mei-1.1.7-macos-arm64.tar.gz
-  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.7/mei-1.1.7-macos-arm64.tar.gz.sha256
-  shasum -a 256 -c mei-1.1.7-macos-arm64.tar.gz.sha256
-  tar -xzf mei-1.1.7-macos-arm64.tar.gz
-  ./mei-1.1.7-macos-arm64/bin/mei --version
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.8/mei-1.1.8-macos-arm64.tar.gz
+  curl -fLO https://github.com/tijs/mei/releases/download/v1.1.8/mei-1.1.8-macos-arm64.tar.gz.sha256
+  shasum -a 256 -c mei-1.1.8-macos-arm64.tar.gz.sha256
+  tar -xzf mei-1.1.8-macos-arm64.tar.gz
+  ./mei-1.1.8-macos-arm64/bin/mei --version
   ```
 
 Keep the bundled `mei-majorana` executable and `libswiftCompatibilitySpan.dylib` beside `mei`.
@@ -42,7 +42,7 @@ The **source tree** contains no binary and no model weights. That is unchanged
 whether you build from source or pull the release. The two differ in what the
 release bundle actually ships:
 
-- The **stable v1.1.7 release bundle includes the prebuilt binary** (and its
+- The **stable v1.1.8 release bundle includes the prebuilt binary** (and its
   `mlx.metallib`) — download and run, no build step.
 - The **user-local script copies an already-built binary** into a single, user-local
   destination directory. It never builds, downloads, or handles weights, and

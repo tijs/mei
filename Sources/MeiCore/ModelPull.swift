@@ -174,6 +174,7 @@ public enum ModelPull {
 }
 
 enum GemmaProfile {
+    static let templateHash = "2f1b4d75d067bae3fe44e676721c7f077d243bc007156cb9c2f8b5836613d082"
     static let name = "gemma-4-e4b-4bit"
     static let defaultContext = 8192
     static let artifact = ModelPull.Artifact(name: name, repo: "mlx-community/gemma-4-e4b-it-4bit",
@@ -184,7 +185,7 @@ enum GemmaProfile {
     private static let metadataHashes =
             ["generation_config.json": "d4226bbe3117d2d253ba4609720ba82c6c4ce4627a9a6ae05387c78983ac03de",
              "model.safetensors.index.json": "f8accac59ee7efe87e0c298c854610b262c3cadd477407503147c71209ff0093",
-             "chat_template.jinja": "2f1b4d75d067bae3fe44e676721c7f077d243bc007156cb9c2f8b5836613d082",
+             "chat_template.jinja": templateHash,
              "tokenizer_config.json": "080d9e1aff284e2f6043889cd05367966f7c7b80e025fbc0b06745e218158656"]
 
     static func recognized(directory: URL) -> Bool {

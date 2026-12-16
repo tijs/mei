@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.8] - 2026-12-16
+
+- [Faster preparation for long Gemma conversations](docs/RELEASE-1.1.8.md). Mei tracks the previous speaker while formatting the chat, saving work on each follow-up. Your existing download and settings still work.
+
 ## [1.1.7] - 2026-12-16
 
 - [Lower CPU use during Majorana chat](docs/RELEASE-1.1.7.md). Mei lets idle CPU workers sleep while the GPU runs. This also shortened response times in our M1 Max tests. No settings change or new model download is needed.

@@ -56,6 +56,11 @@ mei setup --model gemma-4-e4b-4bit
 mei
 ```
 
+When an app sends a long conversation, Mei tracks the previous speaker as
+it reads each message. This saves work on chats with many turns, even
+with prefix caching off. The complete history still goes to Gemma.
+See the [long conversation tests](RELEASE-1.1.8.md).
+
 When an app requests thinking in plain chat, Mei automatically leaves room
 for the answer if at least 256 reply tokens are available. This check runs
 with prefix caching off or with the [Gemma memory cache](RUNTIME-POLICIES.md#gemma-chat).

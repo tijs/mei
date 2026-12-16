@@ -202,6 +202,12 @@ export function ExplainerPage({
               its automatic Gemma memory cache.
             </p>
             <p>
+              Apps often send your full conversation with each new question.
+              Mei keeps track of who spoke last as it prepares Gemma’s input,
+              so it can skip repeated searches through earlier messages.
+              You keep the full conversation.
+            </p>
+            <p>
               Switching between two long Gemma chats? On an M1 Max with at
               least 32 GiB of memory, the default 8K setup can keep the start
               of both conversations in memory. Mei checks that the text still

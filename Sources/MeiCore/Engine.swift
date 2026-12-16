@@ -347,10 +347,13 @@ public actor Engine {
         applyExplicitMemoryLimits(config)
         let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory)
         let textOnly = profile.name == GemmaProfile.name && GemmaTextLoad.canSkipMedia(in: directory)
+        let baseLoader = #huggingFaceTokenizerLoader()
+        let loader: any TokenizerLoader = profile.name == GemmaProfile.name
+            ? GemmaHistory(base: baseLoader) : baseLoader
         let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
             try await loadModelContainer(
                 from: directory,
-                using: #huggingFaceTokenizerLoader(),
+                using: loader,
                 configuration: modelConfiguration,
                 loadConfiguration: config.modelLoadConfiguration,
                 factory: profile.name == GemmaProfile.name ? LLMModelFactory.shared : nil
