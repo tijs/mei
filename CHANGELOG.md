@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.11] - 2026-12-16
+
+- [Faster repeated lookups on Majorana 1](docs/RELEASE-1.1.11.md). With an 8K window on an M1 Max with at least 32 GiB, Mei can reuse the first 2,048 tokens of a long shared prompt. No setup changes are needed.
+
 ## [1.1.10] - 2026-12-16
 
 - [Faster repeated tool prompts on Gemma](docs/RELEASE-1.1.10.md). On an M1 Max with at least 32 GiB and the default 8K setup, Mei can use spare cache space for long tool prompts. Ordinary chats keep priority within the existing memory limit.

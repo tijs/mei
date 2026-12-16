@@ -134,6 +134,8 @@ chmod 755 "$BUNDLE_DIR/bin/mei"
 # Require a matched, previously tested helper and notice for prebuilt packages.
 (cd "$BIN_DIR" && shasum -a 256 mei-majorana mei-majorana.NOTICE.md | cmp - mei-majorana.sha256)
 grep -Fq '1973ce52845b01bedf0d21e7c077dba7580daeba' "$BIN_DIR/mei-majorana.NOTICE.md"
+patch_hash=$(shasum -a 256 "$REPO/scripts/majorana-prefix.patch" | cut -d' ' -f1)
+grep -Fqx "Mei modifies the helper for bounded prompt reuse. Patch SHA-256 $patch_hash" "$BIN_DIR/mei-majorana.NOTICE.md"
 install -m 755 "$BIN_DIR/mei-majorana" "$BUNDLE_DIR/bin/mei-majorana"
 
 # The system Swift runtime is searched first. On older macOS the executable

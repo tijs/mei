@@ -15,6 +15,30 @@ if [[ ! -d "$src" ]]; then
 fi
 [[ "$(git -C "$src" rev-parse HEAD)" == "$revision" ]]
 [[ -z "$(git -C "$src" status --porcelain --ignored)" ]]
+# Keep upstream pristine. A changed patch gets a fresh source and build
+# directory. Check both the staged tree and working copy before every build.
+patch="$PWD/scripts/majorana-prefix.patch"
+digest=$(shasum -a 256 "$patch" | cut -d' ' -f1)
+base="$src"
+root="$root-$digest"
+src="$root/source"
+if [[ ! -d "$src" ]]; then
+    git clone -q --no-hardlinks --no-checkout "$base" "$src"
+    git -C "$src" checkout -q --detach "$revision"
+    git -C "$src" apply --index "$patch"
+fi
+expected=$(
+    tmp=$(mktemp -d)
+    trap 'rm -f "$tmp/index" "$tmp/index.lock"; rmdir "$tmp"' EXIT
+    export GIT_INDEX_FILE="$tmp/index"
+    git -C "$src" read-tree "$revision"
+    git -C "$src" apply --cached "$patch"
+    git -C "$src" write-tree
+)
+[[ "$(git -C "$src" rev-parse HEAD)" == "$revision" ]]
+[[ "$(git -C "$src" write-tree)" == "$expected" ]]
+git -C "$src" diff --quiet
+[[ -z "$(git -C "$src" ls-files --others)" ]]
 cmake -G Ninja -S "$src" -B "$root/build" -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 -DCMAKE_OSX_ARCHITECTURES=arm64 \
     -DGGML_NATIVE=OFF -DGGML_METAL=ON -DGGML_METAL_EMBED_LIBRARY=ON \
@@ -29,6 +53,7 @@ otool -L "$server" | awk 'NR > 1 && $1 !~ /^\/(System\/Library|usr\/lib)\// {pri
 xcrun vtool -show-build "$server" | grep -Eq 'minos 15\.0$'
 {
     printf '\n\n## Majorana runtime\n\n%s @ %s\n' "$origin" "$revision"
+    printf '\nMei modifies the helper for bounded prompt reuse. Patch SHA-256 %s\n' "$digest"
     for file in LICENSE licenses/LICENSE-jsonhpp vendor/cpp-httplib/LICENSE \
         vendor/hash/rotate-bits/LICENSE.md vendor/hash/sha256/LICENSE vendor/hash/xxhash/LICENSE; do
         printf '\n### %s\n\n' "$file"
