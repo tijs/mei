@@ -1,19 +1,20 @@
-export interface BenchmarkResult {
+export type BenchmarkResult = {
   profile: string;
   household: number;
-  python: number;
-  meanTaskSeconds: number;
-  visualPass: boolean;
-  visualChangedPixels: number;
-  visualBrowserErrors: number;
   visualSummary: string;
   completionTokens: number;
   maxTokens: number;
   wallSeconds: number;
-}
+} & (
+  | { python: number; meanTaskSeconds: number }
+  | { python: null; meanHouseholdSeconds: number; meanTaskSeconds: null }
+) & (
+  | { visualPass: boolean; visualChangedPixels: number; visualBrowserErrors: number }
+  | { visualPass: null }
+);
 
-// Text task scores come from bench320/TEXT-RESULTS.md. Visual outcomes and
-// token counts come from bench320/visual-report.py and its verified receipts.
+// See docs/BENCHMARKING.md for versions, limits and scoring.
+// A null visual verdict means generation ended before the render check.
 export const benchmarkResults: readonly BenchmarkResult[] = [
   {
     profile: "gemma-4-e4b-4bit",
@@ -27,6 +28,18 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
     completionTokens: 2427,
     maxTokens: 16334,
     wallSeconds: 53.8,
+  },
+  {
+    profile: "majorana-1",
+    household: 8,
+    python: null,
+    meanTaskSeconds: null,
+    meanHouseholdSeconds: 416.3,
+    visualPass: null,
+    visualSummary: "Generation stopped before the page was complete. Rendering and motion were untested.",
+    completionTokens: 8141,
+    maxTokens: 8141,
+    wallSeconds: 959.759,
   },
   {
     profile: "inkling-2-mini-mei-q4",

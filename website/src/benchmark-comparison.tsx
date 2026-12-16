@@ -11,6 +11,9 @@ function ScoreChart({ kind, title, max }: { kind: "household" | "python"; title:
       <ol>
         {benchmarkResults.map((result) => {
           const score = result[kind];
+          if (score === null) {
+            return <li><div class="score-label"><span>{modelName(result.profile)}</span><strong>Incomplete</strong></div></li>;
+          }
           return (
             <li>
               <div class="score-label"><span>{modelName(result.profile)}</span><strong>{score}/{max}</strong></div>
@@ -30,6 +33,7 @@ function VisualCards({ base }: { base: string }) {
     <div class="visual-grid">
       {benchmarkResults.map((result) => {
         const model = models.find(({ profile }) => profile === result.profile)!;
+        if (result.visualPass === null) return null;
         const stem = model.family;
         const passLabel = result.visualPass ? "Passed automated visual check" : "Did not pass automated visual check";
         return (
@@ -61,14 +65,17 @@ export function BenchmarkComparison({ base }: { base: string }) {
     <section class="section wrap" id="benchmarks" aria-labelledby="benchmark-title">
       <div class="section-heading">
         <h2 id="benchmark-title">Local model benchmarks</h2>
-        <p>Mei 0.32.0 on a 32 GiB M1 Max. We ran each local-model-bench task once, using synthetic household workflows and isolated Python exercises.</p>
+        <p>We tested Majorana 1 on Mei 1.1.10 and the other four models on Mei 0.32.0 on the same 32 GiB M1 Max. Each score covers one local-model-bench trial per task with synthetic household data or isolated Python exercises.</p>
       </div>
       <div class="score-charts" aria-label="Task pass counts by model">
         <ScoreChart kind="household" title="Household tasks · out of 12" max={12} />
         <ScoreChart kind="python" title="Python tasks · out of 3" max={3} />
       </div>
       <p class="benchmark-caveat">
-        Qwen4 used greedy decoding after a temperature-1 run timed out. One task reached the 4,096-token reply limit. The other three models ran at temperature 1.
+        Majorana 1 reached the ten-minute limit on four household tasks. Its Python runs at temperature 1 and 0 both stopped at the three-minute turn limit, so there’s no Python score.
+      </p>
+      <p class="benchmark-caveat">
+        Qwen4 used greedy decoding after a temperature-1 run timed out. One task reached the 4,096-token reply limit. The other completed suites used temperature 1.
       </p>
       <div class="table-scroll" tabindex={0} role="region" aria-label="Mean model task time table">
         <table>
@@ -77,14 +84,19 @@ export function BenchmarkComparison({ base }: { base: string }) {
           <tbody>
             {benchmarkResults.map((result) => {
               const model = models.find(({ profile }) => profile === result.profile)!;
-              return <tr><th scope="row"><a href={`#${model.id}`}>{model.name}</a></th><td>{result.meanTaskSeconds.toFixed(1)} s</td></tr>;
+              return <tr><th scope="row"><a href={`#${model.id}`}>{model.name}</a></th><td>{result.meanTaskSeconds === null
+                ? `${result.meanHouseholdSeconds.toFixed(1)} s (household only)`
+                : `${result.meanTaskSeconds.toFixed(1)} s`}</td></tr>;
             })}
           </tbody>
         </table>
       </div>
-      <p>Times vary with reply length. See the engine comparison for throughput measurements.</p>
+      <p>Majorana’s mean covers 12 household tasks. The other means include three Python tasks as well. Times vary with reply length. See the engine comparison for throughput measurements.</p>
       <h3 class="visual-title">GiraffeBench outputs</h3>
       <p class="visual-intro">We asked each model once to animate a walking giraffe in Three.js, at temperature 0 and default reasoning effort. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Play the clips to judge the walk.</p>
+      {benchmarkResults.map((result) => result.visualPass === null && (
+        <p class="benchmark-caveat"><strong>{modelName(result.profile)}</strong> used all {number.format(result.maxTokens)} available reply tokens. {result.visualSummary}</p>
+      ))}
       <VisualCards base={base} />
     </section>
   );
