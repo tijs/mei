@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.14] - 2026-12-17
+
+- [Faster follow-ups with shorter shared instructions on Majorana 1](docs/RELEASE-1.1.14.md). Six saved tool requests took 266 seconds instead of 294, with about 98 MiB more peak process memory. Mei chooses the prefix size automatically on an M1 Max with at least 32 GiB and the default 8K window.
+
 ## [1.1.13] - 2026-12-17
 
 - [Lower Majorana memory use during prompt processing](docs/RELEASE-1.1.13.md). The CPU can read shared Metal buffers directly. We measured 46–49 MiB less peak process memory on a 32 GiB M1 Max during a mixed set of long and short requests.

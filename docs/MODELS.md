@@ -37,7 +37,7 @@ The server stays loaded. See the [chat](RELEASE-1.1.7.md) and
 [idle CPU measurements](RELEASE-1.1.9.md).
 
 When an app sends the same long instructions or reference material repeatedly,
-Majorana can [reuse the first 2,048 tokens](RELEASE-1.1.11.md) from the third
+Majorana can [reuse the first 512 or 2,048 tokens](RELEASE-1.1.14.md) from the third
 matching request onward. This is automatic with the 8K window on an M1 Max
 with at least 32 GiB and enough free memory. The 16 GB setup is unchanged.
 

@@ -1,9 +1,9 @@
 diff --git a/tools/server/mei-prefix.h b/tools/server/mei-prefix.h
 new file mode 100644
-index 0000000000000000000000000000000000000000..35cb0f8461a5a2ec264e090f3f089ce8d46b6a6f
+index 0000000000000000000000000000000000000000..33fb45c948ed551d2a473a616e15974f25e013ec
 --- /dev/null
 +++ b/tools/server/mei-prefix.h
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,118 @@
 +#pragma once
 +
 +#include <mach/mach.h>
@@ -12,7 +12,7 @@ index 0000000000000000000000000000000000000000..35cb0f8461a5a2ec264e090f3f089ce8
 +// Only the single-slot Mei Majorana helper is qualified for a whole-context
 +// restore. A sequence-only save can pack SWA cells into a different order.
 +struct mei_prefix {
-+    static constexpr int boundary = 2048;
++    int boundary() const { return static_cast<int>(key.size()); }
 +    static constexpr int64_t ttl = 300LL * 1000000;
 +    static constexpr size_t limit = 288u << 20;
 +    llama_tokens key;
@@ -59,15 +59,26 @@ index 0000000000000000000000000000000000000000..35cb0f8461a5a2ec264e090f3f089ce8
 +        const auto & p = task.params;
 +        if (!task.mei_default_chat || p.cache_prompt || task.type != SERVER_TASK_TYPE_COMPLETION ||
 +            task.is_child() || task.is_parent() || task.n_tokens_shared || !p.lora.empty() ||
-+            p.n_cmpl != 1 || tokens.has_mtmd || task.n_tokens() <= boundary + 260 || !room()) {
++            p.n_cmpl != 1 || tokens.has_mtmd || task.n_tokens() <= 512 + 260 || !room()) {
 +            reset();
 +            return;
 +        }
++        // Keep the larger snapshot for long instructions. If a user starts
++        // earlier, only reuse a complete 512-token batch before that user.
++        // The key length selects the boundary, so changing size evicts the
++        // previous snapshot even when the first 512 tokens are identical.
++        int boundary = 2048;
 +        for (const auto & m : p.message_spans.spans) {
-+            if (m.role == COMMON_CHAT_ROLE_USER && m.pos <= boundary) {
++            if (m.role != COMMON_CHAT_ROLE_USER) continue;
++            if (m.pos <= 512) {
 +                reset();
 +                return;
 +            }
++            if (m.pos <= 2048) boundary = 512;
++        }
++        if (task.n_tokens() <= boundary + 260) {
++            reset();
++            return;
 +        }
 +        // Preserve the pinned helper's original batch splits, including
 +        // the checkpoint 4 + n_ubatch tokens before the end of the prompt.
@@ -112,7 +123,7 @@ index 0000000000000000000000000000000000000000..35cb0f8461a5a2ec264e090f3f089ce8
 +    }
 +};
 diff --git a/tools/server/server-context.cpp b/tools/server/server-context.cpp
-index 61b2bd6d9dd64f9687c111fd8a0a8e2e87db52f3..90fc21f60f2e63f205eab9d3c5dccdab7b9648bd 100644
+index 61b2bd6d9dd64f9687c111fd8a0a8e2e87db52f3..abb25c7d48ba34ab08aa44c5dd39d48c592b3bb1 100644
 --- a/tools/server/server-context.cpp
 +++ b/tools/server/server-context.cpp
 @@ -7,6 +7,7 @@
@@ -185,9 +196,9 @@ index 61b2bd6d9dd64f9687c111fd8a0a8e2e87db52f3..90fc21f60f2e63f205eab9d3c5dccdab
                          }
 
 +                        if (slot.prefix.eligible && n_past == 0 &&
-+                            slot.prompt.tokens.get_common_prefix(input_tokens) >= mei_prefix::boundary &&
++                            slot.prompt.tokens.get_common_prefix(input_tokens) >= slot.prefix.key.size() &&
 +                            slot.prefix.restore(ctx_tgt)) {
-+                            n_past = mei_prefix::boundary;
++                            n_past = slot.prefix.boundary();
 +                        }
                          // [TAG_PROMPT_LOGITS]
                          if (n_past == slot.task->n_tokens() && n_past > 0) {
@@ -196,7 +207,7 @@ index 61b2bd6d9dd64f9687c111fd8a0a8e2e87db52f3..90fc21f60f2e63f205eab9d3c5dccdab
                      const auto pos_min = llama_memory_seq_pos_min(llama_get_memory(ctx_tgt), slot.id);
                      const auto pos_max = llama_memory_seq_pos_max(llama_get_memory(ctx_tgt), slot.id);
 
-+                    if (n_tokens_start == mei_prefix::boundary && pos_max == mei_prefix::boundary - 1 &&
++                    if (slot.prefix.eligible && n_tokens_start == slot.prefix.boundary() && pos_max == slot.prefix.boundary() - 1 &&
 +                        n_tokens_prev == 0 && !has_mtmd && n_batch == 512) {
 +                        slot.prefix.save(ctx_tgt);
 +                    }
