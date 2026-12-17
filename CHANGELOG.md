@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.15] - 2026-12-17
+
+- [Faster follow-ups in long Gemma tool conversations](docs/RELEASE-1.1.15.md). With 128 previous tool exchanges, median follow-up time fell from 215–217 ms to 190–191 ms on a 32 GiB M1 Max. Existing models and settings work unchanged.
+
 ## [1.1.14] - 2026-12-17
 
 - [Faster follow-ups with shorter shared instructions on Majorana 1](docs/RELEASE-1.1.14.md). Six saved tool requests took 266 seconds instead of 294, with about 98 MiB more peak process memory. Mei chooses the prefix size automatically on an M1 Max with at least 32 GiB and the default 8K window.

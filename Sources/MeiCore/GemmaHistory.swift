@@ -19,6 +19,18 @@ struct GemmaHistory: TokenizerLoader {
             {%- set ns.prior = message['role'] -%}
 
         """)
+        // Tool results belong to a call only while their roles are consecutive.
+        // The original loop sets a flag at the first other role and then walks
+        // the entire remaining conversation without emitting anything.
+        guard let scan = text.range(of: "                {%- set ns_tool_scan = namespace"),
+              let body = text.range(of: "                    {%- else -%}", range: scan.upperBound..<text.endIndex)
+        else { return nil }
+        text.replaceSubrange(scan.lowerBound..<body.lowerBound, with: """
+                        {%- for k in range(loop.index0 + 1, loop_messages | length) -%}
+                            {%- if loop_messages[k]['role'] != 'tool' -%}
+                                {%- break -%}
+
+        """)
         return text.replacingOccurrences(of: "namespace(prev_message_type=None)",
                                         with: "namespace(prev_message_type=None, prior=None)")
     }

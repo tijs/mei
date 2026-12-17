@@ -23,7 +23,7 @@ final class GemmaHistoryTests: XCTestCase {
         let bytes = try Data(contentsOf: file)
         let optimized = try XCTUnwrap(GemmaHistory.linearized(bytes))
         XCTAssertEqual(SHA256.hash(data: Data(optimized.utf8)).map { String(format: "%02x", $0) }.joined(),
-                       "8ebd8ce8fc54b41c86ed7961f1795b63c9e0117a3fe0d98fa4775400c77abbc7")
+                       "2f73ed3ac40960dba61e83ad91aebe026ae219c9c30edb803865c6d84c877c2d")
         XCTAssertNil(GemmaHistory.linearized(bytes + Data([10])))
         let loader = #huggingFaceTokenizerLoader()
         let original = try await loader.load(from: directory)
@@ -41,10 +41,17 @@ final class GemmaHistoryTests: XCTestCase {
         let spec: Message = ["name": "lookup", "description": "Look up a price", "parameters": schema]
         let tool: Message = ["type": "function", "function": spec]
         let long = Array(repeating: [user, answer], count: 224).flatMap { $0 } + [user]
+        let secondCall: Message = ["id": "call_2", "type": "function", "function": function]
+        let parallel: Message = ["role": "assistant", "content": "", "tool_calls": [call, secondCall]]
+        let secondResult: Message = ["role": "tool", "content": "99", "tool_call_id": "call_2", "name": "lookup"]
+        let repeated = Array(repeating: [user, query, result, answer], count: 64).flatMap { $0 } + [user]
         let cases: [[Message]] = [[user], [user, answer, answer], [user, query, result, answer],
                                   [user, query, result, result, answer, user], [user, query, result, query, result],
                                   [["role": "system", "content": "Keep it short."], user, answer, user], long]
-        for messages in cases {
+        let toolCases = [[user, parallel, secondResult, result, answer, user, query, result],
+                         [user, query, answer, user, query, result, answer],
+                         [user, query, result, answer, secondResult, user], repeated]
+        for messages in cases + toolCases {
             for generation in [false, true] {
                 for thinking in [false, true] {
                     for tools in [nil, [tool]] as [[Message]?] {
