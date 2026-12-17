@@ -71,23 +71,23 @@ test("retired comparison routes no longer serve old release details", async () =
     assert.equal((await site.request(`https://test.local${path}`)).status, 404);
 });
 
-test("benchmark charts, task times, caveats, and visual media distinguish Majorana from the four earlier runs", async () => {
+test("benchmark charts, task times, caveats, and visual media cover the signed Mei 1.1.15 runs", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
   const comparison = html.split('<section class="section wrap" id="benchmarks"')[1]?.split("</section>")[0];
   assert.ok(comparison);
-  assert.ok(comparison.includes("Majorana 1 on Mei 1.1.11 for household and Python tasks and 1.1.10 for GiraffeBench"));
-  assert.ok(comparison.includes("Mei 0.32.0 on the same 32 GiB M1 Max"));
-  assert.ok(comparison.includes("Only multipart capture reached the ten-minute limit"));
-  assert.ok(comparison.includes("Mei 1.1.10 (8/12)"));
+  assert.ok(comparison.includes("all five models on Mei 1.1.15 on a 32 GiB M1 Max"));
+  assert.ok(comparison.includes("December 17, 2026"));
+  assert.ok(comparison.includes("The timeout counts as a failure"));
+  assert.ok(comparison.includes("Reminder repair also timed out in a separate run"));
   assert.match(comparison, /Majorana 1<\/span><strong>11\/12<\/strong>/);
   assert.match(comparison, /Majorana 1<\/span><strong>1 passed · 2 attempted<\/strong>/);
   const python = comparison.split('id="python-chart-title"')[1]?.split("</figure>")[0];
   assert.ok(python);
   assert.match(python, /Majorana 1<\/span><strong>1 passed · 2 attempted<\/strong><\/div><div class="score-track" aria-hidden="true"><span style="width: 33\.33[0-9]+%"/);
   assert.doesNotMatch(python, /Majorana 1<\/span><strong>\d\/3/);
-  assert.ok(comparison.includes("233.8 s (household only)"));
+  assert.ok(comparison.includes("231.6 s (household only)"));
   assert.ok(comparison.includes("Majorana passed the CSV task"));
-  assert.ok(comparison.includes("suite stopped before the third task"));
+  assert.ok(comparison.includes("stopped the Python suite"));
   assert.doesNotMatch(comparison, /null\/3|NaN|undefined/);
   assert.ok(comparison.includes("8,141 available reply tokens"));
   assert.ok(comparison.includes("Rendering and motion were untested"));
@@ -99,17 +99,26 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   assert.ok(comparison.includes("Python tasks · out of 3"));
   assert.ok(comparison.includes("Qwen4 used greedy decoding"));
   assert.ok(comparison.includes("local-model-bench"));
-  assert.ok(comparison.includes("temperature-1 run timed out"));
+  assert.ok(comparison.includes("three remaining household tasks"));
   assert.equal(new Set(benchmarkResults.map(({ profile }) => profile)).size, benchmarkResults.length);
   assert.deepEqual(benchmarkResults.map(({ profile, household, python, meanTaskSeconds }) =>
     [profile, household, python, meanTaskSeconds]), [
-    ["gemma-4-e4b-4bit", 7, 1, 44.2],
+    ["gemma-4-e4b-4bit", 7, 1, 45.1],
     ["majorana-1", 11, { passed: 1, attempted: 2 }, null],
-    ["inkling-2-mini-mei-q4", 11, 3, 115.8],
+    ["inkling-2-mini-mei-q4", 11, 3, 215.7],
     ["groot-19b-a3b-text", 12, 3, 49.5],
-    ["qwen4-35b-a3b-text", 11, 3, 72.4],
+    ["qwen4-35b-a3b-text", 11, 3, 95.2],
   ]);
   assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.map(({ profile }) => profile));
+  assert.ok(comparison.includes("Inkling used automatic context sizing"));
+  assert.ok(comparison.includes("docs/BENCHMARKING.md"));
+  assert.deepEqual(benchmarkResults.map(r => [r.completionTokens, r.maxTokens, r.wallSeconds, r.visualPass]), [
+    [2427, 16334, 53.488, false],
+    [8141, 8141, 956.689, null],
+    [13483, 49101, 2342.665, true],
+    [13335, 67541, 1246.911, false],
+    [5088, 32712, 324.257, true],
+  ]);
   assert.equal(models.length, 5);
   assert.equal((comparison.match(/<video\b/g) ?? []).length, 4);
   assert.doesNotMatch(comparison, /<video[^>]*autoplay/i);

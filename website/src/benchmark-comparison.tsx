@@ -66,18 +66,16 @@ export function BenchmarkComparison({ base }: { base: string }) {
     <section class="section wrap" id="benchmarks" aria-labelledby="benchmark-title">
       <div class="section-heading">
         <h2 id="benchmark-title">Local model benchmarks</h2>
-        <p>We tested Majorana 1 on Mei 1.1.11 for household and Python tasks and 1.1.10 for GiraffeBench. We tested the other four models on Mei 0.32.0 on the same 32 GiB M1 Max. Each score covers one local-model-bench trial per task with synthetic household data or isolated Python exercises.</p>
+        <p>We ran all five models on Mei 1.1.15 on a 32 GiB M1 Max on December 17, 2026. We used local-model-bench to test synthetic household tasks and isolated Python exercises. Each task counts once.</p>
       </div>
       <div class="score-charts" aria-label="Task pass counts by model">
         <ScoreChart kind="household" title="Household tasks · out of 12" max={12} />
         <ScoreChart kind="python" title="Python tasks · out of 3" max={3} />
       </div>
       <p class="benchmark-caveat">
-        With automatic prompt reuse, Majorana 1 finished three more household tasks than on Mei 1.1.10 (8/12). Only multipart capture reached the ten-minute limit. In Python, Majorana passed the CSV task but hit the three-minute turn limit on the expense report. The suite stopped before the third task. The bar counts the one confirmed pass.
-      </p>
+        Majorana passed the CSV task. The expense report hit the three-minute turn limit and stopped the Python suite. Reminder repair also timed out in a separate run, outside the chart.</p>
       <p class="benchmark-caveat">
-        Qwen4 used greedy decoding after a temperature-1 run timed out. One task reached the 4,096-token reply limit. The other completed suites used temperature 1.
-      </p>
+        Qwen4 used greedy decoding. After a timeout on completion intent, we ran the three remaining household tasks and the Python suite separately. The timeout counts as a failure. The other models used temperature 1.</p>
       <div class="table-scroll" tabindex={0} role="region" aria-label="Mean model task time table">
         <table>
           <caption>Mean time per task, including failures and excluding server startup</caption>
@@ -92,7 +90,7 @@ export function BenchmarkComparison({ base }: { base: string }) {
           </tbody>
         </table>
       </div>
-      <p>Majorana’s mean covers 12 household tasks. The other means include three Python tasks as well. Times vary with reply length. See the engine comparison for throughput measurements.</p>
+      <p>Majorana’s mean covers 12 household tasks. The other means include three Python tasks as well. Inkling used automatic context sizing and kept no freed allocator buffers. This differs from its earlier run. Times vary with reply length. <a href="https://github.com/tijs/mei/blob/main/docs/BENCHMARKING.md">See settings and run details</a>.</p>
       <h3 class="visual-title">GiraffeBench outputs</h3>
       <p class="visual-intro">We asked each model once to animate a walking giraffe in Three.js, at temperature 0 and default reasoning effort. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Play the clips to judge the walk.</p>
       {benchmarkResults.map((result) => result.visualPass === null && (

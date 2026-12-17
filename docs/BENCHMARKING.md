@@ -40,11 +40,49 @@ Standalone drivers live in `tools/` (authoritative copies; the
 
 ## `local-model-bench` integration
 
-The [current comparison](https://mei.computer/#benchmarks) uses the local-model-bench v9.15.0 tasks on a 32 GiB M1 Max. We ran Gemma, Inkling, Groot and Qwen4 separately on Mei 0.32.0 on December 13, 2026. We added Majorana 1 on December 16. The household and Python suites used seed 17 and one trial per task. The Majorana reruns on Mei 1.1.11 allowed automatic prefix reuse. Only the household tasks recorded cache hits. Qwen4 used greedy decoding after a temperature-1 run timed out. The other completed suites used temperature 1.
+### December 17, 2026 · Mei 1.1.15
 
-GiraffeBench used temperature zero and default reasoning effort. Its ten-frame captures show what the generated Three.js programs drew. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Camera movement counts, so the videos matter as much as the verdict.
+We tested all five supported models individually on a 32 GiB M1 Max using
+[Mei 1.1.15](https://github.com/tijs/mei/releases/tag/v1.1.15) (`81255c9`)
+and the local-model-bench v9.15.0 tasks. The four MLX models used the signed
+archive. Majorana used the signed installer payload with its bundled Metal
+helper and the same GGUF as before. [View the charts and recordings](https://mei.computer/#benchmarks).
 
-### Majorana 1
+| Model | Household | Python | Mean task time | Text context |
+| --- | ---: | ---: | ---: | ---: |
+| Gemma 4 E4B | 7/12 | 1/3 | 45.1 s | 8,192 |
+| Majorana 1 | 11/12 | 1 passed in 2 attempts | 231.6 s, household only | 8,192 |
+| Inkling 2 Mini Mei vocabulary Q4 | 11/12 | 3/3 | 215.7 s | 49,152 automatic |
+| Groot | 12/12 | 3/3 | 49.5 s | 16,384 |
+| Qwen4 35B-A3B JANGHT3.0 | 11/12 | 3/3 | 95.2 s | 16,384 |
+
+Each held-out task counts once, including failures and timeouts. Means exclude
+startup and include all 15 text tasks except where indicated. We used seed 17,
+top-p 0.95 and temperature 1, with greedy decoding for Qwen4. The MLX profiles
+disabled prompt reuse for comparison with December 13. Majorana used automatic
+prefix reuse. These single trials measure the stated settings on one Mac.
+They do not establish performance on 16 GB hardware or a general speed ranking.
+
+- **Gemma** failed unseen checks for CSV conversion and reminder repair. **Groot** passed all 15 text tasks.
+- **Majorana** reached the ten-minute limit on multipart capture. Its CSV solution passed all six checks in 426.7 seconds. The expense task hit the 180-second turn limit before submitting a script, stopping the Python suite. A separate reminder-repair diagnostic also hit the turn limit. We excluded that diagnostic from the chart and mean.
+- **Inkling** failed the check for reusing a deleted source. To fit the available memory, we switched from a fixed 16K context and 512 MiB allocator pool to automatic context with a startup-volume spill directory and zero retained allocator buffers. Peak sampled process memory during text tasks was 19.31 GiB. The mean rose from 115.8 to 215.7 seconds. The changed settings prevent attributing that difference to the release.
+- **Qwen4** passed eight tasks before completion intent hit the 180-second turn limit. We counted that failure and ran only the remaining three household tasks in a fresh process. A separate launch ran all three Python tasks using the same sampler, deadlines and graders. The local launcher selected Python alone after household coverage was complete. The mean includes all 15 unique attempts. The earlier 72.4-second mean came from a single uninterrupted run.
+
+#### GiraffeBench
+
+One Three.js generation per model at temperature zero and default reasoning
+effort. A pass requires a visible canvas, at least 400 changed pixels across
+the ten-frame capture and no browser errors. Camera movement counts.
+
+| Model | Reply tokens used / available | Seconds | Observed result |
+| --- | ---: | ---: | --- |
+| Gemma | 2,427 / 16,334 | 53.5 | Static disconnected shapes, zero changed pixels |
+| Majorana | 8,141 / 8,141 | 956.7 | Length limit before a complete page, no render or motion test |
+| Inkling | 13,483 / 49,101 | 2,342.7 | Pass, spotted giraffe with a raised leg, 15,694 changed pixels |
+| Groot | 13,335 / 67,541 | 1,246.9 | Blue canvas, one browser error at `THREE.Renderer` |
+| Qwen4 | 5,088 / 32,712 | 324.3 | Pass, front-facing giraffe and orbiting camera, 14,078 changed pixels |
+
+### Earlier Majorana 1 measurements
 
 We ran the signed [Mei 1.1.11](https://github.com/tijs/mei/releases/tag/v1.1.11) and [Mei 1.1.10](https://github.com/tijs/mei/releases/tag/v1.1.10) packages with their bundled Mach helpers and [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b). The server used one slot and an 8,192-token context. These measurements do not establish physical 16 GB fit or general tool compatibility.
 
