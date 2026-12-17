@@ -45,7 +45,7 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
     profile: "inkling-2-mini-mei-q4",
     household: 11,
     python: 3,
-    meanTaskSeconds: 215.7,
+    meanTaskSeconds: 118.8,
     visualPass: true,
     visualChangedPixels: 15694,
     visualBrowserErrors: 0,

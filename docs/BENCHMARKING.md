@@ -52,7 +52,7 @@ helper and the same GGUF as before. [View the charts and recordings](https://mei
 | --- | ---: | ---: | ---: | ---: |
 | Gemma 4 E4B | 7/12 | 1/3 | 45.1 s | 8,192 |
 | Majorana 1 | 11/12 | 1 passed in 2 attempts | 231.6 s, household only | 8,192 |
-| Inkling 2 Mini Mei vocabulary Q4 | 11/12 | 3/3 | 215.7 s | 49,152 automatic |
+| Inkling 2 Mini Mei vocabulary Q4 | 11/12 | 3/3 | 118.8 s | 16,384 |
 | Groot | 12/12 | 3/3 | 49.5 s | 16,384 |
 | Qwen4 35B-A3B JANGHT3.0 | 11/12 | 3/3 | 95.2 s | 16,384 |
 
@@ -65,13 +65,13 @@ They do not establish performance on 16 GB hardware or a general speed ranking.
 
 - **Gemma** failed unseen checks for CSV conversion and reminder repair. **Groot** passed all 15 text tasks.
 - **Majorana** reached the ten-minute limit on multipart capture. Its CSV solution passed all six checks in 426.7 seconds. The expense task hit the 180-second turn limit before submitting a script, stopping the Python suite. A separate reminder-repair diagnostic also hit the turn limit. We excluded that diagnostic from the chart and mean.
-- **Inkling** failed the check for reusing a deleted source. To fit the available memory, we switched from a fixed 16K context and 512 MiB allocator pool to automatic context with a startup-volume spill directory and zero retained allocator buffers. Peak sampled process memory during text tasks was 19.31 GiB. The mean rose from 115.8 to 215.7 seconds. The changed settings prevent attributing that difference to the release.
+- **Inkling** failed the check for reusing a deleted source. We repeated the December 13 text settings with a fixed 16K context and a 512 MiB allocator pool. Mean time was 118.8 seconds per task, compared with 115.8 seconds on 0.32.0. Peak sampled process memory was 20.37 GiB.
 - **Qwen4** passed eight tasks before completion intent hit the 180-second turn limit. We counted that failure and ran only the remaining three household tasks in a fresh process. A separate launch ran all three Python tasks using the same sampler, deadlines and graders. The local launcher selected Python alone after household coverage was complete. The mean includes all 15 unique attempts. The earlier 72.4-second mean came from a single uninterrupted run.
 
 #### Why the Inkling times differ
 
-The December 13 run on 0.32.0 selected the optimized vocabulary-Q4 kernels.
-The December 17 run on 1.1.15 explicitly set `--kv-spill-dir`, which
+Both 16K runs selected the optimized vocabulary-Q4 kernels. An earlier
+December 17 run on 1.1.15 averaged 215.7 seconds. It explicitly set `--kv-spill-dir`, which
 [excludes that optimization in 1.1.15](https://github.com/tijs/mei/blob/v1.1.15/Sources/MeiCore/InklingOptimization.swift#L79-L99).
 On this Mac the default launch selects the optimized kernels. A startup
 test with the same model showed that naming the default temporary directory
@@ -81,12 +81,14 @@ them enabled.
 | Text run | Task requests | Prompt tokens | Generated tokens | Prompt time | Generation time |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 0.32.0, fixed 16K | 79 | 220,214 | 18,276 | 1,102 s | 632 s |
+| 1.1.15, fixed 16K | 79 | 220,216 | 18,461 | 1,129 s | 650 s |
 | 1.1.15, automatic context and explicit spill path | 79 | 220,220 | 18,164 | 1,315 s | 1,918 s |
 
-These totals exclude startup and admission probes. Neither run reused prompt
-tokens. Most of the extra time went into generating replies. The logs do
+These totals exclude startup and admission probes. None of the runs reused prompt
+tokens. On 1.1.15, generation averaged 28.4 tokens per second at fixed 16K
+and 9.5 in the earlier run. Both passed the same 14 tasks. The logs do
 not establish how much each setting contributed or whether any request
-needed SSD reads. The 215.7-second mean is specific to this benchmark setup.
+needed SSD reads. The chart uses the 1.1.15 result at 16K.
 
 #### GiraffeBench
 

@@ -91,7 +91,7 @@ export function BenchmarkComparison({ base }: { base: string }) {
         </table>
       </div>
       <p>Majorana’s mean covers 12 household tasks. The other means include three Python tasks as well. Times vary with reply length. <a href="https://github.com/tijs/mei/blob/main/docs/BENCHMARKING.md">See settings and run details</a>.</p>
-      <p class="benchmark-caveat"><strong>Inkling timing.</strong> The benchmark specified a spill directory, which disabled Inkling’s automatic speedups on this Mac. It also kept no spare memory buffers. The 215.7 s result does not represent a default launch.</p>
+      <p class="benchmark-caveat"><strong>Inkling timing.</strong> Inkling used the same 16K context and 512 MiB allocator pool as the December 13 text benchmark. Both runs selected Mei’s automatic speedups.</p>
       <h3 class="visual-title">GiraffeBench outputs</h3>
       <p class="visual-intro">We asked each model once to animate a walking giraffe in Three.js, at temperature 0 and default reasoning effort. A pass requires a visible canvas, at least 400 changed pixels and no browser errors. Play the clips to judge the walk.</p>
       {benchmarkResults.map((result) => result.visualPass === null && (
