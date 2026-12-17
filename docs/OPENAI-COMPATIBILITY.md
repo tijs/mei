@@ -1,10 +1,5 @@
 # OpenAI-compatible Chat Completions
 
-Majorana 1 supports `GET /v1/models` and text `POST /v1/chat/completions`, including
-streaming, through the bundled Mach server. Use `127.0.0.1` with a local client.
-The helper has its own error and reasoning fields. Its `--max-tokens` value
-sets the default reply length, which a request can override within the window.
-The rest of this guide covers Gemma, Inkling vocabulary Q4, Groot and Qwen4.
 
 Mei serves a single [supported text model](MODELS.md) at `http://127.0.0.1:8024/v1` by default. Change the bind address with `--host` and `--port`. The runtime uses [vmlx-swift at fdbdf166](https://github.com/tijs/vmlx-swift/tree/fdbdf1667469c4974ca7e5d129591eb57e87ddea).
 

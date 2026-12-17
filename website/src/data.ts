@@ -34,7 +34,7 @@ export const models = [
     profile: "majorana-1",
     repo: "SyzygyResearch/Majorana-1-GGUF",
     revision: "7da69d7a02d071572d62d180af196205fa15861b",
-    description: "Try Majorana for step-by-step reasoning and code questions. It takes more time and memory than Gemma and uses a separate Metal runtime included with Mei.",
+    description: "Try Majorana for step-by-step reasoning and code questions. It takes more time and memory than Gemma.",
   },
   {
     id: "inkling-vocab-q4",

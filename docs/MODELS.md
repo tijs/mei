@@ -28,18 +28,9 @@ mei
 ```
 
 Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b)
-(5.71 GB) and verifies its SHA-256 before launching. The separate
-[Metal runtime](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba)
-ships with Mei. No model conversion or extra service is required.
-Mei lets the helper’s CPU workers sleep between jobs while the GPU works.
-After a reply, the helper stops asking Metal to keep memory ready sooner.
-The server stays loaded. See the [chat](RELEASE-1.1.7.md) and
-[idle CPU measurements](RELEASE-1.1.9.md).
-
-When an app sends the same long instructions or reference material repeatedly,
-Majorana can [reuse the first 512 or 2,048 tokens](RELEASE-1.1.14.md) from the third
-matching request onward. This is automatic with the 8K window on an M1 Max
-with at least 32 GiB and enough free memory. The 16 GB setup is unchanged.
+(5.71 GB) and verifies its SHA-256 before loading. Mei reads the packed weights,
+tokenizer and chat template directly from this file. Swift and MLX run the
+model in the same process as the HTTP server. No conversion is needed.
 
 Allow room in the reply for reasoning. With a short output limit, Majorana can
 use the entire allowance before it returns visible text. For quick replies
@@ -47,9 +38,8 @@ under a tight limit, start with Gemma.
 
 Use `majorana-1` with local chat or streaming at `http://127.0.0.1:8024/v1`.
 The maximum window is 8,192 tokens including the reply. Saved setup can select a
-smaller window. This profile supports one active chat, loopback only. The MLX
-cache options, scheduler, and request logging do not apply. Use one of the
-other profiles for tool calls. See [API scope](OPENAI-COMPATIBILITY.md).
+smaller window. This profile supports one active chat on loopback.
+See [API scope](OPENAI-COMPATIBILITY.md).
 
 ## Gemma 4 E4B 4-bit
 

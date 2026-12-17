@@ -215,7 +215,7 @@ function Page({ base }: { base: string }) {
             <div class="engine-copy">
               <p>
                 Mei is written in Swift and uses MLX through vMLX on Apple Silicon.
-                Majorana uses the Mach fork of llama.cpp on Metal. Each server process loads one model and
+                Each server process loads one model and
                 responds to HTTP requests from your app.
               </p>
               <p>

@@ -189,10 +189,7 @@ export function ExplainerPage({
               API.
             </p>
             <p>
-              Majorana uses a separate helper that ships with Mei. Its CPU
-              workers can sleep while the GPU works on your reply, leaving
-              more CPU time for other apps. Between questions it cuts back on
-              requests to keep GPU memory ready while the model stays loaded.
+              Mei reads Majorana’s compressed weights directly in its MLX engine.
               Majorana can spend some of the reply budget on reasoning
               before you see an answer.
             </p>

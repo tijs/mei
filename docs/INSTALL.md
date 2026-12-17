@@ -29,7 +29,7 @@ Most end users should instead install the **stable v1.1.11 prebuilt release:**
   ./mei-1.1.11-macos-arm64/bin/mei --version
   ```
 
-Keep the bundled `mei-majorana` executable and `libswiftCompatibilitySpan.dylib` beside `mei`.
+Keep the bundled `libswiftCompatibilitySpan.dylib` beside `mei`.
 All three include the prebuilt `mei` binary and its `mlx.metallib` companion.
 
 For Inkling 2 Mini, follow the [pinned download and launch guide](INKLING.md).
@@ -61,8 +61,6 @@ release bundle actually ships:
    swift package resolve
    swift build -c release
    # -> .build/release/mei
-   # To serve Majorana from source, install CMake and Ninja, then run
-   scripts/build_majorana.sh
    ```
 
 2. Provision the Metal kernel library the binary needs at runtime:
@@ -87,7 +85,7 @@ With no arguments the installer:
 - resolves the source binary as `.../.build/release/mei` (repo release build),
   an explicit `--binary` path, or `$MEI_BINARY`
 - installs it to `$HOME/.local/bin/mei` and sets the executable bit
-- copies any colocated `mei-majorana`, `libswiftCompatibilitySpan.dylib`, `mlx.metallib`, `default.metallib`, and `*.provenance`
+- copies any colocated `libswiftCompatibilitySpan.dylib`, `mlx.metallib`, `default.metallib`, and `*.provenance`
   alongside it
 - refuses to touch system / package-manager prefixes (`/usr`, `/usr/local`,
   `/opt`, `/opt/homebrew`, `/bin`, `/sbin`, `/Library`) unless `--force`
