@@ -68,6 +68,26 @@ They do not establish performance on 16 GB hardware or a general speed ranking.
 - **Inkling** failed the check for reusing a deleted source. To fit the available memory, we switched from a fixed 16K context and 512 MiB allocator pool to automatic context with a startup-volume spill directory and zero retained allocator buffers. Peak sampled process memory during text tasks was 19.31 GiB. The mean rose from 115.8 to 215.7 seconds. The changed settings prevent attributing that difference to the release.
 - **Qwen4** passed eight tasks before completion intent hit the 180-second turn limit. We counted that failure and ran only the remaining three household tasks in a fresh process. A separate launch ran all three Python tasks using the same sampler, deadlines and graders. The local launcher selected Python alone after household coverage was complete. The mean includes all 15 unique attempts. The earlier 72.4-second mean came from a single uninterrupted run.
 
+#### Why the Inkling times differ
+
+The December 13 run on 0.32.0 selected the optimized vocabulary-Q4 kernels.
+The December 17 run on 1.1.15 explicitly set `--kv-spill-dir`, which
+[excludes that optimization in 1.1.15](https://github.com/tijs/mei/blob/v1.1.15/Sources/MeiCore/InklingOptimization.swift#L79-L99).
+On this Mac the default launch selects the optimized kernels. A startup
+test with the same model showed that naming the default temporary directory
+explicitly disabled them. Setting the allocator cache to zero alone left
+them enabled.
+
+| Text run | Task requests | Prompt tokens | Generated tokens | Prompt time | Generation time |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 0.32.0, fixed 16K | 79 | 220,214 | 18,276 | 1,102 s | 632 s |
+| 1.1.15, automatic context and explicit spill path | 79 | 220,220 | 18,164 | 1,315 s | 1,918 s |
+
+These totals exclude startup and admission probes. Neither run reused prompt
+tokens. Most of the extra time went into generating replies. The logs do
+not establish how much each setting contributed or whether any request
+needed SSD reads. The 215.7-second mean is specific to this benchmark setup.
+
 #### GiraffeBench
 
 One Three.js generation per model at temperature zero and default reasoning

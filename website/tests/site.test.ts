@@ -110,7 +110,8 @@ test("benchmark charts, task times, caveats, and visual media cover the signed M
     ["qwen4-35b-a3b-text", 11, 3, 95.2],
   ]);
   assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.map(({ profile }) => profile));
-  assert.ok(comparison.includes("Inkling used automatic context sizing"));
+  assert.ok(comparison.includes("specified a spill directory"));
+  assert.ok(comparison.includes("215.7 s result does not represent a default launch"));
   assert.ok(comparison.includes("docs/BENCHMARKING.md"));
   assert.deepEqual(benchmarkResults.map(r => [r.completionTokens, r.maxTokens, r.wallSeconds, r.visualPass]), [
     [2427, 16334, 53.488, false],
