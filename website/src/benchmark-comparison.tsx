@@ -10,13 +10,14 @@ function ScoreChart({ kind, title, max }: { kind: "household" | "python"; title:
       <figcaption id={`${kind}-chart-title`}>{title}</figcaption>
       <ol>
         {benchmarkResults.map((result) => {
-          const score = result[kind];
-          if (score === null) {
-            return <li><div class="score-label"><span>{modelName(result.profile)}</span><strong>Incomplete</strong></div></li>;
-          }
+          const resultForTask = result[kind];
+          const score = typeof resultForTask === "number" ? resultForTask : resultForTask.passed;
+          const label = typeof resultForTask === "number"
+            ? `${score}/${max}`
+            : `${score} passed · ${resultForTask.attempted} attempted`;
           return (
             <li>
-              <div class="score-label"><span>{modelName(result.profile)}</span><strong>{score}/{max}</strong></div>
+              <div class="score-label"><span>{modelName(result.profile)}</span><strong>{label}</strong></div>
               <div class="score-track" aria-hidden="true">
                 <span style={`width: ${(score / max) * 100}%`}></span>
               </div>
@@ -72,7 +73,7 @@ export function BenchmarkComparison({ base }: { base: string }) {
         <ScoreChart kind="python" title="Python tasks · out of 3" max={3} />
       </div>
       <p class="benchmark-caveat">
-        With automatic prompt reuse, Majorana 1 finished three more household tasks than on Mei 1.1.10 (8/12). Only multipart capture reached the ten-minute limit. In Python, Majorana passed the CSV task but hit the three-minute turn limit on the expense report. The suite stopped before the third task, so there’s no overall Python score.
+        With automatic prompt reuse, Majorana 1 finished three more household tasks than on Mei 1.1.10 (8/12). Only multipart capture reached the ten-minute limit. In Python, Majorana passed the CSV task but hit the three-minute turn limit on the expense report. The suite stopped before the third task. The bar counts the one confirmed pass.
       </p>
       <p class="benchmark-caveat">
         Qwen4 used greedy decoding after a temperature-1 run timed out. One task reached the 4,096-token reply limit. The other completed suites used temperature 1.

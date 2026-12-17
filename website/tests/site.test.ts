@@ -80,7 +80,11 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   assert.ok(comparison.includes("Only multipart capture reached the ten-minute limit"));
   assert.ok(comparison.includes("Mei 1.1.10 (8/12)"));
   assert.match(comparison, /Majorana 1<\/span><strong>11\/12<\/strong>/);
-  assert.match(comparison, /Majorana 1<\/span><strong>Incomplete<\/strong>/);
+  assert.match(comparison, /Majorana 1<\/span><strong>1 passed · 2 attempted<\/strong>/);
+  const python = comparison.split('id="python-chart-title"')[1]?.split("</figure>")[0];
+  assert.ok(python);
+  assert.match(python, /Majorana 1<\/span><strong>1 passed · 2 attempted<\/strong><\/div><div class="score-track" aria-hidden="true"><span style="width: 33\.33[0-9]+%"/);
+  assert.doesNotMatch(python, /Majorana 1<\/span><strong>\d\/3/);
   assert.ok(comparison.includes("233.8 s (household only)"));
   assert.ok(comparison.includes("Majorana passed the CSV task"));
   assert.ok(comparison.includes("suite stopped before the third task"));
@@ -100,7 +104,7 @@ test("benchmark charts, task times, caveats, and visual media distinguish Majora
   assert.deepEqual(benchmarkResults.map(({ profile, household, python, meanTaskSeconds }) =>
     [profile, household, python, meanTaskSeconds]), [
     ["gemma-4-e4b-4bit", 7, 1, 44.2],
-    ["majorana-1", 11, null, null],
+    ["majorana-1", 11, { passed: 1, attempted: 2 }, null],
     ["inkling-2-mini-mei-q4", 11, 3, 115.8],
     ["groot-19b-a3b-text", 12, 3, 49.5],
     ["qwen4-35b-a3b-text", 11, 3, 72.4],

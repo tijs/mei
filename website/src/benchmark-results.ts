@@ -7,7 +7,7 @@ export type BenchmarkResult = {
   wallSeconds: number;
 } & (
   | { python: number; meanTaskSeconds: number }
-  | { python: null; meanHouseholdSeconds: number; meanTaskSeconds: null }
+  | { python: { passed: number; attempted: number }; meanHouseholdSeconds: number; meanTaskSeconds: null }
 ) & (
   | { visualPass: boolean; visualChangedPixels: number; visualBrowserErrors: number }
   | { visualPass: null }
@@ -32,7 +32,7 @@ export const benchmarkResults: readonly BenchmarkResult[] = [
   {
     profile: "majorana-1",
     household: 11,
-    python: null,
+    python: { passed: 1, attempted: 2 },
     meanTaskSeconds: null,
     meanHouseholdSeconds: 233.8,
     visualPass: null,
