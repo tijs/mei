@@ -144,7 +144,7 @@ guard_prefix
 # companion files colocated with the source binary (mlx needs metallib next to it)
 SRC_DIR="$(dirname "$SOURCE")"
 declare -a COMPANIONS=()
-for f in mlx.metallib default.metallib libswiftCompatibilitySpan.dylib mei-majorana; do
+for f in mlx.metallib default.metallib libswiftCompatibilitySpan.dylib; do
   [[ -f "$SRC_DIR/$f" ]] && COMPANIONS+=("$f")
 done
 for f in "$SRC_DIR"/*.provenance; do

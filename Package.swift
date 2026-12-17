@@ -19,6 +19,7 @@ let package = Package(
         .target(
             name: "MeiCore",
             dependencies: [
+                .product(name: "MLXNN", package: "vmlx-swift"),
                 .product(name: "VMLX", package: "vmlx-swift"),
                 .product(name: "MLX", package: "vmlx-swift"),
                 .product(name: "MLXLMCommon", package: "vmlx-swift"),

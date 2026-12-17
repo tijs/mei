@@ -29,13 +29,10 @@ final class MajoranaTests: XCTestCase {
         }
     }
 
-    func testHelperHasShortResidencyWindowAndOnlyInheritsAllowedValues() {
-        let setting = "GGML_METAL_RESIDENCY_KEEP_ALIVE_S"
-        XCTAssertEqual(Majorana.environment([:]), [setting + "=5"])
-        let parent = ["LANG": "nl_NL.UTF-8", "HOME": "/tmp/test home", "TMPDIR": "/tmp/work",
-                      "HF_TOKEN": "unused", "GGML_METAL_NO_RESIDENCY": "1", setting: "180"]
-        XCTAssertEqual(Majorana.environment(parent),
-                       ["HOME=/tmp/test home", "TMPDIR=/tmp/work", "LANG=nl_NL.UTF-8", setting + "=5"])
+    func testRejectsTruncatedDirectoryAndInvalidEmbeddingOffsets() {
+        XCTAssertThrowsError(try Directory(Data("GGUF".utf8)))
+        XCTAssertThrowsError(try Embedding.validate(word: 57_668_400, index: 0, bits: 1, table: 0))
+        XCTAssertThrowsError(try Embedding.validate(word: 0, index: 3, bits: 2, table: 381))
     }
 
     func testSavedAndExplicitLaunch() throws {
@@ -50,6 +47,13 @@ final class MajoranaTests: XCTestCase {
         XCTAssertThrowsError(try parse(["--model", Majorana.name]))
         try Data("truncated".utf8).write(to: model.appendingPathComponent(Majorana.file))
         XCTAssertFalse(Majorana.recognizes(model))
+        var request = ServerConfig(modelDirectory: model.path, servedModelID: Majorana.name)
+        request.temperature = 0
+        let plan = try ResolvedServingPlan(requested: request)
+        XCTAssertTrue(plan.config.isMajorana)
+        XCTAssertEqual(plan.config.contextCap, 8192)
+        XCTAssertEqual(plan.config.temperature, 0)
+        XCTAssertEqual(plan.config.topK, 64)
         try SavedServerConfig.save(model: Majorana.name, selection: .init(usage: .chat,
             context: 4096, reply: 1024, checkpoint: Majorana.digest), to: url) {}
         let saved = try parse([])
@@ -60,18 +64,12 @@ final class MajoranaTests: XCTestCase {
         XCTAssertEqual(explicit.contextCap, 8192)
         XCTAssertEqual(explicit.maxTokensDefault, 700)
         for config in [saved, explicit] {
-            let launch = Majorana.arguments(config)
-            let index = try XCTUnwrap(launch.firstIndex(of: "--poll"))
-            XCTAssertEqual(launch.dropFirst(index + 1).first, "0")
-            XCTAssertEqual(launch.filter { $0 == "--poll" }.count, 1)
-            XCTAssertFalse(launch.contains("--threads-batch"))
+            XCTAssertTrue(config.isMajorana)
+            XCTAssertEqual(config.effectiveCacheMode, .memory)
+            XCTAssertEqual(config.prefillStepSize, 128)
         }
+        XCTAssertEqual(explicit.port, 8031)
         XCTAssertThrowsError(try parse(["--model", Majorana.name, "--poll", "50"]))
-        let args = Majorana.arguments(explicit)
-        for option in ["--offline", "--no-webui", "--no-slots", "--no-cache-prompt",
-                       "--cors-origins", "localhost", "--no-ui-mcp-proxy", "8031", "700"] {
-            XCTAssertTrue(args.contains(option))
-        }
         for args in [["--host", "0.0.0.0"], ["--port", "0"], ["--context-cap", "8193"],
                      ["--max-tokens", "4096"], ["--cache-mode", "auto"], ["--served-model-id", "a,b"]] {
             XCTAssertThrowsError(try parse(args))

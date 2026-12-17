@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.1.15"
+    public static let version = "1.2.0"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
@@ -181,6 +181,12 @@ public struct ServerConfig: Sendable {
     /// KV capacity bound: the cache must hold the full context plus a
     /// generation headroom window.
     public var maxKVSize: Int { contextCap }
+
+    mutating func applyMajoranaDefaults() {
+        if !temperatureExplicit { temperature = 1; temperatureExplicit = false }
+        if !topPExplicit { topP = 0.95; topPExplicit = false }
+        if !topKExplicit { topK = 64; topKExplicit = false }
+    }
 
     /// Apply the selected Inkling bundle's sampler unless the operator set an override.
     mutating func applyInklingGenerationDefaults() throws {
@@ -479,9 +485,7 @@ public extension ServerConfig {
         config.servedModelID = resolvedServedModelID
 
         let modelURL = URL(fileURLWithPath: modelDirectory)
-        if selectedModel == Majorana.name || (selectedModel == nil
-            && FileManager.default.fileExists(atPath: modelURL.appendingPathComponent(Majorana.file).path)
-            && !FileManager.default.fileExists(atPath: modelURL.appendingPathComponent("config.json").path)) {
+        if selectedModel == Majorana.name || (selectedModel == nil && Majorana.isBundle(modelURL)) {
             let selection = selectedModel == Majorana.name && saved?.defaultModel == Majorana.name ? saved?.setup : nil
             try Majorana.configure(&config, arguments: arguments, saved: selection,
                                    explicitContext: contextCapExplicit)
@@ -703,9 +707,9 @@ public extension ServerConfig {
                              the named model and verify its files. Uses the `hf` CLI.
 
     Majorana 1:
-      Local text chat only. Uses the bundled Mach server on 127.0.0.1.
+      Local text chat only. Runs in Mei’s MLX engine on 127.0.0.1.
       Supports model selection, --port, --context-cap (512–8192) and
-      --max-tokens (default reply length). MLX controls do not apply.
+      --max-tokens (default reply length).
 
       --model-profile NAME   Override automatic measured model settings (none disables):
                              \(ModelTuningRegistry.names.joined(separator: " | "))

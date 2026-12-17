@@ -35,7 +35,7 @@ struct SetupProfile {
              description: "Text only. Use this Qwen profile for reasoning, coding, and tools. It streams its n-gram table from SSD to leave more room in unified memory.",
              memoryTier: 32 << 30, context: Qwen4JANGHTProfile.context, measuredFootprint: 16 << 30),
         Self(name: Majorana.name,
-             description: "Text only. Try Majorana for reasoning if you have more memory and time than Gemma needs. Uses a separate local Metal server for chat.",
+             description: "Text only. Try Majorana for reasoning if you have more memory and time than Gemma needs.",
              memoryTier: 16 << 30, context: Majorana.context, measuredFootprint: 9 << 30),
     ]
 

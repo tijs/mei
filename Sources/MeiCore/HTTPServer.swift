@@ -179,6 +179,14 @@ public final class MeiHTTPHandler: ChannelInboundHandler, @unchecked Sendable {
         guard !claimed else { return }
         switch unwrapInboundIn(data) {
         case .head(let head):
+            if router.config.isMajorana, let origin = head.headers.first(name: "origin"),
+               !["http://127.0.0.1:\(router.config.port)", "http://localhost:\(router.config.port)"].contains(origin) {
+                claimed = true
+                let writer = ResponseWriter(channel: context.channel, router: router)
+                writer.jsonResponse(status: .forbidden, contentType: "application/json",
+                    body: router.serializer.errorPayload("Cross-origin request rejected", code: "forbidden"))
+                return
+            }
             if head.method == .POST && ["/v1/completions", "/v1/chat/completions"].contains(head.uri), RequestLog.isEnabled {
                 timeline = RequestTimeline()
             }

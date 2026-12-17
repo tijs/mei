@@ -324,14 +324,18 @@ public actor Engine {
         guard FileManager.default.fileExists(atPath: directory.path) else {
             throw EngineError.modelDirectoryMissing(config.modelDirectory)
         }
-        guard let profile = SetupProfile.all.first(where: { $0.recognizes(directory) }) else {
+        // Majorana verifies the very file descriptor it maps, before any
+        // packed offset reaches Metal. Other bundles use catalog recognition.
+        let selected = config.isMajorana ? SetupProfile.named(Majorana.name)
+            : SetupProfile.all.first(where: { $0.recognizes(directory) })
+        guard let profile = selected else {
             throw ConfigError.invalidValue("Unsupported or incomplete model bundle. Run mei setup to choose a supported model.")
         }
         if profile.name == GemmaProfile.name, profile.window(on: .scan()) == nil {
             throw ConfigError.invalidValue("there is too little available memory to start \(GemmaProfile.name). Close other apps and try again.")
         }
         var modelConfiguration = ModelConfiguration(directory: directory)
-        if config.isInklingMini {
+        if config.isInklingMini || config.isMajorana {
             modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .inkling2,
                 reasoningParserName: "inkling2")
         }
@@ -351,7 +355,13 @@ public actor Engine {
         let loader: any TokenizerLoader = profile.name == GemmaProfile.name
             ? GemmaHistory(base: baseLoader) : baseLoader
         let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
-            try await loadModelContainer(
+            if config.isMajorana {
+                guard profile.name == Majorana.name, profile.window(on: .scan()) != nil else {
+                    throw ConfigError.invalidValue("Majorana requires the verified GGUF and sufficient available memory")
+                }
+                return try await Majorana.container(directory, loader: loader, configuration: modelConfiguration)
+            }
+            return try await loadModelContainer(
                 from: directory,
                 using: loader,
                 configuration: modelConfiguration,
@@ -392,7 +402,7 @@ public actor Engine {
                 $0 == PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory) ? $0 : nil
             }
             var cacheConfig = CacheCoordinatorConfig(
-                usePagedCache: !config.isInklingMini,
+                usePagedCache: !config.isInklingMini && !config.isMajorana,
                 enableDiskCache: diskEnabled,
                 pagedBlockSize: 16,
                 maxCacheBlocks: 8192,
@@ -401,13 +411,13 @@ public actor Engine {
                 enableSSMReDerive: config.enableSSMReDerive,
                 modelKey: stableIdentity ?? PrefixCacheNamespace.instanceKey())
             if config.automaticQwenCache { cacheConfig.diskCacheMaxGB = 1 }
-            cacheConfig.useAlignedVisitSnapshots = config.isInklingMini
-            if config.isInklingMini {
+            cacheConfig.useAlignedVisitSnapshots = config.isInklingMini || config.isMajorana
+            if config.isInklingMini || config.isMajorana {
                 cacheConfig.visitPrefixPolicy = .vocabularyQ4At8K
             }
             await container.enableCachingAsync(config: cacheConfig)
             let topology = await container.cacheTopologySnapshot()
-            let memoryTier = config.isInklingMini ? "aligned visit snapshot" : "paged in-memory"
+            let memoryTier = cacheConfig.useAlignedVisitSnapshots ? "aligned visit snapshot" : "paged in-memory"
             let tier = diskEnabled ? "disk at \(config.kvCacheDir)" : "no disk"
             print("mei: prefix cache enabled (\(memoryTier) + \(tier), retained budget \(config.prefixCacheLimitBytes) bytes); topology \(topology.topologyTags.joined(separator: " "))")
 
@@ -593,7 +603,7 @@ public actor Engine {
 
     private func chatRunLocked(request: ChatRequest, grant: SlotGrant, emit: EventSink?) async throws -> GenerationRun {
         try Task.checkCancellation()
-        try InklingSupport.validateInput(request, enabled: config.isInklingMini)
+        try InklingSupport.validateInput(request, enabled: config.isInklingMini || config.isMajorana)
         // Structured requests: compile + build the constraint processor
         // BEFORE any tokenization work, and force thinking off (the grammar
         // constrains the first sampled token to start a JSON value).
@@ -882,7 +892,7 @@ public actor Engine {
         var run = GenerationRun()
         run.priority = grant.priority.rawValue
         run.queueWaitMilliseconds = grant.queueWaitMilliseconds
-        var arguments = InklingToolArgumentStream(tools: emit != nil && config.isInklingMini ? tools : nil)
+        var arguments = InklingToolArgumentStream(tools: emit != nil && (config.isInklingMini || config.isMajorana) ? tools : nil)
         var info: GenerateCompletionInfo?
         var answerAt: Date?
         var deliveryError: Error?

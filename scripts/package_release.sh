@@ -5,7 +5,7 @@
 # installers consume:
 #   dist/mei-<VERSION>-macos-arm64/
 #     LICENSE NOTICE.md THIRD-PARTY-NOTICES.md Package.resolved CHANGELOG.md README.md
-#     bin/mei  bin/mei-majorana  bin/mlx.metallib  bin/mlx.metallib.provenance
+#     bin/mei  bin/mlx.metallib  bin/mlx.metallib.provenance
 #     docs/INSTALL.md  docs/RELEASE-<VERSION>.md  docs/INFERENCE-SCHEDULING.md  docs/VMLX-FORK.md
 #   dist/mei-<VERSION>-macos-arm64.tar.gz
 #   dist/mei-<VERSION>-macos-arm64.tar.gz.sha256
@@ -77,7 +77,7 @@ elif [[ "$SKIP_BUILD" -eq 1 ]]; then
   BINARY="$REPO/.build/release/mei"
 else
   echo "== swift build -c release (this may take a while) =="
-  ( cd "$REPO" && swift build -c release && scripts/build_majorana.sh )
+  ( cd "$REPO" && swift build -c release )
   BINARY="$REPO/.build/release/mei"
 fi
 [[ -f "$BINARY" ]] || { echo "FATAL: release binary not found: $BINARY" >&2; exit 1; }
@@ -131,12 +131,6 @@ cp -p "$METAL_TMP/mlx.metallib" "$BUNDLE_DIR/bin/mlx.metallib"
 
 cp -p "$BINARY" "$BUNDLE_DIR/bin/mei"
 chmod 755 "$BUNDLE_DIR/bin/mei"
-# Require a matched, previously tested helper and notice for prebuilt packages.
-(cd "$BIN_DIR" && shasum -a 256 mei-majorana mei-majorana.NOTICE.md | cmp - mei-majorana.sha256)
-grep -Fq '1973ce52845b01bedf0d21e7c077dba7580daeba' "$BIN_DIR/mei-majorana.NOTICE.md"
-patch_hash=$(shasum -a 256 "$REPO/scripts/majorana-prefix.patch" | cut -d' ' -f1)
-grep -Fqx "Mei modifies the helper for bounded prompt reuse and shared Metal reads. Patch SHA-256 $patch_hash" "$BIN_DIR/mei-majorana.NOTICE.md"
-install -m 755 "$BIN_DIR/mei-majorana" "$BUNDLE_DIR/bin/mei-majorana"
 
 # The system Swift runtime is searched first. On older macOS the executable
 # also needs the compatibility library next to it, even without Xcode.
@@ -151,7 +145,6 @@ otool -l "$BINARY" | grep -F 'path @loader_path (offset ' >/dev/null
 # reader-facing metadata
 cp -p "$REPO/THIRD-PARTY-NOTICES.md" "$REPO/Package.resolved" "$BUNDLE_DIR/"
 python3 "$REPO/scripts/package_notices.py" "$REPO" "${MEI_PACKAGE_CHECKOUTS:-$REPO/.build/checkouts}" "$BUNDLE_DIR/NOTICE.md"
-cat "$BIN_DIR/mei-majorana.NOTICE.md" >> "$BUNDLE_DIR/NOTICE.md"
 for f in LICENSE CHANGELOG.md README.md; do
   [[ -f "$REPO/$f" ]] && cp -p "$REPO/$f" "$BUNDLE_DIR/$f"
 done

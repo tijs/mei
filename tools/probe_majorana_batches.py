@@ -1,9 +1,4 @@
-"""Compare exact inputs and greedy output IDs across fresh Majorana servers.
-
-Use an isolated 8K server. Save stdout from two cold controls and a candidate
-to separate files and compare with cmp. The output excludes timing and IDs
-assigned by the server.
-"""
+"""Check native MLX prompt boundaries on a fresh isolated Majorana server."""
 
 import argparse
 import hashlib
@@ -17,44 +12,41 @@ def main():
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--full", action="store_true", help="Include 7,999 tokens")
     args = parser.parse_args()
-    base = f"http://127.0.0.1:{args.port}"
-    models = request_json(base + "/v1/models")[0]["data"]
+    base = f"http://127.0.0.1:{args.port}/v1"
+    models = request_json(base + "/models")[0]["data"]
     if [m["id"] for m in models] != ["majorana-1"]:
         raise RuntimeError("Unexpected server identity")
 
-    text = "".join(f"Item {i} has code {i * 17 % 997}.\n" for i in range(1200))
-    tokens = request_json(base + "/tokenize", {"content": text, "add_special": True})[0]["tokens"]
-    # The pinned server can separate the last four tokens from the prompt.
-    # Cover tiny remainders, a full 256-token batch and the sliding window.
-    lengths = [5, 6, 7, 63, 64, 65, 259, 260, 261, 1087]
+    # Each word including the leading space is one token in this vocabulary.
+    # Every request begins with a different token to exclude a prefix hit.
+    lengths = [5, 6, 7, 127, 128, 129, 255, 256, 257, 1025]
     if args.full:
         lengths.append(7999)
-    if len(tokens) < max(lengths):
-        raise RuntimeError("Token fixture too short")
-
-    for length in lengths:
-        prompt = tokens[:length]
-        response, _ = request_json(
-            base + "/completion",
-            dict(
-                prompt=prompt,
-                n_predict=12,
-                temperature=0,
-                top_k=1,
-                repeat_penalty=1,
-                seed=551,
-                cache_prompt=False,
-                return_tokens=True,
-                ignore_eos=True,
-                stream=False,
-            ),
+    for index, length in enumerate(lengths):
+        prompt = chr(65 + index) + " blue" * (length - 1)
+        response, elapsed = request_json(
+            base + "/completions",
+            {
+                "model": "majorana-1",
+                "prompt": prompt,
+                "max_tokens": 4,
+                "temperature": 0,
+            },
+            timeout=1800,
         )
-        timings = response["timings"]
-        ids = response["tokens"]
-        if timings["prompt_n"] != length or timings["cache_n"] or len(ids) != 12:
-            raise RuntimeError(f"Unexpected token counts at {length}")
-        digest = hashlib.sha256(json.dumps(prompt).encode()).hexdigest()
-        print(json.dumps([length, digest, ids]), flush=True)
+        usage = response["usage"]
+        if (
+            usage["prompt_tokens"] != length
+            or usage["prompt_tokens_details"]["cached_tokens"]
+            or not 1 <= usage["completion_tokens"] <= 4
+        ):
+            raise RuntimeError(f"Unexpected token counts at {length}: {usage}")
+        text = response["choices"][0]["text"]
+        digest = hashlib.sha256(text.encode()).hexdigest()
+        print(
+            json.dumps({"tokens": length, "sha256": digest, "seconds": elapsed}),
+            flush=True,
+        )
 
 
 if __name__ == "__main__":

@@ -1,0 +1,50 @@
+import Foundation
+import MLX
+import MLXHuggingFace
+import MLXLMCommon
+import VMLXTokenizers
+import XCTest
+@testable import MeiCore
+
+final class MajoranaMLXTests: XCTestCase {
+    // Captured with the pinned Mach tokenizer, including its default effort.
+    private let prompt = [200002, 200004, 34182, 279, 154554, 150628, 25, 220, 15, 13, 24, 200010,
+                          200000, 200004, 1775, 149884, 220, 68107, 196986, 220, 68105, 30, 164896,
+                          149899, 149876, 150107, 150130, 13, 200010]
+
+    func testRealTokenizerAndVisitSnapshots() async throws {
+        guard let path = ProcessInfo.processInfo.environment["MAJORANA_MODEL_DIR"] else {
+            throw XCTSkip("Set MAJORANA_MODEL_DIR to the pinned Majorana 1 bundle")
+        }
+        let dir = URL(fileURLWithPath: path)
+        guard Majorana.recognizes(dir) else { return XCTFail("Unexpected Majorana artifact") }
+        let weights = try MajoranaWeights(mapped(dir.appendingPathComponent(Majorana.file).path))
+        let tokenizer = try await weights.directory.loadTokenizer(#huggingFaceTokenizerLoader())
+        let ids = try tokenizer.applyChatTemplate(messages: [
+            ["role": "user", "content": "What is 17 + 25? Reply with the number only."]
+        ], tools: nil, additionalContext: nil)
+        XCTAssertEqual(ids, prompt)
+        XCTAssertEqual(tokenizer.eosTokenId, 200006)
+        let model = try MajoranaModel(weights)
+        let visits = model.newCache(parameters: nil)
+        XCTAssertEqual(Set(visits.map { ObjectIdentifier($0 as AnyObject) }).count, 48)
+        func forward(_ tokens: [Int], _ cache: [KVCache]) -> MLXArray {
+            let logits = model(MLXArray(tokens.map(Int32.init)).reshaped(1,-1), cache: cache)
+            eval(logits)
+            return logits
+        }
+        let direct = forward(ids, model.newCache(parameters: nil))
+        XCTAssertEqual(direct.shape, [1,1,200058])
+        XCTAssertEqual(argMax(direct).item(Int.self), tokenizer.convertTokenToId("<|message_model|>"))
+        _ = forward(Array(ids.prefix(16)), visits)
+        let snapshot = visits.map { $0.copy() }
+        XCTAssertTrue(snapshot.allSatisfy { $0.offset == 16 && $0.state.count == 6 })
+        let suffix = Array(ids.dropFirst(16))
+        let branched = forward(suffix, visits)
+        XCTAssertTrue(snapshot.allSatisfy { $0.offset == 16 })
+        let restored = forward(suffix, snapshot)
+        XCTAssertEqual(abs(restored - branched).max().item(Float.self), 0)
+        XCTAssertEqual(argMax(branched).item(Int.self), argMax(direct).item(Int.self))
+        XCTAssertTrue(visits.allSatisfy { $0.offset == ids.count })
+    }
+}

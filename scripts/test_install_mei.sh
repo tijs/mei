@@ -145,7 +145,7 @@ P=$(new_tmp)/prefix
 trap 'rm -rf "$SRC2"' EXIT
 "$INSTALLER" --prefix "$P" --binary "$SRC2/mei" >/dev/null 2>&1
 assert test $? -eq 0
-assert test -x "$P/mei-majorana"
+assert test ! -e "$P/mei-majorana"
 assert cmp "$SRC2/libswiftCompatibilitySpan.dylib" "$P/libswiftCompatibilitySpan.dylib"
 assert test -f "$P/mlx.metallib"
 assert test -f "$P/mlx.metallib.provenance"

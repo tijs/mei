@@ -61,7 +61,6 @@ struct MeiMain {
         let parsed: ResolvedServingPlan
         do {
             parsed = try ResolvedServingPlan.parse(arguments: args)
-            try parsed.config.launchMajoranaIfNeeded()
         } catch {
             FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n\n\(ServerConfig.usage)\n".utf8))
             exit(2)

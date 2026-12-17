@@ -12,6 +12,10 @@ public struct ResolvedServingPlan: Sendable {
 
     public init(requested: ServerConfig) throws {
         var config = requested
+        if !config.isMajorana, Majorana.isBundle(URL(fileURLWithPath: config.modelDirectory)) {
+            let explicit = !config.automaticContext || config.contextCap != ServerConfig.defaultContextCap
+            try Majorana.configure(&config, arguments: [], saved: nil, explicitContext: explicit)
+        }
         try config.resolveRuntimePolicies()
         try config.applyInklingGenerationDefaults()
         try self.init(resolved: config)

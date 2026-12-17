@@ -148,8 +148,8 @@ public enum InklingSupport {
         case textOnly, structuredUnsupported
         public var errorDescription: String? {
             switch self {
-            case .textOnly: "Inkling Mini currently supports text input only"
-            case .structuredUnsupported: "Inkling Mini structured response constraints require a channel-aware grammar and are not yet supported"
+            case .textOnly: "This model currently supports text input only"
+            case .structuredUnsupported: "Structured response constraints require a channel-aware grammar and are not yet supported"
             }
         }
     }
