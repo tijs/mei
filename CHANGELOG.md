@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.12] - 2026-12-17
+
+- [Lower memory use during Majorana startup](docs/RELEASE-1.1.12.md). Mei releases each file chunk after hashing it. In an isolated test on a 32 GiB M1 Max, the checksum process finished at about 6 MiB instead of 5.34 GiB. Mei still checks the entire model before loading it.
+
 ## [1.1.11] - 2026-12-16
 
 - [Faster repeated lookups on Majorana 1](docs/RELEASE-1.1.11.md). With an 8K window on an M1 Max with at least 32 GiB, Mei can reuse the first 2,048 tokens of a long shared prompt. No setup changes are needed.

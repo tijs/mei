@@ -1,8 +1,21 @@
+import CryptoKit
 import Foundation
 import XCTest
 @testable import MeiCore
 
 final class MajoranaTests: XCTestCase {
+    func testChecksumIncludesPartialLastChunkAndPropagatesReadErrors() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let data = Data(repeating: 0x37, count: 4 << 20) + Data([0, 1, 255])
+        try data.write(to: url, options: .withoutOverwriting)
+        defer { try? FileManager.default.removeItem(at: url) }
+        let input = try FileHandle(forReadingFrom: url)
+        let expected = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        XCTAssertEqual(try Majorana.checksum(input), expected)
+        try input.close()
+        XCTAssertThrowsError(try Majorana.checksum(input))
+    }
+
     func testPinnedDownloadAndMemoryAdmission() throws {
         let artifact = try XCTUnwrap(ModelPull.Artifact.named("majorana-1"))
         XCTAssertEqual(artifact.includedFiles, ["Majorana-1.gguf"])

@@ -18,13 +18,19 @@ enum Majorana {
               info.isRegularFile == true, info.fileSize == 5_708_831_072,
               let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
+        return (try? checksum(handle)) == digest
+    }
+
+    static func checksum(_ handle: FileHandle) throws -> String {
         var hash = SHA256()
-        do {
-            while let data = try handle.read(upToCount: 4 << 20), !data.isEmpty {
-                hash.update(data: data)
-            }
-        } catch { return false }
-        return hash.finalize().map { String(format: "%02x", $0) }.joined() == digest
+        // Foundation can retain autoreleased chunks until the whole file has
+        // been read. Drain each chunk before asking for the next one.
+        while try autoreleasepool(invoking: { () throws -> Bool in
+            guard let data = try handle.read(upToCount: 4 << 20), !data.isEmpty else { return false }
+            hash.update(data: data)
+            return true
+        }) {}
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
     static func configure(_ config: inout ServerConfig, arguments: [String],
