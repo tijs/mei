@@ -53,7 +53,7 @@ otool -L "$server" | awk 'NR > 1 && $1 !~ /^\/(System\/Library|usr\/lib)\// {pri
 xcrun vtool -show-build "$server" | grep -Eq 'minos 15\.0$'
 {
     printf '\n\n## Majorana runtime\n\n%s @ %s\n' "$origin" "$revision"
-    printf '\nMei modifies the helper for bounded prompt reuse. Patch SHA-256 %s\n' "$digest"
+    printf '\nMei modifies the helper for bounded prompt reuse and shared Metal reads. Patch SHA-256 %s\n' "$digest"
     for file in LICENSE licenses/LICENSE-jsonhpp vendor/cpp-httplib/LICENSE \
         vendor/hash/rotate-bits/LICENSE.md vendor/hash/sha256/LICENSE vendor/hash/xxhash/LICENSE; do
         printf '\n### %s\n\n' "$file"

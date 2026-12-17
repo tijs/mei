@@ -84,6 +84,13 @@ streaming, oversize rejection, cross-origin rejection and process shutdown
 on an isolated loopback port. Check the signed copy from the expanded installer
 and include `bin/mei-majorana` in the Homebrew formula's libexec directory.
 
+For changes to Majorana attention or buffer handling, run
+`tools/probe_majorana_batches.py --port <port> --full` on two fresh control
+servers and the candidate, one at a time. Compare the three stdout files with
+`cmp`. Each line contains a prompt length, a digest of its token IDs and
+the generated token IDs. Check the helper log for unexpected compute buffer
+growth and compare process memory independently of the reservation sizes.
+
 ## 3. Verify before tagging
 
 Do not tag on "it builds". At minimum:

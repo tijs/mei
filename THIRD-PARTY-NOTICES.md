@@ -412,6 +412,7 @@ The following projects informed Mei experiments and design studies.
 
 The separate `mei-majorana` executable is built from the MIT-licensed
 [SyzygyResearch Mach fork of llama.cpp](https://github.com/SyzygyResearch/llama.cpp-mach/tree/1973ce52845b01bedf0d21e7c077dba7580daeba).
+Mei modifies prompt reuse and how CPU attention reads shared Metal buffers.
 The distribution includes its license and dependency notices in `NOTICE.md`.
 [Majorana 1 weights](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF)
 download separately when requested.

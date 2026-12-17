@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.1.13] - 2026-12-17
+
+- [Lower Majorana memory use during prompt processing](docs/RELEASE-1.1.13.md). The CPU can read shared Metal buffers directly. We measured 46–49 MiB less peak process memory on a 32 GiB M1 Max during a mixed set of long and short requests.
+
 ## [1.1.12] - 2026-12-17
 
 - [Lower memory use during Majorana startup](docs/RELEASE-1.1.12.md). Mei releases each file chunk after hashing it. In an isolated test on a 32 GiB M1 Max, the checksum process finished at about 6 MiB instead of 5.34 GiB. Mei still checks the entire model before loading it.

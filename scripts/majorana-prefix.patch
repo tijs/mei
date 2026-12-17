@@ -250,3 +250,82 @@ index 865b4c94c7e4692656d82dae36d232cfea9daa9c..67da55551f6de15b457d173c42f01756
      int id = -1; // to be filled by server_queue
 
      // TODO @ngxson : remove this field and implement a mapping task_id -> idx in the response_reader
+--- a/ggml/src/ggml-metal/ggml-metal.cpp
++++ b/ggml/src/ggml-metal/ggml-metal.cpp
+@@ -1152,3 +1152,9 @@
+ }
+
+ GGML_BACKEND_DL_IMPL(ggml_backend_metal_reg)
++
++// Private to Mei's statically linked Mach helper.
++bool mei_shared_metal_type(ggml_backend_buffer_type_t buft);
++bool mei_shared_metal_type(ggml_backend_buffer_type_t buft) {
++    return buft && buft->iface.alloc_buffer == ggml_backend_metal_buffer_type_shared_alloc_buffer;
++}
+--- a/ggml/src/ggml-backend.cpp
++++ b/ggml/src/ggml-backend.cpp
+@@ -1195,7 +1195,10 @@
+     bool requires_copy;        // for split-local copies, true if a computed node in this split reads it
+ };
+
++extern bool mei_shared_metal_type(ggml_backend_buffer_type_t buft);
++
+ struct ggml_backend_sched_split {
++    bool mei_reads_shared;
+     int backend_id;
+     int i_start;
+     int i_end;
+@@ -1790,6 +1793,7 @@
+         }
+         split->i_start = 0;
+         split->n_inputs = 0;
++        split->mei_reads_shared = false;
+         int cur_backend_id = split->backend_id;
+         bool split_has_nodes = false;
+         for (; i < graph->n_nodes; i++) {
+@@ -1842,6 +1846,7 @@
+                 split->backend_id = node_backend_id;
+                 split->i_start = i;
+                 split->n_inputs = 0;
++                split->mei_reads_shared = false;
+                 cur_backend_id = node_backend_id;
+             }
+             split_has_nodes = true;
+@@ -1856,6 +1861,24 @@
+                 size_t src_id = hash_id(src);
+                 const int src_backend_id = sched->hv_tensor_backend_ids[src_id];
+                 GGML_ASSERT(src_backend_id != -1); // all inputs should be assigned by now
++
++                // A CPU prefill node can read Metal shared memory after its producer completes.
++                // Keep the original edge visible to the graph allocator for the entire read.
++                if (sched->n_copies == 1 && src_backend_id == 0 && cur_backend_id != 0 &&
++                    cur_backend_id == sched->n_backends - 1 &&
++                    node->op == GGML_OP_FLASH_ATTN_EXT && node->src[6] != nullptr &&
++                    (j == 0 || j == 1 || j == 2 || j == 4 || j == 6) &&
++                    !sched->backends[cur_backend_id]->iface.synchronize &&
++                    node->src[0]->ne[1] > 1 && !(src->flags & GGML_TENSOR_FLAG_INPUT) &&
++                    mei_shared_metal_type(sched->bufts[0])) {
++                    auto * base = src->view_src ? src->view_src : src;
++                    if (!(base->flags & GGML_TENSOR_FLAG_INPUT) &&
++                        ((base->buffer && base->buffer->buft == sched->bufts[0]) ||
++                         (!base->buffer && tensor_backend_id(base) == 0))) {
++                        split->mei_reads_shared = true;
++                        continue;
++                    }
++                }
+
+                 if (src_backend_id != cur_backend_id && !ggml_backend_sched_buffer_supported(sched, src, cur_backend_id)) {
+                     const bool is_split_host_copy = sched->n_copies == 1 && ggml_backend_sched_is_host_weight(src);
+@@ -2364,6 +2387,12 @@
+
+         // ensure the previous split's async work has completed before we start
+         // this split, the allocator may have reused buffer regions across splits
++        // A zero-input split immediately after Metal already waits below.
++        // Otherwise finish the producer before any CPU input is consumed.
++        if (split->mei_reads_shared && (split->n_inputs != 0 || prev_backend_id != 0 ||
++            sched->events[0][sched->cur_copy] != NULL)) {
++            ggml_backend_synchronize(sched->backends[0]);
++        }
+         if (split->n_inputs == 0 && prev_backend_id >= 0 && prev_backend_id != split_backend_id) {
+             if (sched->events[prev_backend_id][sched->cur_copy] != NULL) {
+                 ggml_backend_event_synchronize(sched->events[prev_backend_id][sched->cur_copy]);
