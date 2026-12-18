@@ -15,6 +15,20 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Mei 1.2.0 dependency provenance
+
+[Mei 1.2.0](https://github.com/tijs/mei/releases/tag/v1.2.0) was built from
+`92340d67452f21e11aebcd104620846e54d5e5f6`. The release manifest and lockfile
+pin [vMLX `fdbdf1667469c4974ca7e5d129591eb57e87ddea`](https://github.com/tijs/vmlx-swift/commit/fdbdf1667469c4974ca7e5d129591eb57e87ddea).
+That revision records these submodule gitlinks:
+
+- MLX core (`tijs/mlx`) at `c1bbd0c7d362b566ceb291de061c64918149ca88`.
+- C bridge (`osaurus-ai/mlx-c`) at `f7f0454bbed5ab691576e5be133985db1af0b05e`.
+
+The [1.2.0 lockfile](https://github.com/tijs/mei/blob/92340d67452f21e11aebcd104620846e54d5e5f6/Package.resolved)
+records the full SwiftPM graph, including SwiftNIO 2.106.0, Swift Crypto 5.2.0
+and SwiftSyntax 604.0.0.
+
 ## Published dependency pin: 0.28.0
 
 The fork pin is `d0b6e02b264135dbb8527c08797ac8bf1413f33e`. Its MLX and mlx-c gitlinks are `81695ed76fc36b0241e517eea5355446479c1ad9` and `f7f0454bbed5ab691576e5be133985db1af0b05e`, respectively. This is a selective integration reviewed through upstream `c7e01ca1`, not a whole-tree merge. The previous rollback pin is `fa6b65e4c331480aabc2267b7beb6e82145be6eb` (Mei 0.27.0). See [release notes](RELEASE-0.28.0.md) for runtime coverage, opt-ins and exclusions. `scripts/integration/upstream_ab.py --help` describes the bounded HTTP smoke on a staged Groot model.
