@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.1] - 2026-12-18
+
+- [Majorana 1 processes prompts faster](docs/RELEASE-1.2.1.md). Skipping redundant Metal work reduced prompt processing time by about 6% on four inventory requests on a 32 GiB M1 Max. Generated text matched 1.2.0. No settings or model updates are needed.
+
 ## [1.2.0] - 2026-12-17
 
 - [Majorana 1 now runs in Mei’s Swift/MLX engine](docs/RELEASE-1.2.0.md). Keep your existing GGUF and saved setup. The installer and archive no longer need a separate model server. Three short greedy prompts decoded at 10.4 tokens per second on a 32 GiB M1 Max, down from 11.4–11.5 on the previous engine.
