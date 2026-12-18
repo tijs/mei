@@ -15,6 +15,13 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Mei 1.2.3 dependency provenance
+
+Mei 1.2.3 pins [vMLX `e38d381e30a6e01943ed915c69638788fb5b317a`](https://github.com/tijs/vmlx-swift/commit/e38d381e30a6e01943ed915c69638788fb5b317a).
+The two fork commits backport vMLX #888 and fix Gemma's affine cache updates.
+The MLX core and C bridge gitlinks are the same as in Mei 1.2.2, as are the
+other exact selections in [the bundled lockfile](../Package.resolved).
+
 ## Mei 1.2.0 and 1.2.1 dependency provenance
 
 [Mei 1.2.0](https://github.com/tijs/mei/releases/tag/v1.2.0) was built from

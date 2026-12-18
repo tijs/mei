@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.3] - 2026-12-18
+
+- [Fixed a Gemma 4 crash with 8-bit KV caching](docs/RELEASE-1.2.3.md). Gemma now updates its quantized cache through prefill, generation and follow-up turns.
+- Retain eligible affine INT8 answer and tool-call boundaries with SSD cache reuse. This backports [vMLX #888](https://github.com/osaurus-ai/vmlx-swift/pull/888).
+
 ## [1.2.2] - 2026-12-18
 
 - [Faster Majorana 1 prompt processing](docs/RELEASE-1.2.2.md). Reusing expert groups cut prompt processing time by 12.6% and total time by about 4% across four inventory requests on a 32 GiB M1 Max. Replies matched 1.2.1. No setup changes are needed.
