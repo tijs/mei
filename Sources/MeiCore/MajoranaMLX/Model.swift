@@ -239,6 +239,8 @@ private struct MajoranaLayer {
 final class MajoranaModel: Module, LLMModel, AlignedVisitPrefixModel {
   let alignedVisitPrefixIdentity = UUID()
   let alignedVisitPrefixLength = 512
+  // Keep the short edit fallback. Both checkpoints share the retained-byte budget.
+  let extendedVisitPrefixLimit = 2048
   private let embedding: PackedGather
   private let layers: [MajoranaLayer]
   private let banks: [MajoranaProjection]

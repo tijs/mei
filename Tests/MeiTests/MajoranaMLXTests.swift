@@ -140,6 +140,9 @@ final class MajoranaMLXTests: XCTestCase {
         XCTAssertEqual(ids, prompt)
         XCTAssertEqual(tokenizer.eosTokenId, 200006)
         let model = try MajoranaModel(weights)
+        let policy: any AlignedVisitPrefixModel = model
+        XCTAssertEqual(policy.alignedVisitPrefixLength, 512)
+        XCTAssertEqual(policy.extendedVisitPrefixLimit, 2048)
         let visits = model.newCache(parameters: nil)
         XCTAssertEqual(Set(visits.map { ObjectIdentifier($0 as AnyObject) }).count, 48)
         func forward(_ tokens: [Int], _ cache: [KVCache]) -> MLXArray {

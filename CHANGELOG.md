@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.7] - 2026-12-18
+
+- [Faster repeated Majorana 1 requests](docs/RELEASE-1.2.7.md). A second in-memory checkpoint reuses up to 2,048 prompt tokens within the existing cache budget. On a 32 GiB M1 Max, a repeated 2,073-token tool request dropped from 42.7 to 5.54 seconds overall. The 512-token checkpoint remains available for edits.
+
 ## [1.2.6] - 2026-12-18
 
 - [Faster Majorana 1 generation](docs/RELEASE-1.2.6.md). Packed weight reads and a fused convolution raised generation from 10.8 to 12.4 tokens per second on a 32 GiB M1 Max. The final layer also skips unused expert outputs. All ten replies matched in both runs.

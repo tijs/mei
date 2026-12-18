@@ -24,10 +24,10 @@ def questions():
     codes = random.Random(87811).sample(range(1000, 10000), 88)
     for target, edit, cached in (
         (11, False, 0),
-        (77, True, 512),
+        (65, True, 512),
         (4, True, 0),
         (4, False, 0),
-        (11, False, 512),
+        (11, False, "extended"),
     ):
         yield lookup(codes, target, edit, cached)
 
@@ -56,6 +56,11 @@ def main():
         answer = reply["choices"][0]["message"]["content"].strip()
         cached = reply["usage"]["prompt_tokens_details"]["cached_tokens"]
         want = hit
+        if hit == "extended":
+            tokens = reply["usage"]["prompt_tokens"]
+            want = min(2048, ((tokens - 1) // 128) * 128)
+            if want <= 512:
+                raise RuntimeError("The test prompt did not reach the second checkpoint")
         if answer != expected or cached != want:
             raise RuntimeError(
                 f"Expected {expected} and {want} cached tokens, got {answer!r} and {cached}"
