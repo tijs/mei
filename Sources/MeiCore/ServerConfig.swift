@@ -5,7 +5,7 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.2.4"
+    public static let version = "1.2.5"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
@@ -260,6 +260,18 @@ public extension ServerConfig {
         modelCache: URL? = nil,
         defaultConfigURL: URL? = nil,
         useSavedConfig: Bool = true
+    ) throws -> ServerConfig {
+        try parse(arguments: arguments, recommendedWorkingSetBytes: recommendedWorkingSetBytes(),
+                  environment: environment, modelCache: modelCache, defaultConfigURL: defaultConfigURL,
+                  useSavedConfig: useSavedConfig, setupHardware: SetupHardware.scan())
+    }
+
+    // Scan only when restoring a saved setup. Tests can supply the hardware
+    // used to create their fixture, independent of other apps on this Mac.
+    internal static func parse(
+        arguments: [String], recommendedWorkingSetBytes: @autoclosure () -> Int?,
+        environment: [String: String], modelCache: URL?, defaultConfigURL: URL?,
+        useSavedConfig: Bool = true, setupHardware: @autoclosure () -> SetupHardware
     ) throws -> ServerConfig {
         var selectedModel: String?
         var modelDirectory: String?
@@ -526,7 +538,7 @@ public extension ServerConfig {
            !contextOptionExplicit || !config.maxTokensExplicit {
             let directory = modelURL.resolvingSymlinksInPath()
             let fingerprint = try? PrefixCacheNamespace.fingerprint(directory)
-            let hardware = SetupHardware.scan()
+            let hardware = setupHardware()
             let context = ContextProfile.resolve(directory: modelDirectory, fallback: Self.defaultContextCap)
             if let profile = SetupProfile.named(saved.defaultModel),
                fingerprint == setup.checkpoint, profile.recognizes(directory),

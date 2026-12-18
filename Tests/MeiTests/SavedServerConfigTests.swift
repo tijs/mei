@@ -78,10 +78,16 @@ final class SavedServerConfigTests: XCTestCase {
             XCTAssertEqual(saved.setup?.reply, 2048)
             for args in [[], ["--model", artifact.name]] {
                 let launch = try ServerConfig.parse(arguments: args, recommendedWorkingSetBytes: 24 << 30,
-                    environment: [:], modelCache: root, defaultConfigURL: configURL)
+                    environment: [:], modelCache: root, defaultConfigURL: configURL, setupHardware: hardware)
                 XCTAssertEqual(launch.modelTuning?.name, artifact.name)
                 XCTAssertTrue(launch.cacheLimitExplicit)
                 XCTAssertEqual(launch.cacheLimitBytes, 128 << 20)
+            }
+            let busy = SetupHardware(chip: hardware.chip, installed: hardware.installed,
+                                     workingSet: hardware.workingSet, headroom: 15 << 30, pressure: 1)
+            XCTAssertThrowsError(try ServerConfig.parse(arguments: [], recommendedWorkingSetBytes: 24 << 30,
+                environment: [:], modelCache: root, defaultConfigURL: configURL, setupHardware: busy)) { error in
+                XCTAssertTrue(String(describing: error).contains("available memory"))
             }
             let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(contentsOf: configURL)) as? [String: Any])
             XCTAssertEqual((object["other"] as? [String: Bool])?["keep"], true)

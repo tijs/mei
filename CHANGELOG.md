@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.5] - 2026-12-18
+
+- [Faster Gemma 4 E4B prompt processing](docs/RELEASE-1.2.5.md). Avoid scoring unused prompt positions in the final vocabulary projection. On a 32 GiB M1 Max, median prompt processing dropped from 209 to 194 ms for a 59-token prompt and from 1,987 to 1,963 ms for a 1,139-token prompt. All replies matched.
+
 ## [1.2.4] - 2026-12-18
 
 - [Faster Majorana 1 generation](docs/RELEASE-1.2.4.md). Avoiding a redundant cache copy reduced generation time by 3.1% and total time by 1.8% on two inventory requests on a 32 GiB M1 Max. Replies matched 1.2.3. The change is automatic.
