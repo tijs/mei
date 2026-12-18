@@ -80,7 +80,18 @@ struct MajoranaProjection {
     matrix = try [desc, read("codes"), read("gamma"), weights.lut, rbs ?? dummy, parameters(ri, 0)]
   }
 
-  func callAsFunction(_ x: MLXArray, _ ids: MLXArray? = nil) -> MLXArray {
+  /// One descriptor per group of up to eight slots for the same expert.
+  /// The 128 experts contribute at most one partial group each. Full groups
+  /// number at most one per token because each token selects eight experts.
+  /// Keep the count on device and mark unused descriptors with a zero header.
+  static func expertRuns(_ ids: MLXArray) -> MLXArray? {
+    guard ids.ndim == 2, ids.dim(1) == 8, (32...128).contains(ids.dim(0)) else { return nil }
+    return pack(
+      [ids, MLXArray([UInt32(ids.size)])], grid: (128, 1, 1), threadGroup: (128, 1, 1),
+      outputShapes: [[ids.dim(0) + 128, 9]], outputDTypes: [.uint32])[0]
+  }
+
+  func callAsFunction(_ x: MLXArray, _ ids: MLXArray? = nil, runs: MLXArray? = nil) -> MLXArray {
     let count = x.dim(0) * used * parts
     let selection = ids ?? empty
     func rotate(_ input: MLXArray, _ args: [MLXArray], _ width: Int, _ block: Int) -> MLXArray {
@@ -94,16 +105,56 @@ struct MajoranaProjection {
     // Group equal expert IDs only during prefill. Each SIMD group decodes
     // weights once for up to eight inputs and writes the original slot order.
     let grouped = x.dim(0) >= 8
-    let order = grouped && used > 1 ? argSort(selection.flattened()).asType(.uint32) : empty
-    // A dense group consumes eight consecutive rows. Launch only the
-    // leaders for complete groups. Tails and routed runs keep the general grid.
-    let compact = grouped && used == 1 && count % 8 == 0
-    let kernel = compact ? Self.dense : (grouped ? Self.prefill : Self.product)
+    let kernel: MLXFast.MLXFastKernel
+    let rows: Int
+    let order: MLXArray
+    if let runs, used == 8 {
+      kernel = Self.routed
+      rows = runs.dim(0) * parts
+      order = runs
+    } else if grouped && used == 1 && count % 8 == 0 {
+      kernel = Self.dense
+      rows = count / 8
+      order = empty
+    } else {
+      kernel = grouped ? Self.prefill : Self.product
+      rows = count
+      order = grouped && used > 1 ? argSort(selection.flattened()).asType(.uint32) : empty
+    }
     let z = kernel(
-      matrix + [selection, xr, order], grid: (m * 32, compact ? count / 8 : count, 1),
+      matrix + [selection, xr, order], grid: (m * 32, rows, 1),
       threadGroup: (128, 1, 1), outputShapes: [[count, m]], outputDTypes: [.float32])[0]
     return rotate(z, post, m, outputBlock).reshaped(used == 1 ? [-1, m] : [-1, used, parts * m])
   }
+
+  private static let pack = MLXFast.metalKernel(
+    name: "mei_majorana_pack",
+    inputNames: ["ids", "sizeIn"], outputNames: ["runs"],
+    source: """
+      // Each thread owns one expert. Prefix sums give it disjoint output
+      // rows. Store the original slot indices to preserve the reduction order.
+      uint e=thread_position_in_grid.x, size=sizeIn[0];
+      threadgroup uint counts[128];
+      uint hits=0;
+      for(uint k=0;k<size;k++) hits+=uint(ids[k]==e);
+      counts[e]=(hits+7)/8;
+      threadgroup_barrier(mem_flags::mem_threadgroup);
+      uint start=0;
+      for(uint j=0;j<e;j++) start+=counts[j];
+      if(e==127) {
+        for(uint i=start+counts[e];i<size/8+128;i++) runs[i*9]=0;
+      }
+      uint offset=0;
+      if(hits) {
+        for(uint k=0;k<size;k++) {
+          if(ids[k]!=e) continue;
+          uint base=(start+offset/8)*9;
+          if(offset%8==0) runs[base]=(e<<8)|min(8u,hits-offset);
+          runs[base+1+offset%8]=k;
+          offset++;
+        }
+      }
+      """)
 
   private static let rotation = MLXFast.metalKernel(
     name: "mei_majorana_rotation",
@@ -175,10 +226,15 @@ struct MajoranaProjection {
   private static let product = makeProduct(false)
   private static let prefill = makeProduct(true)
 
+  private static let routed = makeProduct(true, routed: true)
   private static let dense = makeProduct(true, dense: true)
-  private static func makeProduct(_ grouped: Bool, dense: Bool = false) -> MLXFast.MLXFastKernel {
+
+  private static func makeProduct(
+    _ grouped: Bool, dense: Bool = false, routed: Bool = false
+  ) -> MLXFast.MLXFastKernel {
     MLXFast.metalKernel(
-      name: dense ? "mei_majorana_dense" : grouped ? "mei_majorana_prefill" : "mei_majorana_product",
+      name: routed ? "mei_majorana_routed" : dense ? "mei_majorana_dense"
+        : grouped ? "mei_majorana_prefill" : "mei_majorana_product",
       inputNames: ["desc", "codes", "gains", "lut", "rbs", "cfg", "ids", "x", "order"],
       outputNames: ["result"],
       source: """
@@ -190,7 +246,14 @@ struct MajoranaProjection {
         uint first=slot/parts, part=slot%parts;
         uint slots[batch];
         uint im=0, length=batch;
-        if(dense) {
+        constexpr bool routed=\(routed ? "true" : "false");
+        if(routed) {
+          uint meta=order[first*9];
+          length=meta&255;
+          if(length==0) return;
+          im=(meta>>8)*parts+part;
+          for(uint j=0;j<length;j++) slots[j]=order[first*9+1+j]*parts+part;
+        } else if(dense) {
           for(uint j=0;j<batch;j++) slots[j]=slot*batch+j;
         } else {
           slots[0]=(batch==1 || used==1) ? slot : order[first]*parts+part;

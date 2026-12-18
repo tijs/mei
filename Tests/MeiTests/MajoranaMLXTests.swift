@@ -28,6 +28,34 @@ final class MajoranaMLXTests: XCTestCase {
         }
     }
 
+    private func checkRoutedPrefill(_ weights: MajoranaWeights) throws {
+        let gate = try MajoranaProjection(weights, "blk.0.ffn_gate_up_exps")
+        let down = try MajoranaProjection(weights, "blk.0.ffn_down_exps")
+        for count in [31, 32, 33, 128, 129] {
+            // Eight unique experts per row. Combine hot experts with sparse
+            // ones to exercise runs crossing an eight-slot boundary.
+            let choices = (0..<(count * 8)).map { i in
+                UInt32(i % 8 < 4 ? i % 8 : 4 + (i * 37) % 124)
+            }
+            let ids = MLXArray(choices).reshaped(count, 8)
+            let plan = MajoranaProjection.expertRuns(ids)
+            guard (32...128).contains(count) else {
+                XCTAssertNil(plan)
+                continue
+            }
+            let runs = try XCTUnwrap(plan)
+            let values = (0..<(count * 2304)).map { Float(($0 * 41) % 251 - 125) / 125 }
+            let x = MLXArray(values).reshaped(count, 2304)
+            let pair = gate(x, ids)
+            let packed = gate(x, ids, runs: runs)
+            XCTAssertEqual(abs(pair - packed).max().item(Float.self), 0)
+            let hidden = pair[0..., 0..., 0..<1152]
+            let reference = down(hidden, ids)
+            let output = down(hidden, ids, runs: runs)
+            XCTAssertEqual(abs(reference - output).max().item(Float.self), 0)
+        }
+    }
+
     func testRealTokenizerAndVisitSnapshots() async throws {
         guard let path = ProcessInfo.processInfo.environment["MAJORANA_MODEL_DIR"] else {
             throw XCTSkip("Set MAJORANA_MODEL_DIR to the pinned Majorana 1 bundle")
@@ -36,6 +64,7 @@ final class MajoranaMLXTests: XCTestCase {
         guard Majorana.recognizes(dir) else { return XCTFail("Unexpected Majorana artifact") }
         let weights = try MajoranaWeights(mapped(dir.appendingPathComponent(Majorana.file).path))
         try checkDensePrefill(weights)
+        try checkRoutedPrefill(weights)
         let tokenizer = try await weights.directory.loadTokenizer(#huggingFaceTokenizerLoader())
         let ids = try tokenizer.applyChatTemplate(messages: [
             ["role": "user", "content": "What is 17 + 25? Reply with the number only."]

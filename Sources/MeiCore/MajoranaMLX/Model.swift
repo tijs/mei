@@ -159,12 +159,13 @@ private struct MajoranaLayer {
       .asType(.uint32)
     let selected = takeAlong(scores, ids, axis: -1)
     let weights = selected * (8 / sum(selected, axis: -1, keepDims: true))
-    let pair = projections["ffn_gate_up_exps"]!(x, ids)
+    let runs = MajoranaProjection.expertRuns(ids)
+    let pair = projections["ffn_gate_up_exps"]!(x, ids, runs: runs)
     let gate = pair[0..., 0..., 0..<1152]
     let up = pair[0..., 0..., 1152...]
     let act = (4 * tanh(gate / 4) * sigmoid(gate)) * (25 * tanh(up / 25))
     return sum(
-      projections["ffn_down_exps"]!(act, ids) * weights.expandedDimensions(axis: 2), axis: 1)
+      projections["ffn_down_exps"]!(act, ids, runs: runs) * weights.expandedDimensions(axis: 2), axis: 1)
   }
 
   func forward(
