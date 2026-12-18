@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.4] - 2026-12-18
+
+- [Faster Majorana 1 generation](docs/RELEASE-1.2.4.md). Avoiding a redundant cache copy reduced generation time by 3.1% and total time by 1.8% on two inventory requests on a 32 GiB M1 Max. Replies matched 1.2.3. The change is automatic.
+
 ## [1.2.3] - 2026-12-18
 
 - [Fixed a Gemma 4 crash with 8-bit KV caching](docs/RELEASE-1.2.3.md). Gemma now updates its quantized cache through prefill, generation and follow-up turns.
