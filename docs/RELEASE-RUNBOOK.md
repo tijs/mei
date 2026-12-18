@@ -189,8 +189,11 @@ Never replace the tarball or publish an intermediate package.
 
 ## 6. Publish the GitHub release
 
+Run publishing on the trusted release Mac. Check that
+`~/.local/bin/mei-publish-release` is executable before starting.
+
 ```bash
-gh release create v<version> --repo tijs/mei --title "Mei <version>" \
+~/.local/bin/mei-publish-release create v<version> --title "Mei <version>" \
   --notes-file <notes> \
   dist/mei-<version>-macos-arm64.tar.gz \
   dist/mei-<version>-macos-arm64.tar.gz.sha256 \
@@ -199,6 +202,17 @@ gh release create v<version> --repo tijs/mei --title "Mei <version>" \
 ```
 
 The tap needs the tarball URL and its checksum.
+
+For an existing draft, run `~/.local/bin/mei-publish-release publish v<version>`.
+The wrapper runs the GitHub release command and then delivers the confirmed
+stable release to Languid over the private webhook. Drafts and prereleases
+skip the announcement.
+
+After Languid accepts the event, verify the release link in the post on
+[@mei.computer](https://bsky.app/profile/mei.computer). If GitHub has already
+published the release and delivery needs a retry, run
+`~/.local/bin/mei-publish-release announce v<version>`. Languid checks for an
+existing post before publishing a replay.
 
 ## 7. Update the Homebrew tap — THE STEP THAT GETS FORGOTTEN
 

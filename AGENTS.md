@@ -39,6 +39,17 @@ or push without explicit permission.
 During the benchmark experiments, CoCore remains off. Mei work must not
 restart or restore it automatically.
 
+## Release publishing
+
+For an authorized Mei release, publish from the trusted release Mac with
+`~/.local/bin/mei-publish-release`. Use `create` for a new release and
+`publish` to publish an existing draft. The wrapper sends each published
+stable release to Languid for the @mei.computer announcement.
+If GitHub already published the release and the event still needs delivery,
+use `~/.local/bin/mei-publish-release announce v<version>`.
+Follow [the release runbook](docs/RELEASE-RUNBOOK.md#6-publish-the-github-release)
+for verification and recovery.
+
 ## Scheduler verification before PRs
 
 For a PR touching `Sources/MeiCore/Scheduling.swift` or its scheduler checks,
