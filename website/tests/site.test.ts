@@ -110,8 +110,10 @@ test("benchmark charts, task times, caveats, and visual media cover the signed M
     ["qwen4-35b-a3b-text", 11, 3, 95.2],
   ]);
   assert.deepEqual(benchmarkResults.map(({ profile }) => profile), models.map(({ profile }) => profile));
-  assert.ok(comparison.includes("same 16K context and 512 MiB allocator pool"));
-  assert.ok(comparison.includes("Both runs selected Mei’s automatic speedups"));
+  assert.ok(comparison.includes("The table uses a fixed 16K context"));
+  assert.ok(comparison.includes("117.0 s per task on Mei 1.1.15 and 117.2 s on 1.2.0"));
+  assert.ok(comparison.includes("28.9 tokens/s"));
+  assert.ok(comparison.includes("5,988 tokens"));
   assert.ok(comparison.includes("docs/BENCHMARKING.md"));
   assert.deepEqual(benchmarkResults.map(r => [r.completionTokens, r.maxTokens, r.wallSeconds, r.visualPass]), [
     [2427, 16334, 53.488, false],

@@ -90,6 +90,32 @@ and 9.5 in the earlier run. Both passed the same 14 tasks. The logs do
 not establish how much each setting contributed or whether any request
 needed SSD reads. The chart uses the 1.1.15 result at 16K.
 
+#### Inkling with default settings · December 18, 2026
+
+Does Inkling need a fixed 16K context to reach the speed in the chart?
+On the same 32 GiB M1 Max, both signed releases reached 28.9 tokens/s
+with automatic context sizing. Each ran the same 15 text tasks once.
+
+| Mei and server settings | Mean task time | Generation | Peak sampled process memory |
+| --- | ---: | ---: | ---: |
+| 1.1.15, fixed 16K (chart) | 118.8 s | 28.4 tokens/s | 20.37 GiB |
+| 1.1.15, defaults | 117.0 s | 28.9 tokens/s | 20.23 GiB |
+| [1.2.0](https://github.com/tijs/mei/releases/tag/v1.2.0), defaults | 117.2 s | 28.9 tokens/s | 20.25 GiB |
+
+We launched `mei --model inkling-2-mini-mei-q4` in a fresh home directory
+for each release, adding only a local port and request logging. The client
+kept the benchmark sampling settings. Mei selected the optimized Q4 kernels,
+a 512 MiB allocator pool and a 49,152-token context limit. The longest
+request including its reply used 5,988 tokens. These results do not measure
+generation during SSD spill.
+
+Generation speed divides all generated task tokens by total generation time,
+excluding prompt processing and admission probes. The default runs generated
+18,149 tokens in 627.8 seconds and 18,129 in 627.7 seconds, respectively.
+All three runs passed 11 of 12 household tasks and all three Python tasks.
+In both default runs, Inkling recognized that the source had been deleted
+but repeated the old pickup code while explaining why it could no longer use it.
+
 #### GiraffeBench
 
 One Three.js generation per model at temperature zero and default reasoning
