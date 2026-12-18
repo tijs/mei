@@ -295,7 +295,11 @@ struct MajoranaProjection {
             if(cfg[5]) gain*=rbs[r*9+c/256];
             uint start=offset+(a*nb+b)*words;
             uint pos=((r%16)*16+c%16)/v*bits, w=pos/16;
-            uint pair=(uint(codes[start+w])<<16)|uint(codes[start+(w+1)%words]);
+            // Each tile has at least four words. The next two reads can
+            // cross the tile boundary only once. Avoid integer division in
+            // the single-row loop while preserving the original bit stream.
+            uint w1=batch==1 ? (w+1 < words ? w+1 : 0) : (w+1)%words;
+            uint pair=(uint(codes[start+w])<<16)|uint(codes[start+w1]);
             uint a0=desc[d+4], a1=desc[d+5], table=desc[d+3];
             float4 weights;
             if(kind==3) {
@@ -304,7 +308,8 @@ struct MajoranaProjection {
               for(uint k=0;k<4;k++) weights[k]=float(lut[table+((hash>>(8*k))&255)]);
             } else {
               uint shift=pos%16;
-              uint next=codes[start+(w+2)%words];
+              uint w2=batch==1 ? (w+2 < words ? w+2 : w+2-words) : (w+2)%words;
+              uint next=codes[start+w2];
               uint stream=(pair<<shift)|(next>>(16-shift));
               for(uint k=0;k<4;k++) {
                 uint state=stream>>(16-k*bits);
@@ -314,7 +319,11 @@ struct MajoranaProjection {
             weights*=gain;
             for(uint j=0;j<length;j++) {
               uint i=slots[j]*n+c;
-              sums[j]+=dot(weights,float4(x[i],x[i+1],x[i+2],x[i+3]));
+              // The rotation writes a fresh contiguous buffer. Both
+              // the slot stride and the column are multiples of four.
+              float4 input=batch==1 ? reinterpret_cast<const device float4 *>(x)[i/4]
+                                    : float4(x[i],x[i+1],x[i+2],x[i+3]);
+              sums[j]+=dot(weights,input);
             }
           }
         }

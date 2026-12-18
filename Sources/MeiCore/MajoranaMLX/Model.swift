@@ -46,6 +46,26 @@ final class MajoranaVisit: BaseKVCache {
     return (padded[0], padded[1])
   }
 
+  // Decode only. Keep the four taps in order, with a rounded product
+  // before each addition, just like the separate MLX operations below.
+  private static let decodeConvolution = MLXFast.metalKernel(
+    name: "mei_majorana_decode_conv",
+    inputNames: ["rows", "weight", "dynamic", "cfg"], outputNames: ["result"],
+    source: """
+      uint i=thread_position_in_grid.x, channels=uint(cfg[0]);
+      float y=rows[3*channels+i];
+      for(uint k=0;k<4;k++) {
+        float z=rows[k*channels+i];
+        volatile float product=z*float(weight[4*i+k]);
+        y+=product;
+        if(cfg[1]>0) {
+          volatile float correction=z*float(dynamic[(i/128)*4+3-k]);
+          y+=correction;
+        }
+      }
+      result[i]=y*cfg[2];
+      """)
+
   func convolve(_ x: MLXArray, _ weight: MLXArray, _ index: Int, dynamic: MLXArray? = nil)
     -> MLXArray
   {
@@ -53,6 +73,13 @@ final class MajoranaVisit: BaseKVCache {
     let c = x.dim(1)
     let all = concatenated([history[index] ?? MLXArray.zeros([3, c]), x])
     history[index] = all[n...].contiguous()
+    let scale = 1 / sqrt(Float(dynamic == nil ? 5 : 9))
+    if n == 1 {
+      let cfg = MLXArray([Float(c), dynamic == nil ? 0 : 1, scale])
+      return Self.decodeConvolution(
+        [all, weight, dynamic ?? cfg, cfg], grid: (c, 1, 1), threadGroup: (128, 1, 1),
+        outputShapes: [[1, c]], outputDTypes: [.float32])[0]
+    }
     var y = x
     for tap in 0..<4 {
       let window = all[tap..<(tap + n)]
@@ -62,7 +89,7 @@ final class MajoranaVisit: BaseKVCache {
         y = y + (window.reshaped(n, 8, 128) * factor).reshaped(n, c)
       }
     }
-    return y * (1 / sqrt(Float(dynamic == nil ? 5 : 9)))
+    return y * scale
   }
 }
 
@@ -163,6 +190,16 @@ private struct MajoranaLayer {
       .asType(.uint32)
     let selected = takeAlong(scores, ids, axis: -1)
     let weights = selected * (8 / sum(selected, axis: -1, keepDims: true))
+    // Only the last visit can discard rows. Its four-tap convolution
+    // needs four expert outputs, three of which become history. Keep
+    // routing at full size to preserve the original matrix reduction.
+    if index == 23 && x.dim(0) > 4 {
+      return dispatch(x[(-4)...], ids[(-4)...], weights[(-4)...])
+    }
+    return dispatch(x, ids, weights)
+  }
+
+  private func dispatch(_ x: MLXArray, _ ids: MLXArray, _ weights: MLXArray) -> MLXArray {
     let runs = MajoranaProjection.expertRuns(ids)
     let pair = projections["ffn_gate_up_exps"]!(x, ids, runs: runs)
     let gate = pair[0..., 0..., 0..<1152]
@@ -190,6 +227,11 @@ private struct MajoranaLayer {
     if index % 6 == 0 { blocks.append(x) } else { y = y + x }
     let ff = mixDepth(blocks, y, tensors["ffn_res_query"]!).squeezed(axis: 1)
     let routed = experts(normalized(control(ff, messages, 3), tensors["ffn_norm"]!))
+    if routed.dim(0) < y.dim(0) {
+      let start = y.dim(0) - routed.dim(0)
+      y = y[start...]
+      blocks = blocks.map { $0[start...] }
+    }
     return y + visit.convolve(routed, tensors["ffn_post_conv"]!, 3)
   }
 }

@@ -12,6 +12,30 @@ final class MajoranaMLXTests: XCTestCase {
                           200000, 200004, 1775, 149884, 220, 68107, 196986, 220, 68105, 30, 164896,
                           149899, 149876, 150107, 150130, 13, 200010]
 
+    // A one-row invocation uses the decode loop. Cross-check every column
+    // against the grouped prefill loop, including each packed tile's wrap.
+    private func checkSingleRowProducts(_ weights: MajoranaWeights) throws {
+        let values = (0..<2304).map { Float(($0 * 71) % 509 - 254) / 255 }
+        let row = MLXArray(values).reshaped(1, 2304)
+        let batch = concatenated(Array(repeating: row, count: 8))
+        for (name, bank) in [("blk.6.attn_q", nil), ("output", 0), ("output", 1), ("output", 2)] {
+            let projection = try MajoranaProjection(weights, name, bank: bank)
+            let reference = projection(batch)[0..<1]
+            XCTAssertEqual(abs(projection(row) - reference).max().item(Float.self), 0, name)
+        }
+
+        let gate = try MajoranaProjection(weights, "blk.6.ffn_gate_up_exps")
+        let down = try MajoranaProjection(weights, "blk.6.ffn_down_exps")
+        let ids = MLXArray([UInt32(0), 1, 17, 47, 64, 95, 126, 127]).reshaped(1, 8)
+        let repeated = concatenated(Array(repeating: ids, count: 8))
+        let pair = gate(row, ids)
+        let grouped = gate(batch, repeated)
+        XCTAssertEqual(abs(pair - grouped[0..<1]).max().item(Float.self), 0)
+        let reference = down(grouped[0..., 0..., 0..<1152], repeated)
+        let actual = down(pair[0..., 0..., 0..<1152], ids)
+        XCTAssertEqual(abs(actual - reference[0..<1]).max().item(Float.self), 0)
+    }
+
     // Adding one trailing row forces the general grid. Earlier rows must
     // be identical to the compact grid, including the last eight-row group.
     private func checkDensePrefill(_ weights: MajoranaWeights) throws {
@@ -56,6 +80,25 @@ final class MajoranaMLXTests: XCTestCase {
         }
     }
 
+    func testDecodeConvolutionMatchesBatchedHistory() {
+        for channels in [1024, 2304] {
+            for dynamic in [false, true] where !dynamic || channels == 1024 {
+                let values = (0..<(7 * channels)).map { Float(($0 * 97) % 521 - 260) / 257 }
+                let rows = MLXArray(values).reshaped(7, channels)
+                let weight = rows[0..<4].T
+                let factors = dynamic ? rows[0..., 0..<32] : nil
+                let batch = MajoranaVisit()
+                let expected = batch.convolve(rows, weight, 0, dynamic: factors)
+                let serial = MajoranaVisit()
+                let actual = concatenated((0..<7).map { i in
+                    serial.convolve(rows[i..<(i + 1)], weight, 0, dynamic: factors?[i..<(i + 1)])
+                })
+                XCTAssertEqual(abs(actual - expected).max().item(Float.self), 0)
+                XCTAssertEqual(abs(batch.history[0]! - serial.history[0]!).max().item(Float.self), 0)
+            }
+        }
+    }
+
     func testAttentionSinkStaysOutOfCachedKeysAndValues() throws {
         for local in [true, false] {
             let visit = MajoranaVisit()
@@ -87,6 +130,7 @@ final class MajoranaMLXTests: XCTestCase {
         let dir = URL(fileURLWithPath: path)
         guard Majorana.recognizes(dir) else { return XCTFail("Unexpected Majorana artifact") }
         let weights = try MajoranaWeights(mapped(dir.appendingPathComponent(Majorana.file).path))
+        try checkSingleRowProducts(weights)
         try checkDensePrefill(weights)
         try checkRoutedPrefill(weights)
         let tokenizer = try await weights.directory.loadTokenizer(#huggingFaceTokenizerLoader())

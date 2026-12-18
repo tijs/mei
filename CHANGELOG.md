@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.6] - 2026-12-18
+
+- [Faster Majorana 1 generation](docs/RELEASE-1.2.6.md). Packed weight reads and a fused convolution raised generation from 10.8 to 12.4 tokens per second on a 32 GiB M1 Max. The final layer also skips unused expert outputs. All ten replies matched in both runs.
+
 ## [1.2.5] - 2026-12-18
 
 - [Faster Gemma 4 E4B prompt processing](docs/RELEASE-1.2.5.md). Avoid scoring unused prompt positions in the final vocabulary projection. On a 32 GiB M1 Max, median prompt processing dropped from 209 to 194 ms for a 59-token prompt and from 1,987 to 1,963 ms for a 1,139-token prompt. All replies matched.
