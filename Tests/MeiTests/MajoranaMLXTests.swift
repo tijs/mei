@@ -56,6 +56,30 @@ final class MajoranaMLXTests: XCTestCase {
         }
     }
 
+    func testAttentionSinkStaysOutOfCachedKeysAndValues() throws {
+        for local in [true, false] {
+            let visit = MajoranaVisit()
+            let prefix = MLXArray(0..<1023).asType(.float16).reshaped(1, 1, 1023, 1)
+            let keys = broadcast(prefix, to: [1, 8, 1023, 128])
+            _ = visit.append(keys, -keys, local: local)
+            let preserved = try XCTUnwrap(visit.copy() as? MajoranaVisit)
+            let incoming = MLXArray.ones([1, 8, 2, 128]) * 1023
+            let (k, v) = visit.append(incoming, -incoming, local: local)
+            XCTAssertEqual(k.dim(2), 1026)
+            XCTAssertEqual(v.dim(2), 1026)
+            XCTAssertEqual(k[0, 7, 1025, 0].item(Float.self), 0)
+            XCTAssertEqual(v[0, 7, 1025, 0].item(Float.self), 0)
+            XCTAssertEqual(visit.offset, 1025)
+            XCTAssertEqual(visit.kv[0].dim(2), local ? 1023 : 1025)
+            XCTAssertEqual(visit.kv[0][0, 7, 0, 0].item(Float.self), local ? 2 : 0)
+            XCTAssertEqual(visit.kv[1][0, 7, -1, 0].item(Float.self), -1023)
+            XCTAssertEqual(preserved.offset, 1023)
+            XCTAssertEqual(preserved.kv[0][0, 7, -1, 0].item(Float.self), 1022)
+            let (next, _) = visit.append(incoming, -incoming, local: local)
+            XCTAssertEqual(next[0, 7, -4, 0].item(Float.self), 1023)
+        }
+    }
+
     func testRealTokenizerAndVisitSnapshots() async throws {
         guard let path = ProcessInfo.processInfo.environment["MAJORANA_MODEL_DIR"] else {
             throw XCTSkip("Set MAJORANA_MODEL_DIR to the pinned Majorana 1 bundle")

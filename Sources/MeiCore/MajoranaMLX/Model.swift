@@ -33,12 +33,17 @@ final class MajoranaVisit: BaseKVCache {
 
   func append(_ key: MLXArray, _ value: MLXArray, local: Bool) -> (MLXArray, MLXArray) {
     let incoming = [key, value].map { $0.asType(.float16) }
-    let full = kv.isEmpty ? incoming : zip(kv, incoming).map { concatenated([$0, $1], axis: 2) }
+    // Include the attention sink in the same allocation as the new tokens.
+    // The persistent view excludes the sink and any expired local tokens.
+    let sink = MLXArray.zeros([1, 8, 1, 128], dtype: .float16)
+    let padded = kv.isEmpty
+      ? incoming.map { concatenated([$0, sink], axis: 2) }
+      : zip(kv, incoming).map { concatenated([$0, $1, sink], axis: 2) }
     offset += key.dim(2)
-    kv =
-      local && full[0].dim(2) > 1023
-      ? full.map { $0[0..., 0..., (-1023)..., 0...].contiguous() } : full
-    return (full[0], full[1])
+    let end = padded[0].dim(2) - 1
+    let start = local ? max(0, end - 1023) : 0
+    kv = padded.map { $0[0..., 0..., start..<end, 0...] }
+    return (padded[0], padded[1])
   }
 
   func convolve(_ x: MLXArray, _ weight: MLXArray, _ index: Int, dynamic: MLXArray? = nil)
@@ -124,7 +129,7 @@ private struct MajoranaLayer {
     }
     let (keys, values) = visit.append(
       clipped(kv("attn_k", 0), 22.627417), normalized(kv("attn_v", 1)), local: local)
-    let count = keys.dim(2)
+    let count = keys.dim(2) - 1
     // The global position multiplier is one throughout the admitted 8192 tokens.
     let x = inputs[0]
     let q = clipped(
@@ -140,10 +145,9 @@ private struct MajoranaLayer {
     let mask = which(
       valid, which(distance .>= 1024, MLXArray(Float(0)), bias), MLXArray(-Float.infinity))
     let sink = linear("attn_sink_proj", x).T.expandedDimensions(axis: 2)
-    let zero = MLXArray.zeros([1, 8, 1, 128], dtype: .float16)
     let y = MLXFast.scaledDotProductAttention(
       queries: q.reshaped(1, n, 24, 128).transposed(0, 2, 1, 3).asType(.float16),
-      keys: concatenated([keys, zero], axis: 2), values: concatenated([values, zero], axis: 2),
+      keys: keys, values: values,
       scale: 1 / sqrt(Float(128)),
       mask: .array(
         concatenated([mask, sink], axis: 2).expandedDimensions(axis: 0).asType(.float16)))
