@@ -15,10 +15,12 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Mei 1.2.0 dependency provenance
+## Mei 1.2.0 and 1.2.1 dependency provenance
 
 [Mei 1.2.0](https://github.com/tijs/mei/releases/tag/v1.2.0) was built from
-`92340d67452f21e11aebcd104620846e54d5e5f6`. The release manifest and lockfile
+`92340d67452f21e11aebcd104620846e54d5e5f6`.
+[Mei 1.2.1](https://github.com/tijs/mei/releases/tag/v1.2.1) was built from
+`aa29fed64d7ce165c186db6bf5c7511ce51f13a5`. Both release manifests and lockfiles
 pin [vMLX `fdbdf1667469c4974ca7e5d129591eb57e87ddea`](https://github.com/tijs/vmlx-swift/commit/fdbdf1667469c4974ca7e5d129591eb57e87ddea).
 That revision records these submodule gitlinks:
 
