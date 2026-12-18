@@ -95,9 +95,12 @@ struct MajoranaProjection {
     // weights once for up to eight inputs and writes the original slot order.
     let grouped = x.dim(0) >= 8
     let order = grouped && used > 1 ? argSort(selection.flattened()).asType(.uint32) : empty
-    let kernel = grouped ? Self.prefill : Self.product
+    // A dense group consumes eight consecutive rows. Launch only the
+    // leaders for complete groups. Tails and routed runs keep the general grid.
+    let compact = grouped && used == 1 && count % 8 == 0
+    let kernel = compact ? Self.dense : (grouped ? Self.prefill : Self.product)
     let z = kernel(
-      matrix + [selection, xr, order], grid: (m * 32, count, 1),
+      matrix + [selection, xr, order], grid: (m * 32, compact ? count / 8 : count, 1),
       threadGroup: (128, 1, 1), outputShapes: [[count, m]], outputDTypes: [.float32])[0]
     return rotate(z, post, m, outputBlock).reshaped(used == 1 ? [-1, m] : [-1, used, parts * m])
   }
@@ -172,9 +175,10 @@ struct MajoranaProjection {
   private static let product = makeProduct(false)
   private static let prefill = makeProduct(true)
 
-  private static func makeProduct(_ grouped: Bool) -> MLXFast.MLXFastKernel {
+  private static let dense = makeProduct(true, dense: true)
+  private static func makeProduct(_ grouped: Bool, dense: Bool = false) -> MLXFast.MLXFastKernel {
     MLXFast.metalKernel(
-      name: grouped ? "mei_majorana_prefill" : "mei_majorana_product",
+      name: dense ? "mei_majorana_dense" : grouped ? "mei_majorana_prefill" : "mei_majorana_product",
       inputNames: ["desc", "codes", "gains", "lut", "rbs", "cfg", "ids", "x", "order"],
       outputNames: ["result"],
       source: """
@@ -182,18 +186,24 @@ struct MajoranaProjection {
         uint n=cfg[0], m=cfg[1], parts=cfg[2], used=cfg[3];
         uint slot=thread_position_in_grid.y, r=thread_position_in_grid.x/32;
         uint lane=thread_position_in_grid.x%32;
+        constexpr bool dense=\(dense ? "true" : "false");
         uint first=slot/parts, part=slot%parts;
         uint slots[batch];
-        slots[0]=(batch==1 || used==1) ? slot : order[first]*parts+part;
-        uint expert=used==1 ? 0 : ids[slots[0]/parts];
-        uint im=expert*parts+part;
-        uint length=1;
-        if(batch>1) {
-          if(first%batch!=0 && (used==1 || ids[order[first-1]]==expert)) return;
-          for(uint k=1;k<batch && (first+k)%batch!=0 && (first+k)*parts<threads_per_grid.y;k++) {
-            uint next=used==1 ? first+k : order[first+k];
-            if(used!=1 && ids[next]!=expert) break;
-            slots[length++]=next*parts+part;
+        uint im=0, length=batch;
+        if(dense) {
+          for(uint j=0;j<batch;j++) slots[j]=slot*batch+j;
+        } else {
+          slots[0]=(batch==1 || used==1) ? slot : order[first]*parts+part;
+          uint expert=used==1 ? 0 : ids[slots[0]/parts];
+          im=expert*parts+part;
+          length=1;
+          if(batch>1) {
+            if(first%batch!=0 && (used==1 || ids[order[first-1]]==expert)) return;
+            for(uint k=1;k<batch && (first+k)%batch!=0 && (first+k)*parts<threads_per_grid.y;k++) {
+              uint next=used==1 ? first+k : order[first+k];
+              if(used!=1 && ids[next]!=expert) break;
+              slots[length++]=next*parts+part;
+            }
           }
         }
         uint d=8*im, kind=desc[d], bits=desc[d+1], offset=desc[d+2];

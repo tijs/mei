@@ -12,6 +12,22 @@ final class MajoranaMLXTests: XCTestCase {
                           200000, 200004, 1775, 149884, 220, 68107, 196986, 220, 68105, 30, 164896,
                           149899, 149876, 150107, 150130, 13, 200010]
 
+    // Adding one trailing row forces the general grid. Earlier rows must
+    // be identical to the compact grid, including the last eight-row group.
+    private func checkDensePrefill(_ weights: MajoranaWeights) throws {
+        for (key, width) in [("attn_q", 2304), ("attn_output", 3072)] {
+            let projection = try MajoranaProjection(weights, "blk.0." + key)
+            for count in [8, 16, 128] {
+                let values = (0..<((count + 1) * width)).map { Float(($0 * 71) % 509 - 254) / 255 }
+                let input = MLXArray(values).reshaped(count + 1, width)
+                let compact = projection(input[0..<count])
+                let reference = projection(input)[0..<count]
+                XCTAssertEqual(compact.shape, reference.shape)
+                XCTAssertEqual(abs(compact - reference).max().item(Float.self), 0, "\(key), \(count) rows")
+            }
+        }
+    }
+
     func testRealTokenizerAndVisitSnapshots() async throws {
         guard let path = ProcessInfo.processInfo.environment["MAJORANA_MODEL_DIR"] else {
             throw XCTSkip("Set MAJORANA_MODEL_DIR to the pinned Majorana 1 bundle")
@@ -19,6 +35,7 @@ final class MajoranaMLXTests: XCTestCase {
         let dir = URL(fileURLWithPath: path)
         guard Majorana.recognizes(dir) else { return XCTFail("Unexpected Majorana artifact") }
         let weights = try MajoranaWeights(mapped(dir.appendingPathComponent(Majorana.file).path))
+        try checkDensePrefill(weights)
         let tokenizer = try await weights.directory.loadTokenizer(#huggingFaceTokenizerLoader())
         let ids = try tokenizer.applyChatTemplate(messages: [
             ["role": "user", "content": "What is 17 + 25? Reply with the number only."]
