@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.8] - 2026-12-20
+
+- [Faster Majorana 1 inference](docs/RELEASE-1.2.8.md). On a 32 GB M1 Max, a 7,683-token prompt with a 128-token reply took 53 seconds instead of 200. Peak process memory across the runs fell from 10.9 to 8.2 GiB.
+- Fixed a 404 from an unavailable Majorana download revision. Existing weights still work. New setups can use up to 32,768 tokens as memory allows. We recommend at least 32 GB for Majorana.
+- Match parallel tool results by ID before formatting Inkling and Majorana prompts so out-of-order replies stay paired with the right calls.
+
 ## [1.2.7] - 2026-12-18
 
 - [Faster repeated Majorana 1 requests](docs/RELEASE-1.2.7.md). A second in-memory checkpoint reuses up to 2,048 prompt tokens within the existing cache budget. On a 32 GiB M1 Max, a repeated 2,073-token tool request dropped from 42.7 to 5.54 seconds overall. The 512-token checkpoint remains available for edits.

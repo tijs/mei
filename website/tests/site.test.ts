@@ -38,11 +38,11 @@ test("installation links to the latest release and model examples use setup", as
 
 test("model families group their available memory tiers and share artwork", async () => {
   const html = await (await createSite("/").request("https://test.local/")).text();
-  assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma", "majorana"]);
-  assert.match(html, /id="family-inkling-16"/);
+  assert.deepEqual(models.filter(({ tier }) => tier === 16).map(({ id }) => id), ["gemma"]);
+  assert.doesNotMatch(html, /id="family-inkling-16"/);
   assert.deepEqual(models.filter(({ family }) => family === "inkling").map(({ profile }) => profile),
     ["majorana-1", "inkling-2-mini-mei-q4"]);
-  assert.deepEqual(models.filter(({ tier }) => tier === 32).map(({ id }) => id), ["inkling-vocab-q4", "groot", "qwen4"]);
+  assert.deepEqual(models.filter(({ tier }) => tier === 32).map(({ id }) => id), ["majorana", "inkling-vocab-q4", "groot", "qwen4"]);
   for (const family of modelFamilies) {
     const section = html.split(`<section class="model-family" aria-labelledby="family-${family.id}">`)[1]
       ?.split("</section>")[0];

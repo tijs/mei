@@ -7,6 +7,36 @@ final class ModelPullTests: XCTestCase {
         try XCTUnwrap(ModelTuningRegistry.named(name))
     }
 
+    func testPartialDownloadsDoNotPassOnAlignmentAlone() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for (name, count) in [(ModelPull.inklingQ4Name, 4), ("groot-19b-a3b-text", 6)] {
+            let artifact = try XCTUnwrap(ModelPull.Artifact.named(name))
+            let file = root.appendingPathComponent("model-00001-of-0000\(count).safetensors")
+            try Data(repeating: 0, count: 16).write(to: file)
+            XCTAssertEqual(ModelArtifactCheck.alignment(ofModelDirectory: root.path), .aligned)
+            XCTAssertFalse(artifact.hasDownloadPayload(in: root))
+            try FileManager.default.removeItem(at: file)
+        }
+    }
+
+    func testShardChecksRejectTruncationAndUnexpectedNames() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let sizes = ["first.safetensors": 8, "second.safetensors": 16]
+        let second = root.appendingPathComponent("second.safetensors")
+        try Data(count: 8).write(to: root.appendingPathComponent("first.safetensors"))
+        XCTAssertFalse(ModelArtifactCheck.hasShards(sizes, directory: root))
+        try Data(count: 15).write(to: second)
+        XCTAssertFalse(ModelArtifactCheck.hasShards(sizes, directory: root))
+        try Data(count: 16).write(to: second)
+        XCTAssertTrue(ModelArtifactCheck.hasShards(sizes, directory: root))
+        try FileManager.default.moveItem(at: second, to: root.appendingPathComponent("wrong.safetensors"))
+        XCTAssertFalse(ModelArtifactCheck.hasShards(sizes, directory: root))
+    }
+
     func testGrootPullPinsTheReadyTextArtifact() throws {
         let profile = try tuning("groot-19b-a3b-text")
         XCTAssertEqual(profile.repo, "Tostibrown/Groot-19B-A3B-261023-rco-role-4.5bpw-textonly")

@@ -41,6 +41,10 @@ def main():
     if [m["id"] for m in request_json(base + "/models")[0]["data"]] != [args.model]:
         raise RuntimeError("Unexpected server identity")
 
+    step = request_json(base + "/mei/status")[0]["prefillStepSize"]
+    if not isinstance(step, int) or step <= 0:
+        raise RuntimeError(f"Invalid prefill step {step!r}")
+
     def check(case):
         messages, expected, hit = case
         reply, elapsed = request_json(
@@ -58,7 +62,7 @@ def main():
         want = hit
         if hit == "extended":
             tokens = reply["usage"]["prompt_tokens"]
-            want = min(2048, ((tokens - 1) // 128) * 128)
+            want = min(2048, ((tokens - 1) // step) * step)
             if want <= 512:
                 raise RuntimeError("The test prompt did not reach the second checkpoint")
         if answer != expected or cached != want:

@@ -212,3 +212,48 @@ final class InklingSupportTests: XCTestCase {
     }
 
 }
+
+final class InklingToolResultOrderTests: XCTestCase {
+    private func assistant(_ ids: [String?]) -> APIMessage {
+        APIMessage(role: "assistant", toolCalls: ids.map {
+            .init(id: $0, name: "stock", argumentsJSON: "{}")
+        })
+    }
+
+    private func result(_ id: String?, _ text: String) -> APIMessage {
+        APIMessage(role: "tool", content: text, toolCallID: id)
+    }
+
+    func testRestoresIndependentGroupsByCallID() {
+        let messages = [
+            assistant(["z", "a"]), result("a", "east"), result("z", "west"),
+            APIMessage(role: "user", content: "Again"),
+            assistant(["b", "c", "d"]), result("d", "3"), result("b", "1"), result("c", "2")
+        ]
+        let ordered = InklingSupport.orderedToolResults(messages)
+        XCTAssertEqual(ordered.compactMap { $0.content }, ["west", "east", "Again", "1", "2", "3"])
+        XCTAssertEqual(ordered.compactMap { $0.toolCallID }, ["z", "a", "b", "c", "d"])
+        XCTAssertEqual(messages[1].content, "east")
+        XCTAssertEqual(InklingSupport.orderedToolResults(ordered).compactMap { $0.content },
+                       ordered.compactMap { $0.content })
+    }
+
+    func testLeavesAmbiguousAndInterruptedGroupsUntouched() {
+        let a = result("a", "first")
+        let b = result("b", "second")
+        let pair = assistant(["b", "a"])
+        let groups: [[APIMessage]] = [
+            [pair], [pair, a], [pair, a, b, result("c", "extra")],
+            [pair, a, result("a", "duplicate")], [pair, a, result(nil, "missing")],
+            [pair, a, result("c", "unknown")], [assistant(["b", "b"]), a, b],
+            [assistant([nil, "b"]), a, b], [assistant(["", "a"]), a, result("", "empty")],
+            [pair, a, APIMessage(role: "user", content: "Wait"), b],
+            [assistant(["a"]), a], [a, b]
+        ]
+        for group in groups {
+            let ordered = InklingSupport.orderedToolResults(group)
+            XCTAssertEqual(ordered.map { $0.content }, group.map { $0.content })
+            XCTAssertEqual(ordered.map { $0.toolCallID }, group.map { $0.toolCallID })
+        }
+    }
+}

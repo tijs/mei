@@ -11,6 +11,7 @@ struct SavedServerConfig: Codable {
         let context: Int
         let reply: Int
         let checkpoint: String
+        var automaticContext: Bool? = nil
     }
 
     static var defaultURL: URL {
@@ -71,6 +72,8 @@ struct SavedServerConfig: Codable {
         object["defaultModel"] = model
         var settings = object["setup"] as? [String: Any] ?? [:]
         let ownedSettings = try JSONSerialization.jsonObject(with: JSONEncoder().encode(selection)) as? [String: Any]
+        // A newly saved fixed selection must clear a previous automatic choice.
+        settings.removeValue(forKey: "automaticContext")
         settings.merge(ownedSettings ?? [:]) { _, current in current }
         object["setup"] = settings
         let data = try JSONSerialization.data(withJSONObject: object, options: [.prettyPrinted, .sortedKeys])

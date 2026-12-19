@@ -56,7 +56,12 @@ MEI_VMLX_CHECKOUT=<scratch>/checkouts/vmlx-swift \
   MEI_METALLIB_BUILD_DIR=<scratch>/release \
   bash scripts/prepare_metallib.sh <scratch>/release
 <scratch>/release/mei --version   # must print the new version
+uv run --no-project python scripts/check_model_downloads.py <scratch>/release/mei
 ```
+
+The download check reads the CLI's actual pull plans and requests the first
+byte of every selected file anonymously. Resolve any missing pins or files
+before publishing. Verify replacement weights against the original checksums.
 
 SwiftPM's Xcode build system compiles the pinned checkout's precompiled Metal
 kernels into `mlx-swift_Cmlx.bundle`. Provisioning copies that build product

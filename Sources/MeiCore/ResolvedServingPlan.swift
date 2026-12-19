@@ -14,6 +14,7 @@ public struct ResolvedServingPlan: Sendable {
         var config = requested
         if !config.isMajorana, Majorana.isBundle(URL(fileURLWithPath: config.modelDirectory)) {
             let explicit = !config.automaticContext || config.contextCap != ServerConfig.defaultContextCap
+            if explicit { config.automaticContext = false }
             try Majorana.configure(&config, arguments: [], saved: nil, explicitContext: explicit)
         }
         try config.resolveRuntimePolicies()

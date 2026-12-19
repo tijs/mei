@@ -11,13 +11,13 @@ func require(_ condition: Bool, _ message: String) throws {
 }
 
 // Never make a 5.7 GB heap copy on volumes where Foundation declines mapping.
-func mapped(_ path: String) throws -> Data {
+func mapped(_ path: String, length: Int = Majorana.length, digest: String = Majorana.digest) throws -> Data {
   let file = try FileHandle(forReadingFrom: URL(fileURLWithPath: path))
   defer { try? file.close() }
   let size = try file.seekToEnd()
-  try require(size == 5_708_831_072, "unexpected Majorana 1 file length")
+  try require(size == length, "unexpected Majorana 1 file length")
   try file.seek(toOffset: 0)
-  try require(try Majorana.checksum(file) == Majorana.digest, "Majorana 1 checksum mismatch")
+  try require(try Majorana.checksum(file) == digest, "Majorana 1 checksum mismatch")
   guard let p = mmap(nil, Int(size), PROT_READ, MAP_PRIVATE, file.fileDescriptor, 0),
     p != MAP_FAILED
   else { throw Invalid("read-only mmap failed") }

@@ -153,6 +153,34 @@ public enum InklingSupport {
             }
         }
     }
+
+    /// The Inkling template renders function names but omits call IDs. Restore
+    /// call order before rendering so repeated invocations stay distinguishable.
+    /// Leave incomplete or ambiguous result groups in their original order.
+    static func orderedToolResults(_ messages: [APIMessage]) -> [APIMessage] {
+        var ordered = messages
+        for (index, message) in messages.enumerated() where message.role == "assistant" {
+            guard let calls = message.toolCalls, calls.count > 1 else { continue }
+            let start = index + 1
+            let results = messages[start...].prefix { $0.role == "tool" }
+            guard results.count == calls.count,
+                  !zip(calls, results).allSatisfy({ $0.id == $1.toolCallID }) else { continue }
+
+            var byID: [String: APIMessage] = [:]
+            for result in results {
+                guard let id = result.toolCallID, !id.isEmpty else { break }
+                byID[id] = result
+            }
+            guard byID.count == calls.count else { continue }
+            let matched = calls.compactMap { call in
+                call.id.flatMap { byID.removeValue(forKey: $0) }
+            }
+            guard matched.count == calls.count else { continue }
+            ordered.replaceSubrange(results.indices, with: matched)
+        }
+        return ordered
+    }
+
     public static func validateInput(_ request: ChatRequest, enabled: Bool) throws {
         guard enabled else { return }
         if request.containsUnsupportedContent { throw InputError.textOnly }

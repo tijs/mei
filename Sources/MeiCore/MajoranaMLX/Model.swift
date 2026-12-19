@@ -9,11 +9,22 @@ import MLXNN
 final class MajoranaVisit: BaseKVCache {
   var history = [MLXArray?](repeating: nil, count: 4)
   var kv = [MLXArray]()
-  override func innerState() -> [MLXArray] { kv + history.compactMap { $0 } }
+  // Only this visit owns these mutable Swift handles. Expose slices for state
+  // and attention so copied visits and in-flight work retain immutable views.
+  private var globalStorage = [MLXArray]()
+  // The attention window can be a slice of a larger allocation. vMLX
+  // budgets retained snapshots using the larger of innerState and state.
+  // Expose the backing arrays here, but serialize only the logical window.
+  private var windowStorage: [MLXArray]?
+  override func innerState() -> [MLXArray] {
+    (windowStorage ?? kv) + history.compactMap { $0 }
+  }
   override var state: [MLXArray] {
-    get { innerState() }
+    get { kv + history.compactMap { $0 } }
     set {
       precondition(newValue.isEmpty || newValue.count == 6)
+      windowStorage = nil
+      globalStorage.removeAll()
       kv = Array(newValue.prefix(2))
       history = newValue.isEmpty ? Array(repeating: nil, count: 4) : Array(newValue.dropFirst(2))
     }
@@ -26,13 +37,65 @@ final class MajoranaVisit: BaseKVCache {
     let visit = MajoranaVisit()
     visit.offset = offset
     // append and convolve replace arrays, never mutate shared storage.
+    visit.windowStorage = windowStorage
     visit.kv = kv
     visit.history = history
     return visit
   }
 
+  private static let relativeMask = MLXFast.metalKernel(
+    name: "mei_majorana_relative_mask",
+    inputNames: ["bias", "sink", "cfg"], outputNames: ["result"],
+    source: """
+      uint c=thread_position_in_grid.x, row=thread_position_in_grid.y;
+      uint count=cfg[0], n=cfg[1], h=row/n, j=row%n, i=j*24+h;
+      int distance=int(count-n+j)-int(c);
+      float v;
+      if(c==count) v=sink[i];
+      else if(distance<0) v=-INFINITY;
+      else if(distance>=1024) v=cfg[2] ? -INFINITY : 0.f;
+      else v=bias[i*cfg[3]+uint(distance)];
+      result[row*(count+1)+c]=half(v);
+      """)
+
+  // The last column belongs to the attention sink. Beyond the learned
+  // 1024 relative positions, global layers have zero bias and local layers
+  // exclude the key. Compute the final half mask without a distance matrix.
+  static func attentionMask(
+    bias: MLXArray, sink: MLXArray, count: Int, local: Bool
+  ) -> MLXArray {
+    let n = bias.dim(0)
+    let cfg = MLXArray([count, n, local ? 1 : 0, bias.dim(-1)].map(UInt32.init))
+    return relativeMask(
+      [bias, sink, cfg], grid: (count + 1, n * 24, 1),
+      threadGroup: (min(128, count + 1), 1, 1),
+      outputShapes: [[1, 24, n, count + 1]], outputDTypes: [.float16])[0]
+  }
+
   func append(_ key: MLXArray, _ value: MLXArray, local: Bool) -> (MLXArray, MLXArray) {
     let incoming = [key, value].map { $0.asType(.float16) }
+    // Keep all prefix snapshots through extendedVisitPrefixLimit tightly packed.
+    if !local, offset >= 2048, key.dim(2) <= 128, kv.count == 2,
+       kv[0].dim(2) == offset, kv[1].dim(2) == offset {
+      let end = offset + key.dim(2)
+      if globalStorage.isEmpty || globalStorage[0].dim(2) <= end {
+        // Fresh zero tail leaves one unused row for the attention sink.
+        let step = key.dim(2) == 1 ? 128 : 512
+        let capacity = ((end + step - 1) / step) * step + 1
+        let tail = MLXArray.zeros([1, 8, capacity - end, 128], dtype: .float16)
+        globalStorage = zip(kv, incoming).map { concatenated([$0, $1, tail], axis: 2) }
+      } else {
+        kv.removeAll(keepingCapacity: true)
+        for i in 0..<2 {
+          globalStorage[i][0..., 0..., offset..<end, 0...] = incoming[i]
+        }
+      }
+      offset = end
+      kv = globalStorage.map { $0[0..., 0..., 0..<end, 0...] }
+      return (globalStorage[0][0..., 0..., 0...end, 0...],
+              globalStorage[1][0..., 0..., 0...end, 0...])
+    }
+    globalStorage.removeAll()
     // Include the attention sink in the same allocation as the new tokens.
     // The persistent view excludes the sink and any expired local tokens.
     let sink = MLXArray.zeros([1, 8, 1, 128], dtype: .float16)
@@ -42,28 +105,32 @@ final class MajoranaVisit: BaseKVCache {
     offset += key.dim(2)
     let end = padded[0].dim(2) - 1
     let start = local ? max(0, end - 1023) : 0
+    windowStorage = start > 0 ? padded : nil
     kv = padded.map { $0[0..., 0..., start..<end, 0...] }
     return (padded[0], padded[1])
   }
 
   // Decode only. Keep the four taps in order, with a rounded product
   // before each addition, just like the separate MLX operations below.
-  private static let decodeConvolution = MLXFast.metalKernel(
-    name: "mei_majorana_decode_conv",
-    inputNames: ["rows", "weight", "dynamic", "cfg"], outputNames: ["result"],
+  private static let stepConvolution = MLXFast.metalKernel(
+    name: "mei_majorana_step_conv",
+    inputNames: ["rows", "current", "weight", "dynamic"], outputNames: ["result", "nextRows"],
     source: """
-      uint i=thread_position_in_grid.x, channels=uint(cfg[0]);
-      float y=rows[3*channels+i];
+      uint i=thread_position_in_grid.x, channels=threads_per_grid.x;
+      float y=current[i];
+      nextRows[i]=rows[channels+i];
+      nextRows[channels+i]=rows[2*channels+i];
+      nextRows[2*channels+i]=current[i];
       for(uint k=0;k<4;k++) {
-        float z=rows[k*channels+i];
+        float z=k==3 ? current[i] : rows[k*channels+i];
         volatile float product=z*float(weight[4*i+k]);
         y+=product;
-        if(cfg[1]>0) {
+        if(Dynamic) {
           volatile float correction=z*float(dynamic[(i/128)*4+3-k]);
           y+=correction;
         }
       }
-      result[i]=y*cfg[2];
+      result[i]=y*as_type<float>(uint(Scale));
       """)
 
   func convolve(_ x: MLXArray, _ weight: MLXArray, _ index: Int, dynamic: MLXArray? = nil)
@@ -71,15 +138,21 @@ final class MajoranaVisit: BaseKVCache {
   {
     let n = x.dim(0)
     let c = x.dim(1)
-    let all = concatenated([history[index] ?? MLXArray.zeros([3, c]), x])
-    history[index] = all[n...].contiguous()
+    let rows = history[index] ?? MLXArray.zeros([3, c])
     let scale = 1 / sqrt(Float(dynamic == nil ? 5 : 9))
     if n == 1 {
-      let cfg = MLXArray([Float(c), dynamic == nil ? 0 : 1, scale])
-      return Self.decodeConvolution(
-        [all, weight, dynamic ?? cfg, cfg], grid: (c, 1, 1), threadGroup: (128, 1, 1),
-        outputShapes: [[1, c]], outputDTypes: [.float32])[0]
+      // Write the next history alongside the output. A snapshot can still
+      // refer to the previous rows, so never shift them in place.
+      let pair = Self.stepConvolution(
+        [rows, x, weight, dynamic ?? x],
+        template: [("Dynamic", dynamic != nil), ("Scale", Int(scale.bitPattern))],
+        grid: (c, 1, 1), threadGroup: (128, 1, 1),
+        outputShapes: [[1, c], [3, c]], outputDTypes: [.float32, .float32])
+      history[index] = pair[1]
+      return pair[0]
     }
+    let all = concatenated([rows, x])
+    history[index] = all[n...].contiguous()
     var y = x
     for tap in 0..<4 {
       let window = all[tap..<(tap + n)]
@@ -98,7 +171,10 @@ private func normalized(_ x: MLXArray, _ weight: MLXArray? = nil) -> MLXArray {
 }
 
 private func mixDepth(_ blocks: [MLXArray], _ current: MLXArray, _ query: MLXArray) -> MLXArray {
-  let states = normalized(stacked(blocks + [current], axis: 1))
+  mixStates(normalized(stacked(blocks + [current], axis: 1)), query)
+}
+
+private func mixStates(_ states: MLXArray, _ query: MLXArray) -> MLXArray {
   let scores = matmul(query.reshaped(-1, 2304), states.transposed(0, 2, 1)) / Float(48)
   return matmul(softmax(scores, axis: -1), states)
 }
@@ -124,21 +200,54 @@ private struct MajoranaLayer {
         dense[name] = try weights.read(key)
       }
     }
+    // Forget and gain consume the same low-rank gate. Pack them once
+    // and keep only the combined matrix for each loop control.
+    for key in ["q", "k", "v", "ffn"] {
+      let base = "loop_" + key + "_ctrl_"
+      if let forget = dense[base + "forget"], let gain = dense[base + "gain"] {
+        let pair = concatenated([forget, gain], axis: 0)
+        MLX.eval(pair)
+        dense[base + "pair"] = pair
+        dense[base + "forget"] = nil
+        dense[base + "gain"] = nil
+      }
+    }
     tensors = dense
     projections = packed
   }
 
   private func linear(_ name: String, _ x: MLXArray) -> MLXArray {
-    matmul(x, tensors[name]!.T)
+    // Larger GEMMs round differently. Keep the original reduction
+    // geometry for both router scores and loop-control messages.
+    let rows = name == "ffn_gate_inp" ? 128 : 256
+    if x.dim(0) > rows {
+      return concatenated(stride(from: 0, to: x.dim(0), by: rows).map { start in
+        matmul(x[start..<min(start + rows, x.dim(0))], tensors[name]!.T)
+      }, axis: 0)
+    }
+    return matmul(x, tensors[name]!.T)
   }
+
+  // Preserve rounding of the two products and subtraction before adding gain.
+  private static let applyControl = MLXFast.metalKernel(
+    name: "mei_majorana_control", inputNames: ["x", "msg", "pair"], outputNames: ["result"],
+    source: """
+      uint i=thread_position_in_grid.x, j=i+(i/2304)*2304;
+      volatile float forget=x[i]*metal::precise::tanh(pair[j]);
+      volatile float gain=msg[i]*metal::precise::tanh(pair[j+2304]);
+      volatile float remaining=x[i]-forget;
+      result[i]=remaining+gain;
+      """)
 
   private func control(_ x: MLXArray, _ messages: MLXArray?, _ j: Int) -> MLXArray {
     guard let messages else { return x }
     let message = messages[0..., j, 0...]
     let prefix = "loop_" + ["q", "k", "v", "ffn"][j] + "_ctrl_"
     let gate = linear(prefix + "down", concatenated([normalized(x), normalized(message)], axis: 1))
-    return x - x * tanh(linear(prefix + "forget", gate)) + message
-      * tanh(linear(prefix + "gain", gate))
+    let pair = linear(prefix + "pair", gate)
+    return Self.applyControl(
+      [x, message, pair], grid: (x.size, 1, 1), threadGroup: (128, 1, 1),
+      outputShapes: [x.shape], outputDTypes: [.float32])[0]
   }
 
   private func clipped(_ x: MLXArray, _ limit: Float) -> MLXArray {
@@ -154,37 +263,40 @@ private struct MajoranaLayer {
         dynamic: projections[key + "_conv_proj"]?(x))
       return y.reshaped(1, n, 8, 128).transposed(0, 2, 1, 3)
     }
-    let (keys, values) = visit.append(
-      clipped(kv("attn_k", 0), 22.627417), normalized(kv("attn_v", 1)), local: local)
-    let count = keys.dim(2) - 1
-    // The global position multiplier is one throughout the admitted 8192 tokens.
+    let k = clipped(kv("attn_k", 0), 22.627417)
+    let v = normalized(kv("attn_v", 1))
     let x = inputs[0]
     let q = clipped(
       projections["attn_q"]!(x).reshaped(n, 24, 128) * tensors["attn_q_clip"]!, 22.627417)
     let rel = clipped(
       projections["attn_rel"]!(x).reshaped(n, 24, 16) * tensors["attn_rel_clip"]!, 8)
-    let projected = linear("attn_rel_bias", rel).transposed(1, 0, 2)
-    let pos = MLXArray(Int32(count - n)..<Int32(count)).expandedDimensions(axis: 1)
-    let distance = pos - MLXArray(Int32(0)..<Int32(count))
-    let indices = broadcast(clip(distance, min: 0, max: 1023), to: [24, n, count])
-    let bias = takeAlong(projected, indices, axis: -1)
-    let valid = local ? (distance .>= 0) & (distance .< 1024) : (distance .>= 0)
-    let mask = which(
-      valid, which(distance .>= 1024, MLXArray(Float(0)), bias), MLXArray(-Float.infinity))
-    let sink = linear("attn_sink_proj", x).T.expandedDimensions(axis: 2)
-    let y = MLXFast.scaledDotProductAttention(
-      queries: q.reshaped(1, n, 24, 128).transposed(0, 2, 1, 3).asType(.float16),
-      keys: keys, values: values,
-      scale: 1 / sqrt(Float(128)),
-      mask: .array(
-        concatenated([mask, sink], axis: 2).expandedDimensions(axis: 0).asType(.float16)))
+    func attend(_ k: MLXArray, _ v: MLXArray, _ q: MLXArray, _ rel: MLXArray, _ x: MLXArray) -> MLXArray {
+      let (keys, values) = visit.append(k, v, local: local)
+      let mask = MajoranaVisit.attentionMask(
+        bias: linear("attn_rel_bias", rel), sink: linear("attn_sink_proj", x),
+        count: keys.dim(2) - 1, local: local)
+      return MLXFast.scaledDotProductAttention(
+        queries: q.reshaped(1, x.dim(0), 24, 128).transposed(0, 2, 1, 3).asType(.float16),
+        keys: keys, values: values,
+        scale: 1 / sqrt(Float(128)),
+        mask: .array(mask))
+    }
+    let y: MLXArray
+    if n > 128 {
+      func part(_ r: Range<Int>) -> MLXArray {
+        attend(k[0..., 0..., r, 0...], v[0..., 0..., r, 0...], q[r], rel[r], x[r])
+      }
+      y = concatenated(stride(from: 0, to: n, by: 128).map { part($0..<min(n, $0 + 128)) }, axis: 2)
+    } else {
+      y = attend(k, v, q, rel, x)
+    }
     let gated =
       y.transposed(0, 2, 1, 3).reshaped(n, 3072).asType(.float32)
       * sigmoid(projections["attn_gate"]!(x))
     return visit.convolve(projections["attn_output"]!(gated), tensors["attn_post_conv"]!, 2)
   }
 
-  private func experts(_ x: MLXArray) -> MLXArray {
+  private func experts(_ x: MLXArray, visitIndex: Int) -> MLXArray {
     let scores = sigmoid(linear("ffn_gate_inp", x))
     let ids = argPartition(-(scores + tensors["exp_probs_b"]!), kth: 7, axis: -1)[0..., 0..<8]
       .asType(.uint32)
@@ -194,27 +306,23 @@ private struct MajoranaLayer {
     // needs four expert outputs, three of which become history. Keep
     // routing at full size to preserve the original matrix reduction.
     if index == 23 && x.dim(0) > 4 {
-      return dispatch(x[(-4)...], ids[(-4)...], weights[(-4)...])
+      return dispatch(x[(-4)...], ids[(-4)...], weights[(-4)...], visitIndex: visitIndex)
     }
-    return dispatch(x, ids, weights)
+    return dispatch(x, ids, weights, visitIndex: visitIndex)
   }
 
-  private func dispatch(_ x: MLXArray, _ ids: MLXArray, _ weights: MLXArray) -> MLXArray {
-    let runs = MajoranaProjection.expertRuns(ids)
+  private func dispatch(_ x: MLXArray, _ ids: MLXArray, _ weights: MLXArray, visitIndex: Int) -> MLXArray {
+    let runs = MajoranaProjection.expertRuns(ids, visitIndex: visitIndex)
     let pair = projections["ffn_gate_up_exps"]!(x, ids, runs: runs)
-    let gate = pair[0..., 0..., 0..<1152]
-    let up = pair[0..., 0..., 1152...]
-    let act = (4 * tanh(gate / 4) * sigmoid(gate)) * (25 * tanh(up / 25))
-    return sum(
-      projections["ffn_down_exps"]!(act, ids, runs: runs) * weights.expandedDimensions(axis: 2), axis: 1)
+    let down = projections["ffn_down_exps"]!(pair, ids, runs: runs, activatePair: true)
+    return sum(down * weights.expandedDimensions(axis: 2), axis: 1)
   }
 
   func forward(
     _ x: MLXArray, _ blocks: inout [MLXArray], _ visit: MajoranaVisit,
-    bank: [MLXArray] = []
+    messageStates: MLXArray?, visitIndex: Int
   ) -> MLXArray {
-    let messages =
-      bank.isEmpty ? nil : mixDepth(Array(bank.dropLast()), bank.last!, tensors["loop_msg_query"]!)
+    let messages = messageStates.map { mixStates($0, tensors["loop_msg_query"]!) }
     let mixed = tensors["attn_res_query"].map { mixDepth(blocks, x, $0) }
     let inputs = (0..<3).map { i in
       let raw = mixed?[0..., local ? 0 : i, 0...] ?? x
@@ -226,7 +334,7 @@ private struct MajoranaLayer {
     var y = attention(inputs, visit)
     if index % 6 == 0 { blocks.append(x) } else { y = y + x }
     let ff = mixDepth(blocks, y, tensors["ffn_res_query"]!).squeezed(axis: 1)
-    let routed = experts(normalized(control(ff, messages, 3), tensors["ffn_norm"]!))
+    let routed = experts(normalized(control(ff, messages, 3), tensors["ffn_norm"]!), visitIndex: visitIndex)
     if routed.dim(0) < y.dim(0) {
       let start = y.dim(0) - routed.dim(0)
       y = y[start...]
@@ -237,6 +345,24 @@ private struct MajoranaLayer {
 }
 
 final class MajoranaModel: Module, LLMModel, AlignedVisitPrefixModel {
+  // Keep the coordinator's 256-token checkpoint geometry. Only combine
+  // adjacent whole chunks inside each independently prepared segment.
+  private final class Prefiller: Module, LLMModel {
+    let owner: MajoranaModel
+    init(_ owner: MajoranaModel) { self.owner = owner }
+    var loraLayers: [Module] { [] }
+    func newCache(parameters: GenerateParameters?) -> [KVCache] {
+      owner.newCache(parameters: parameters)
+    }
+    func callAsFunction(_ inputs: MLXArray, cache: [KVCache]?) -> MLXArray {
+      owner(inputs, cache: cache)
+    }
+  }
+
+  func prepare(_ input: LMInput, cache: [KVCache], windowSize: Int?) throws -> PrepareResult {
+    try Prefiller(self).prepare(input, cache: cache, windowSize: windowSize == 256 ? 512 : windowSize)
+  }
+
   let alignedVisitPrefixIdentity = UUID()
   let alignedVisitPrefixLength = 512
   // Keep the short edit fallback. Both checkpoints share the retained-byte budget.
@@ -247,7 +373,7 @@ final class MajoranaModel: Module, LLMModel, AlignedVisitPrefixModel {
   private let tokNorm, query, norm, rowScale, indices, dense: MLXArray
   var loraLayers: [Module] { [] }
   var maximumSupportedDecodeBatchSize: Int? { 1 }
-  var recommendedPrefillStepSize: Int? { 128 }
+  var recommendedPrefillStepSize: Int? { 256 }
   var supportsWholeForwardCompilation: Bool { false }
 
   init(_ weights: MajoranaWeights) throws {
@@ -270,13 +396,34 @@ final class MajoranaModel: Module, LLMModel, AlignedVisitPrefixModel {
 
   func callAsFunction(_ inputs: MLXArray, cache: [KVCache]?) -> MLXArray {
     let visits = (cache ?? newCache(parameters: nil)) as! [MajoranaVisit]
+    // Keep the original tail geometry, especially for single-token decode.
+    let length = inputs.dim(1)
+    if length > 256 && length < 512 {
+      _ = self(inputs[0..., 0..<256], cache: visits)
+      return self(inputs[0..., 256...], cache: visits)
+    }
+    if 128 < length && length < 256 {
+      _ = self(inputs[0..., 0..<128], cache: visits)
+      return self(inputs[0..., 128...], cache: visits)
+    }
+    // During decode, overlap GPU work with construction of the next
+    // visits. Short prompt tails keep a single submission.
+    let interval = length == 1 ? 3 : (length > 256 ? 2 : 6)
     var cursor = 0
     var x = normalized(embedding(inputs), tokNorm)
     var blocks = [MLXArray]()
     func run(_ range: Range<Int>, _ bank: [MLXArray] = []) {
+      // Each layer has its own query but reads the same normalized
+      // states from the preceding pass through the loop.
+      let messageStates = bank.isEmpty ? nil : normalized(stacked(bank, axis: 1))
       for i in range {
-        x = layers[i].forward(x, &blocks, visits[cursor], bank: bank)
+        x = layers[i].forward(x, &blocks, visits[cursor], messageStates: messageStates, visitIndex: cursor)
         cursor += 1
+        // Submit wider batches more frequently to bound
+        // temporary storage while the CPU builds the next block.
+        if (length == 1 || length >= 256) && cursor < visits.count && cursor.isMultiple(of: interval) {
+          MLX.asyncEval([x] + visits[(cursor - interval)..<cursor].flatMap { $0.state })
+        }
       }
     }
     run(0..<6)

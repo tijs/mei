@@ -15,6 +15,11 @@ struct ContextProfile: Sendable {
     var workspace: Int
     var fallback: Int
 
+    // Eight global visits store 32 KiB of FP16 K/V per token. Include
+    // transient copies, masks and scratch in the Inkling family envelope.
+    static let majorana = Self(maximum: 1_048_576, autoLimit: 32_768,
+                               bytesPerToken: 192 << 10, workspace: 1024 << 20, fallback: 8192)
+
     static func resolve(directory: String, fallback: Int) -> Self {
         let url = URL(fileURLWithPath: directory).appendingPathComponent("config.json")
         let object = (try? Data(contentsOf: url)).flatMap {

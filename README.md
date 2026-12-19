@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.2.7](https://github.com/tijs/mei/releases/tag/v1.2.7) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.2.8](https://github.com/tijs/mei/releases/tag/v1.2.8) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.2.7 installer](https://github.com/tijs/mei/releases/download/v1.2.7/mei-1.2.7-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.2.8 installer](https://github.com/tijs/mei/releases/download/v1.2.8/mei-1.2.8-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -129,7 +129,7 @@ Run `mei setup` to see which models fit your Mac. All five take text input. If y
 | Model | Memory | Good for | Profile |
 |---|---|---|---|
 | Gemma 4 E4B 4-bit | 16 GB | Short drafts and everyday chat | `gemma-4-e4b-4bit` |
-| Majorana 1 | 16 GB | Reasoning and code questions in text chat | `majorana-1` |
+| Majorana 1 | 32 GB | Reasoning and code questions in text chat | `majorana-1` |
 | Groot 19B-A3B | 32 GB | Local assistants and tool workflows | `groot-19b-a3b-text` |
 | Inkling 2 Mini vocabulary Q4 | 32 GB | Writing and tool calls | `inkling-2-mini-mei-q4` |
 | Qwen4 35B-A3B JANGHT3.0 | 32 GB | Reasoning and code | `qwen4-35b-a3b-text` |
@@ -139,9 +139,8 @@ Setup shows the model ID, context window and reply allowance for your client.
 To run a downloaded model directly, use `mei --model <profile>`.
 
 For a 16 GB Mac, start with Gemma. Majorana is a compressed Inkling 2 Mini
-alternative for reasoning. It needs more time and memory than Gemma and
-uses a bundled Metal helper for local chat. Both are expected fits based
-on a 32 GiB M1 Max. Free memory matters too. See [model details](docs/MODELS.md)
+alternative for reasoning. Mei needs 9 GiB of available memory to start
+Majorana. We recommend 32 GB or more for Majorana. See [model details](docs/MODELS.md)
 and [compare task scores and animations](https://mei.computer/#benchmarks).
 
 Gemma now tracks speaker changes without repeatedly scanning the chat

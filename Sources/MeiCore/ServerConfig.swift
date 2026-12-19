@@ -5,12 +5,13 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.2.7"
+    public static let version = "1.2.8"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
-    internal var isMajorana = false
+    internal var majoranaFormat: Majorana.Format?
+    internal var isMajorana: Bool { majoranaFormat != nil }
     internal var isGemma = false
     /// Set when --served-model-id was omitted so startup can report the ID
     /// derived from the selected model or bundle directory.
@@ -469,7 +470,7 @@ public extension ServerConfig {
                 throw ConfigError.invalidValue("unknown model '\(selectedModel)'; run mei setup or choose from \(ModelPull.names.joined(separator: ", "))")
             }
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
-            let marker = artifact.name == Majorana.name ? Majorana.file : "config.json"
+            let marker = artifact.name == Majorana.name ? Majorana.marker(in: URL(fileURLWithPath: directory)) : "config.json"
             let configPath = URL(fileURLWithPath: directory).appendingPathComponent(marker).path
             guard FileManager.default.isReadableFile(atPath: configPath) else {
                 throw ConfigError.invalidValue("model '\(selectedModel)' is missing from \(directory); run mei pull \(artifact.name)")
@@ -500,7 +501,8 @@ public extension ServerConfig {
         if selectedModel == Majorana.name || (selectedModel == nil && Majorana.isBundle(modelURL)) {
             let selection = selectedModel == Majorana.name && saved?.defaultModel == Majorana.name ? saved?.setup : nil
             try Majorana.configure(&config, arguments: arguments, saved: selection,
-                                   explicitContext: contextCapExplicit)
+                                   explicitContext: contextOptionExplicit)
+            try config.resolveRuntimePolicies()
             return config
         }
         config.isGemma = GemmaProfile.recognized(directory: modelURL)
@@ -720,7 +722,7 @@ public extension ServerConfig {
 
     Majorana 1:
       Local text chat only. Runs in Mei’s MLX engine on 127.0.0.1.
-      Supports model selection, --port, --context-cap (512–8192) and
+      Supports model selection, --port, --context-cap (auto or 512–32768) and
       --max-tokens (default reply length).
 
       --model-profile NAME   Override automatic measured model settings (none disables):
@@ -751,6 +753,8 @@ public extension ServerConfig {
       --emit-reasoning BOOL     Expose reasoning_content (default true)
       --enable-thinking BOOL    Force template enable_thinking (nil = template default)
       --reasoning-effort LEVEL  Model-specific level. Qwen4 accepts off (or none), low, high, xhigh.
+                                Majorana accepts none, minimal, low, medium, high (default), xhigh, max.
+                                Lower effort may shorten replies but does not disable reasoning.
 
     Caching:
       --cache-reuse BOOL        In-process KV/prefix reuse across turns (default true)

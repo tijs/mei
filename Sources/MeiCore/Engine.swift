@@ -273,7 +273,7 @@ public actor Engine {
         usePinnedTokenProbes: Bool
     ) {
         self.usePinnedTokenProbes = usePinnedTokenProbes
-        let profile = ContextProfile.resolve(
+        let profile = config.isMajorana ? ContextProfile.majorana : ContextProfile.resolve(
             directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
         self.contextProfile = profile
         let qualifiedSpillCap = spillGeometry != nil && config.kvBits == nil && config.maxKVWindowSize == 0
@@ -355,11 +355,12 @@ public actor Engine {
         let loader: any TokenizerLoader = profile.name == GemmaProfile.name
             ? GemmaHistory(base: baseLoader) : baseLoader
         let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
-            if config.isMajorana {
+            if let format = config.majoranaFormat {
                 guard profile.name == Majorana.name, profile.window(on: .scan()) != nil else {
-                    throw ConfigError.invalidValue("Majorana requires the verified GGUF and sufficient available memory")
+                    throw ConfigError.invalidValue("Majorana requires a verified bundle and sufficient available memory")
                 }
-                return try await Majorana.container(directory, loader: loader, configuration: modelConfiguration)
+                return try await Majorana.container(directory, format: format, loader: loader,
+                                                    configuration: modelConfiguration)
             }
             return try await loadModelContainer(
                 from: directory,
@@ -737,7 +738,9 @@ public actor Engine {
         guard !containsUnsupportedContent else {
             throw RequestFieldError.invalidMessageContent("Mei accepts text content only")
         }
-        let template = messages.map { MessageMapping.templateDictionary(from: $0) }
+        let history = config.isInklingMini || config.isMajorana
+            ? InklingSupport.orderedToolResults(messages) : messages
+        let template = history.map { MessageMapping.templateDictionary(from: $0) }
         let templateTools = MessageMapping.templateTools(tools)
         let thinking = enableThinking ?? config.enableThinking
         let context = MessageMapping.additionalContext(

@@ -1,0 +1,67 @@
+{
+  "tokenizer_class": "PreTrainedTokenizerFast",
+  "model_max_length": 1048576,
+  "clean_up_tokenization_spaces": false,
+  "fix_mistral_regex": false,
+  "extra_special_tokens": {
+    "endoftext": "<|endoftext|>",
+    "message_user": "<|message_user|>",
+    "message_model": "<|message_model|>",
+    "message_system": "<|message_system|>",
+    "message_tool": "<|message_tool|>",
+    "content_text": "<|content_text|>",
+    "content_image": "<|content_image|>",
+    "content_model_end_sampling": "<|content_model_end_sampling|>",
+    "content_thinking": "<|content_thinking|>",
+    "end_message": "<|end_message|>",
+    "content_tool_error": "<|content_tool_error|>",
+    "content_xml": "<|content_xml|>",
+    "begin_of_text": "<|begin_of_text|>",
+    "content_invoke_tool_json": "<|content_invoke_tool_json|>",
+    "content_invoke_tool_text": "<|content_invoke_tool_text|>"
+  },
+  "added_tokens_decoder": {},
+  "response_template": {
+    "defaults": {
+      "role": "assistant"
+    },
+    "start_anchor_pattern": "<\\|end_message\\|>|<\\|content_model_end_sampling\\|>",
+    "fields": {
+      "reasoning_content": {
+        "open_pattern": "(?:<\\|message_model\\|>[^<]*)?<\\|content_thinking\\|>",
+        "close": "<|end_message|>",
+        "repeats": true,
+        "join": "",
+        "content": "text",
+        "content_args": {
+          "strip": false
+        }
+      },
+      "content": {
+        "open_pattern": "(?:<\\|message_model\\|>[^<]*)?<\\|content_(?:text|tool_error|invoke_tool_text)\\|>",
+        "close": "<|end_message|>",
+        "repeats": true,
+        "join": "",
+        "content": "text",
+        "content_args": {
+          "strip": false
+        }
+      },
+      "tool_calls": {
+        "open_pattern": "(?:<\\|message_model\\|>[^<]*)?<\\|content_invoke_tool_json\\|>",
+        "close": "<|end_message|>",
+        "repeats": true,
+        "content": "json",
+        "transform": {
+          "type": "function",
+          "function": {
+            "name": "{content.name}",
+            "arguments": "{content.args}"
+          }
+        }
+      }
+    }
+  },
+  "eos_token": "<|content_model_end_sampling|>",
+  "pad_token": "<|endoftext|>"
+}

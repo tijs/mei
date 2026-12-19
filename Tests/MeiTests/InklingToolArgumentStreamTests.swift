@@ -1,4 +1,5 @@
 import Foundation
+import MLXLMCommon
 import XCTest
 @testable import MeiCore
 
@@ -91,5 +92,44 @@ final class InklingToolArgumentStreamTests: XCTestCase {
         let delta = try XCTUnwrap(stream.feed(input, index: 0))
         XCTAssertEqual(delta.function?.arguments, args)
         XCTAssertEqual(try stream.finish(name: "write_script", argumentsJSON: args), delta.id)
+    }
+}
+
+extension InklingToolArgumentStreamTests {
+    func testTruncatedSecondInvocationCannotCommitFirstCallAsSuccess() throws {
+        let definitions = tools()
+        let args = #"{"source":"print(42)"}"#
+        let envelope = raw(args)
+        let header = String(envelope.prefix(upTo: try XCTUnwrap(envelope.range(of: args)).lowerBound))
+        // Stop at every boundary inside the second argument object, including
+        // after its closing brace but before the outer invocation is complete.
+        for length in 1...args.count {
+            let processor = ToolCallProcessor(format: .inkling2,
+                tools: MessageMapping.templateTools(definitions))
+            var stream = InklingToolArgumentStream(tools: definitions)
+            var completed = 0
+            var started = [Int]()
+            var events = routeGenerationText(envelope, channel: .content, through: processor)
+            events += routeGenerationText(header + args.prefix(length), channel: .content, through: processor)
+            events += flushGenerationText(channel: .content, through: processor)
+            for event in events {
+                switch event {
+                case .toolCallProgress(let text):
+                    if let delta = stream.feed(text, index: completed), delta.id != nil {
+                        started.append(delta.index)
+                    }
+                case .toolCall(let call):
+                    XCTAssertNotNil(try stream.finish(name: call.function.name, argumentsJSON: args))
+                    completed += 1
+                default: break
+                }
+            }
+            XCTAssertEqual(started, [0, 1])
+            XCTAssertEqual(completed, 1)
+            XCTAssertEqual(processor.toolCallProtocolFailure, .malformedEnvelope)
+            let info = GenerateCompletionInfo(promptTokenCount: 1, generationTokenCount: 3,
+                promptTime: 0, generationTime: 0, toolCallProtocolFailure: processor.toolCallProtocolFailure)
+            XCTAssertNotNil(Engine.terminalGenerationError(info, toolCallCount: completed))
+        }
     }
 }

@@ -35,7 +35,7 @@ final class SavedServerConfigTests: XCTestCase {
         XCTAssertNil(groot.window(on: sixteen))
         let sufficient = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                         workingSet: 11 << 30, headroom: 11 << 30, pressure: 1)
-        XCTAssertEqual(SetupProfile.all.filter { $0.window(on: sufficient) != nil }.map(\.name), [gemma.name, Majorana.name])
+        XCTAssertEqual(SetupProfile.all.filter { $0.recommendedWindow(on: sufficient) != nil }.map(\.name), [gemma.name])
         let busy = SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                  workingSet: 10 << 30, headroom: 5 << 30, pressure: 1)
         XCTAssertNil(gemma.window(on: busy))
@@ -44,6 +44,22 @@ final class SavedServerConfigTests: XCTestCase {
         XCTAssertEqual(alternate.window(on: busy)?.context, 4096)
         XCTAssertNil(alternate.window(on: SetupHardware(chip: "Apple M1", installed: 16 << 30,
                                                         workingSet: 10 << 30, headroom: 8 << 30, pressure: 2)))
+    }
+
+    func testMajoranaSetupExplainsRecommendationOnSixteenGB() throws {
+        try withFixture { root, configURL in
+            let original = try Data(contentsOf: configURL)
+            for free in [5, 11] {
+                let hardware = SetupHardware(chip: "Apple M4", installed: 16 << 30,
+                                             workingSet: 11 << 30, headroom: free << 30, pressure: 1)
+                var output = [String]()
+                try MeiSetup.run(preselection: Majorana.name, hardware: hardware, configURL: configURL,
+                                 modelCache: root, read: { "q" }, write: { output.append($0) })
+                XCTAssertTrue(output.contains { $0.contains("32 GB or more for Majorana") })
+                XCTAssertFalse(output.contains { $0.contains(Majorana.name) })
+                XCTAssertEqual(try Data(contentsOf: configURL), original)
+            }
+        }
     }
 
     func testSetupConfirmationPersistsSelectionAndUnrelatedKeys() throws {

@@ -192,6 +192,11 @@ curl -s http://127.0.0.1:8024/v1/mei/status | jq '{contextMode, contextCap, avai
 
 `contextCap` is the stable server ceiling. Auto uses the supported ceiling for the model profile. On a Mac with more memory you can request a higher numeric ceiling within the model’s positional limit. Set the client's context window to that value. `availableContextTokens` is an estimate for a new request at the instant you check. The sum of input and output must fit the server ceiling. A 26,000-token formatted prompt at a fixed 26,624 cap leaves at most 624 tokens for output. A smaller requested reply limit still wins; when omitted, Mei uses its configured `--max-tokens` default.
 
+For Majorana, setup saves an automatic ceiling of 8,192, 16,384 or 32,768 tokens
+depending on the selected use. The memory estimate at setup time can be lower.
+Explicit `--context-cap auto` uses the full 32,768-token ceiling for that launch.
+Numeric limits range from 512 to 32,768. Memory checks apply in both modes.
+
 On the qualified 32 GiB M1 Max, automatic SSD spill extends the combined window to 67,584 tokens for Groot and 49,152 for Inkling vocabulary Q4. Mei uses RAM when it fits. Full-attention layers read their spilled history from disk during decode. With the verified Inkling vocabulary-Q4 bundle and spill on the startup volume, Mei can read a subset of the cold pages during decode. See the [0.20.0 qualification](RELEASE-0.20.0.md) for measured rates and tested configurations.
 
 Use `--kv-spill-dir /path/to/directory` to place active KV pages on another

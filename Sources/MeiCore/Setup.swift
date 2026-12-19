@@ -29,7 +29,7 @@ enum SetupUsage: String, CaseIterable, Codable {
     }
 
     func requested(for profile: SetupProfile) -> SetupLimits {
-        guard profile.name == Qwen4JANGHTProfile.name else { return requested }
+        guard profile.name == Qwen4JANGHTProfile.name || profile.name == Majorana.name else { return requested }
         switch self {
         case .chat: return SetupLimits(context: 8192, reply: 2048)
         case .coding: return SetupLimits(context: 16_384, reply: 4096)
@@ -104,12 +104,17 @@ public enum MeiSetup {
             write("Your saved model \(name) is no longer supported. Choose a replacement below.")
         }
         let choices = SetupProfile.all.compactMap { profile in
-            profile.window(on: hardware).map { (profile: profile, window: $0) }
+            profile.recommendedWindow(on: hardware).map { (profile: profile, window: $0) }
         }
         write("\(hardware.chip) with \(SetupHardware.gib(Int(hardware.installed))) unified memory")
         write(hardware.headroom.map { "Available for Mei right now: about \(SetupHardware.gib($0))." }
               ?? "Mei could not read current memory headroom.")
         if hardware.workingSet == nil { write("Mei could not read the GPU working-set recommendation.") }
+        let belowTier = preselection.flatMap { SetupProfile.named($0)?.recommendedMemory }
+            .map { hardware.installed < $0 } ?? false
+        if belowTier {
+            write("Mei recommends 32 GB or more for Majorana. On a 16 GB Mac, try Gemma.")
+        }
         guard !choices.isEmpty else {
             write(hardware.installed >= (16 << 30)
               ? "There is too little memory free for a qualified model right now. Close other apps and try again."
@@ -127,7 +132,7 @@ public enum MeiSetup {
             return nil
         }
 
-        if let preselection, !choices.contains(where: { $0.profile.name == preselection }) {
+        if let preselection, !belowTier, !choices.contains(where: { $0.profile.name == preselection }) {
             write("\(preselection) needs more memory than is available on this Mac right now.")
         }
         let savedName = existing.flatMap { ModelPull.Artifact.named($0.defaultModel)?.name }
@@ -141,7 +146,7 @@ public enum MeiSetup {
                 write("\(index + 1). \(profile.name)\(label)\n   \(profile.description)")
                 if let response = profile.testedResponse { write("   \(response)") }
                 write("   Memory to leave for Mei: about \(SetupHardware.gib(choice.window.footprint)), based on 32 GiB M1 Max tests.")
-                if profile.memoryTier == (16 << 30) {
+                if (profile.recommendedMemory ?? profile.memoryTier) == (16 << 30) {
                     write("   Expected fit on 16 GB with 4 GiB reserved for macOS and apps and 1 GiB for uncertainty.")
                 }
             }
@@ -153,24 +158,28 @@ public enum MeiSetup {
             }
             let directory = artifact.destination(in: modelCache)
             let modelURL = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-            let marker = profile.name == Majorana.name ? Majorana.file : "config.json"
+            let marker = profile.name == Majorana.name ? Majorana.marker(in: modelURL) : "config.json"
             guard FileManager.default.isReadableFile(atPath: modelURL.appendingPathComponent(marker).path) else {
                 write("To install this model, run mei pull \(profile.name), then run mei setup again.")
                 return
             }
-            if profile.name == Majorana.name { write("Checking the Majorana download…") }
-            guard profile.recognizes(modelURL) else {
+            let isMajorana = profile.name == Majorana.name
+            let ready = isMajorana ? Majorana.hasSetupFiles(modelURL) : profile.recognizes(modelURL)
+            guard ready else {
                 write("The files at \(directory) differ from the qualified checkpoint. Install it with mei pull \(profile.name) and run setup again.")
                 return
             }
-            guard let checkpoint = profile.name == Majorana.name ? Majorana.digest : (try? PrefixCacheNamespace.fingerprint(modelURL)) else {
+            guard let checkpoint = isMajorana ? Majorana.checkpoint(in: modelURL) : (try? PrefixCacheNamespace.fingerprint(modelURL)) else {
                 write("Mei couldn’t verify the installed checkpoint at \(directory). Setup needs a complete, flat bundle on a local APFS volume.")
                 return
             }
             let baseline = try ServerConfig.parse(arguments: ["--model", profile.name],
                 recommendedWorkingSetBytes: hardware.workingSet, modelCache: modelCache,
                 useSavedConfig: false)
-            let ceiling = min(window.context, baseline.contextCap)
+            // Automatic admission resamples memory for each request. Saving today's
+            // smaller window here would prevent recovery when other apps quit.
+            let automatic = isMajorana
+            let ceiling = min(automatic ? profile.context : window.context, baseline.contextCap)
             guard ceiling >= 2 else { throw ConfigError.invalidValue("the model has no usable prompt and reply window") }
 
             write("What will you mostly use Mei for?")
@@ -195,19 +204,29 @@ public enum MeiSetup {
             }
             if !equivalent.isEmpty { write("These settings also match \(equivalent.map(\.title).joined(separator: ", ")).") }
             write("Client model ID: \(profile.name)")
+            if automatic {
+                if window.context < limits.context {
+                    write("Based on available memory right now, plan for about \(window.context) tokens. Mei will save the larger maximum.")
+                }
+                write("Mei checks available memory for each request. These are maximums, including your reply.")
+            }
             write("Total window: \(limits.context) tokens. Formatted input allowance: \(limits.input) tokens. Default reply: \(limits.reply) tokens.")
             write("Save these settings? Enter y to save, b to change your choices, or q to quit.")
             while let answer = read()?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() {
                 switch answer {
                 case "y", "yes":
+                    if isMajorana { write("Checking the Majorana download…") }
                     try SavedServerConfig.save(model: profile.name,
-                        selection: .init(usage: usage, context: limits.context, reply: limits.reply, checkpoint: checkpoint),
+                        selection: .init(usage: usage, context: limits.context, reply: limits.reply,
+                                         checkpoint: checkpoint, automaticContext: automatic ? true : nil),
                         to: configURL) {
                             let current = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-                            let matches = profile.name == Majorana.name
-                                ? Majorana.recognizes(current)
-                                : (try? PrefixCacheNamespace.fingerprint(current)) == checkpoint
-                            guard matches else {
+                            if isMajorana {
+                                guard Majorana.checkpoint(in: current) == checkpoint,
+                                      Majorana.recognizes(current) else {
+                                    throw ConfigError.invalidValue("Majorana verification failed. Check the model files at \(directory) and run mei setup again.")
+                                }
+                            } else if (try? PrefixCacheNamespace.fingerprint(current)) != checkpoint {
                                 throw ConfigError.invalidValue("the model files changed during setup; run mei setup again")
                             }
                         }

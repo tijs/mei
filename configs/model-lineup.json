@@ -10,7 +10,7 @@
     {
       "id": "majorana-1",
       "hf_repository": "SyzygyResearch/Majorana-1-GGUF",
-      "hf_revision": "7da69d7a02d071572d62d180af196205fa15861b",
+      "hf_revision": "f095a0ed9367811a7e8aa705a7956d3563746369",
       "local_staged_path": "~/.cache/mei/models/majorana-1"
     },
     {

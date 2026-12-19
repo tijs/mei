@@ -31,6 +31,11 @@ def _open_meta(path: Path):
     positioned right after the metadata section; caller consumes remaining
     keys via read_str/read_val."""
     f = open(path, "rb")
+    return _read_meta(f)
+
+
+def _read_meta(f):
+    """Read from an already opened stream, including a verified in-memory header."""
     magic = f.read(4)
     assert magic == b"GGUF", f"not a GGUF file: {magic!r}"
     (version,) = struct.unpack("<I", f.read(4))

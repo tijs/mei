@@ -160,7 +160,7 @@ function Page({ base }: { base: string }) {
               <div>
                 <h2 id="models-title">Recommended models</h2>
               </div>
-              <p>On a 16 GB Mac, start with Gemma or try Majorana for reasoning. Three more choices are available on Macs with 32 GB or more.</p>
+              <p>On a 16 GB Mac, start with Gemma. Four more choices are available on Macs with 32 GB or more.</p>
             </div>
             <p class="model-section-links">
               <a href="#context">Set up Mei ↗</a>{" · "}

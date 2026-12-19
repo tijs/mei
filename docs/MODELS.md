@@ -1,11 +1,11 @@
 # Choosing a model
 
-Run `mei setup` to see which models fit your Mac right now. Mei saves your choice after confirmation. Run `mei` to start the server. All five models accept text. Choose a model other than Majorana if you need tool calls.
+Run `mei setup` to see which models fit your Mac right now. Mei saves your choice after confirmation. Run `mei` to start the server. All five models accept text.
 
 | Model | Setup tier | Use it for | Profile |
 | --- | --- | --- | --- |
 | Gemma 4 E4B | 16 GB | Short drafts and everyday chat | `gemma-4-e4b-4bit` |
-| Majorana 1 | 16 GB | Reasoning and code questions | `majorana-1` |
+| Majorana 1 | 32 GB | Reasoning and code questions | `majorana-1` |
 | Groot | 32 GB | Local assistants and tool workflows with room for other apps | `groot-19b-a3b-text` |
 | Inkling 2 Mini | 32 GB | Writing and tool calls with the [vocabulary Q4 bundle](INKLING.md) | `inkling-2-mini-mei-q4` |
 | Qwen4 | 32 GB | Reasoning and code with an SSD-backed lookup table | `qwen4-35b-a3b-text` |
@@ -18,8 +18,9 @@ Use `mei pull <profile> --dry-run` to inspect the exact download. The [model man
 
 [Majorana 1](https://huggingface.co/SyzygyResearch/Majorana-1) is a lossy compression
 of Inkling 2 Mini. Try it for reasoning and code questions when you can wait for an
-answer. Gemma leaves more memory for other apps. Both 16 GB recommendations are
-estimates from a 32 GiB M1 Max. Mei checks for 9 GiB available before starting Majorana.
+answer. Gemma leaves more memory for other apps. Mei requires 9 GiB of available
+memory before starting Majorana. We recommend 32 GB or more for Majorana.
+On a 16 GB Mac, start with Gemma.
 
 ```sh
 mei pull majorana-1
@@ -27,18 +28,41 @@ mei setup --model majorana-1
 mei
 ```
 
-Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/7da69d7a02d071572d62d180af196205fa15861b)
+Mei downloads only [Majorana-1.gguf](https://huggingface.co/SyzygyResearch/Majorana-1-GGUF/tree/f095a0ed9367811a7e8aa705a7956d3563746369)
 (5.71 GB) and verifies its SHA-256 before loading. Mei reads the packed weights,
 tokenizer and chat template directly from this file. Swift and MLX run the
 model in the same process as the HTTP server. No conversion is needed.
 
-Allow room in the reply for reasoning. With a short output limit, Majorana can
-use the entire allowance before it returns visible text. For quick replies
-under a tight limit, start with Gemma.
+Majorana defaults to high reasoning effort. For short lookups, try
+`mei --model majorana-1 --reasoning-effort low`. A chat request can override
+that setting with `"reasoning_effort": "high"` for a harder question.
+
+Lower effort can shorten replies and may affect accuracy. Even `none` allows
+reasoning. Leave enough room in the reply for the answer, especially for
+longer writing tasks. Majorana can use the entire token allowance before it
+returns visible text.
 
 Use `majorana-1` with local chat or streaming at `http://127.0.0.1:8024/v1`.
-The maximum window is 8,192 tokens including the reply. Saved setup can select a
-smaller window. This profile supports one active chat on loopback.
+The automatic window allows up to 32,768 tokens including the reply. Mei checks
+memory before each request. Check `availableContextTokens` at `/v1/mei/status`
+for the current estimate. If the estimate is unavailable, the fallback is 8,192
+tokens or your smaller limit. Memory pressure can prevent new requests.
+
+New setups cap chat at 8,192 tokens, coding at 16,384 and documents at 32,768.
+These limits include chat formatting and the reply. For example, the coding
+preset leaves 12,288 formatted input tokens for a 4,096-token reply. A longer
+prompt reduces the reply allowance. Mei rejects a prompt that fills the whole
+window. If the combined request exceeds current memory headroom, reduce the
+prompt or request fewer output tokens.
+
+When memory is tight, setup shows a shorter estimate and saves the preset
+maximum. Mei can use more of that window as memory becomes available.
+Earlier versions saved a fixed limit. Run `mei setup --model majorana-1` again
+to save a memory-aware preset. Use `mei --model majorana-1 --context-cap auto` to override
+a saved limit for one launch, or pass a number from 512 to 32,768.
+This profile supports one active chat on loopback.
+Majorana can return native tool calls. Your client runs the function and
+sends the result back in a tool message so the model can finish its answer.
 See [API scope](OPENAI-COMPATIBILITY.md).
 
 ## Gemma 4 E4B 4-bit

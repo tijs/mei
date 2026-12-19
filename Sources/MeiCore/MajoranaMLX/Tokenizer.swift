@@ -2,12 +2,28 @@ import Foundation
 import MLXLMCommon
 
 extension Majorana {
+  static func load(
+    _ directory: URL, format: Format, loader: any TokenizerLoader
+  ) async throws -> (MajoranaWeights, any Tokenizer) {
+    let directory = directory.resolvingSymlinksInPath()
+    try format.validateSelection(in: directory)
+    let weights: MajoranaWeights
+    let tokenizer: any Tokenizer
+    if format == .native {
+      weights = try MajoranaWeights(MajoranaBundle.open(directory), native: true)
+      tokenizer = try await loader.load(from: directory)
+    } else {
+      weights = try MajoranaWeights(mapped(directory.appendingPathComponent(file).path))
+      tokenizer = try await weights.directory.loadTokenizer(loader)
+    }
+    return (weights, tokenizer)
+  }
+
   static func container(
-    _ directory: URL, loader: any TokenizerLoader,
+    _ directory: URL, format: Format, loader: any TokenizerLoader,
     configuration: ModelConfiguration
   ) async throws -> ModelContainer {
-    let weights = try MajoranaWeights(mapped(directory.appendingPathComponent(file).path))
-    let tokenizer = try await weights.directory.loadTokenizer(loader)
+    let (weights, tokenizer) = try await load(directory, format: format, loader: loader)
     var configuration = configuration
     configuration.eosTokenIds = [200006]
     let model = try MajoranaModel(weights)

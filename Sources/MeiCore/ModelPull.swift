@@ -36,6 +36,43 @@ public enum ModelPull {
                  directoryName: tuning.repo.split(separator: "/").last.map(String.init) ?? tuning.name)
         }
 
+        // A tuning fingerprint identifies metadata, not a complete download.
+        // Check the original pinned layout only on pull. Local repacks can have
+        // different shard boundaries and remain valid for serving.
+        func hasDownloadPayload(in directory: URL) -> Bool {
+            let required: [String: Int]
+            let shards: [String: Int]
+            switch name {
+            case ModelPull.inklingQ4Name:
+                required = ["tokenizer.json": 26_178_678, "tokenizer_config.json": 2_923,
+                            "chat_template.jinja": 6_868, "generation_config.json": 98,
+                            "model.safetensors.index.json": 122_918]
+                shards = ["model-00001-of-00004.safetensors": 4_699_772_376,
+                          "model-00002-of-00004.safetensors": 5_266_582_000,
+                          "model-00003-of-00004.safetensors": 5_173_559_856,
+                          "model-00004-of-00004.safetensors": 3_054_547_720]
+            case "groot-19b-a3b-text":
+                required = ["tokenizer.json": 12_807_982, "chat_template.jinja": 7_536,
+                            "merges.txt": 3_353_259, "vocab.json": 6_722_759]
+                // The text-only export retains the original six-part filenames.
+                shards = ["model-00001-of-00006.safetensors": 2_815_714_688,
+                          "model-00002-of-00006.safetensors": 2_480_459_864,
+                          "model-00003-of-00006.safetensors": 2_381_551_032,
+                          "model-00004-of-00006.safetensors": 2_491_732_192,
+                          "model-00005-of-00006.safetensors": 2_124_610_872]
+            case GemmaProfile.name:
+                return ModelArtifactCheck.hasFiles(["tokenizer.json": 32_169_626], directory: directory)
+            case Qwen4JANGHTProfile.name:
+                return ModelArtifactCheck.hasFiles(["tokenizer.json": 13_305_274], directory: directory)
+            default:
+                // Majorana verifies the entire file in SetupProfile.recognizes.
+                return name == Majorana.name && !Majorana.hasSeparateModelFiles(directory)
+                    && ModelArtifactCheck.hasFiles([Majorana.file: Majorana.length], directory: directory)
+            }
+            return ModelArtifactCheck.hasShards(shards, directory: directory)
+                && ModelArtifactCheck.hasFiles(required, directory: directory)
+        }
+
         func destination(in root: URL) -> String {
             root.appendingPathComponent(directoryName, isDirectory: true).path
         }
@@ -83,6 +120,11 @@ public enum ModelPull {
         return (["hf"] + args).joined(separator: " ")
     }
 
+    static func conflictsWithMajorana(profile: String, directory: URL) -> Bool {
+        if profile == Majorana.name { return Majorana.hasSeparateModelFiles(directory) }
+        return Majorana.hasLegacyWeights(directory) || MajoranaBundle.hasMarker(directory)
+    }
+
     public static func run(profileName: String, destination: String?,
                            dryRun: Bool = false) -> Int32 {
         guard let artifact = Artifact.named(profileName) else {
@@ -111,6 +153,11 @@ public enum ModelPull {
             }
             return 0
         }
+        if conflictsWithMajorana(profile: artifact.name, directory: URL(fileURLWithPath: plan.destination)) {
+            FileHandle.standardError.write(Data(
+                "mei: destination contains incompatible model files. Use --dest with a clean directory.\n".utf8))
+            return 4
+        }
         guard let hf = which("hf") else {
             FileHandle.standardError.write(Data((
                 "mei: the `hf` CLI is not on PATH. Install it with "
@@ -131,7 +178,8 @@ public enum ModelPull {
     /// Downloading the right repo is not the same as having the right bytes.
     private static func verify(_ plan: Plan) -> Int32 {
         let directory = URL(fileURLWithPath: plan.destination)
-        guard SetupProfile.named(plan.artifact.name)?.recognizes(directory) == true else {
+        guard SetupProfile.named(plan.artifact.name)?.recognizes(directory) == true,
+              plan.artifact.hasDownloadPayload(in: directory) else {
             FileHandle.standardError.write(Data(
                 "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
             return 4
@@ -288,14 +336,20 @@ extension ModelArtifactCheck {
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
+    static func hasFiles(_ files: [String: Int], directory: URL) -> Bool {
+        files.allSatisfy { name, size in
+            let url = directory.appendingPathComponent(name).resolvingSymlinksInPath()
+            guard let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]) else { return false }
+            return values.isRegularFile == true && values.fileSize == size
+        }
+    }
+
     static func hasShards(_ shards: [String: Int], directory: URL) -> Bool {
         guard let entries = try? FileManager.default.contentsOfDirectory(at: directory.resolvingSymlinksInPath(),
                                                                          includingPropertiesForKeys: [.fileSizeKey])
         else { return false }
         let local = entries.filter { $0.pathExtension == "safetensors" }
-        return local.count == shards.count && local.allSatisfy {
-            guard let size = shards[$0.lastPathComponent] else { return false }
-            return (try? $0.resolvingSymlinksInPath().resourceValues(forKeys: [.fileSizeKey]).fileSize) == size
-        }
+        return Set(local.map(\.lastPathComponent)) == Set(shards.keys)
+            && hasFiles(shards, directory: directory)
     }
 }
