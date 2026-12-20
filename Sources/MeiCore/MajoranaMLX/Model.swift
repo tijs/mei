@@ -217,6 +217,45 @@ enum MajoranaAttentionClip {
   }
 }
 
+enum MajoranaRouting {
+  // MLX partitions by stable sorting. Select only the eight winners in
+  // one SIMD group, breaking ties by original index. Bias affects rank
+  // only. Reproduce the sequential FP32 sum over the [1, 8] scores.
+  private static let selectExperts = MLXFast.metalKernel(
+    name: "mei_route_step", inputNames: ["raw","bias"],outputNames:["ids","weights"],
+    source: """
+      uint lane=thread_position_in_grid.x;
+      float4 s,rank;
+      for(uint k=0;k<4;k++) {
+        uint j=4*lane+k;
+        float z=raw[j], y=1.0f/(1.0f+metal::precise::exp(abs(z)));
+        s[k]=z<0 ? y : 1.0f-y;
+        rank[k]=s[k]+bias[j];
+      }
+      float selected[8];
+      for(uint r=0;r<8;r++) {
+        float best=simd_max(max(max(rank.x,rank.y),max(rank.z,rank.w)));
+        uint j=128;
+        for(uint k=0;k<4;k++) if(rank[k]==best) j=min(j,4*lane+k);
+        uint pick=min(127u,simd_min(j));
+        selected[r]=simd_shuffle(s[pick%4],ushort(pick/4));
+        if(lane==pick/4) rank[pick%4]=-INFINITY;
+        if(lane==r) ids[r]=pick;
+      }
+      float total=0;
+      for(uint k=0;k<8;k++) total+=selected[k];
+      if(lane<8) weights[lane]=selected[lane]*(8.0f/total);
+      """)
+
+  static func singleToken(_ logits: MLXArray, bias: MLXArray) -> (MLXArray, MLXArray) {
+    precondition(logits.shape == [1, 128] && bias.size == 128)
+    let pair = selectExperts(
+      [logits, bias], grid: (32, 1, 1), threadGroup: (32, 1, 1),
+      outputShapes: [[1, 8], [1, 8]], outputDTypes: [.uint32, .float32])
+    return (pair[0], pair[1])
+  }
+}
+
 private struct MajoranaLayer {
   let local: Bool
   let index: Int
@@ -248,6 +287,20 @@ private struct MajoranaLayer {
         dense[base + "pair"] = pair
         dense[base + "forget"] = nil
         dense[base + "gain"] = nil
+      }
+    }
+    // A single batched GEMV per stage handles the three attention controls
+    // during decode. Keep views for the original prefill reductions.
+    for suffix in ["down", "pair"] {
+      let keys = ["q", "k", "v"].map { "loop_" + $0 + "_ctrl_" + suffix }
+      if dense[keys[0]] != nil {
+        let stack = stacked(keys.map { dense[$0]! })
+        MLX.eval(stack)
+        dense["qkv_" + suffix] = stack
+        // Integer indexing uses take and would retain a second 81 MiB.
+        for (i, key) in keys.enumerated() {
+          dense[key] = stack[i..<(i + 1)].squeezed(axis: 0)
+        }
       }
     }
     tensors = dense
@@ -286,6 +339,27 @@ private struct MajoranaLayer {
     return Self.applyControl(
       [x, message, pair], grid: (x.size, 1, 1), threadGroup: (128, 1, 1),
       outputShapes: [x.shape], outputDTypes: [.float32])[0]
+  }
+
+  private func controlledInputs(_ raw: MLXArray, _ messages: MLXArray) -> [MLXArray] {
+    // Local attention shares one residual across Q/K/V. Global attention
+    // provides three distinct rows. Both have separate message gates.
+    let source = raw.reshaped(-1, 2304)
+    let x = broadcast(source, to: [3, 2304])
+    let msg = messages[0, 0..<3, 0...]
+    let streams = concatenated(
+      [broadcast(normalized(source), to: [3, 2304]), normalized(msg)], axis: 1)
+    let gate = matmul(streams.reshaped(3, 1, 4608), tensors["qkv_down"]!.transposed(0, 2, 1))
+    let pair = matmul(gate, tensors["qkv_pair"]!.transposed(0, 2, 1))
+    let y = Self.applyControl(
+      [x, msg, pair], grid: (3 * 2304, 1, 1), threadGroup: (128, 1, 1),
+      outputShapes: [[3, 2304]], outputDTypes: [.float32])[0]
+    if local {
+      let result = normalized(y, tensors["attn_norm"]!)
+      return (0..<3).map { result[$0..<($0 + 1)] }
+    }
+    let names = ["attn_q_inp_norm", "attn_k_inp_norm", "attn_v_inp_norm"]
+    return (0..<3).map { i in normalized(y[i..<(i + 1)], tensors[names[i]]!) }
   }
 
   private func attention(_ inputs: [MLXArray], _ visit: MajoranaVisit) -> MLXArray {
@@ -331,6 +405,11 @@ private struct MajoranaLayer {
   }
 
   private func experts(_ x: MLXArray, visitIndex: Int) -> MLXArray {
+    if x.dim(0) == 1 {
+      let (ids, weights) = MajoranaRouting.singleToken(
+        linear("ffn_gate_inp", x), bias: tensors["exp_probs_b"]!)
+      return dispatch(x, ids, weights, visitIndex: visitIndex)
+    }
     let scores = sigmoid(linear("ffn_gate_inp", x))
     let ids = argPartition(-(scores + tensors["exp_probs_b"]!), kth: 7, axis: -1)[0..., 0..<8]
       .asType(.uint32)
@@ -358,12 +437,17 @@ private struct MajoranaLayer {
   ) -> MLXArray {
     let messages = messageStates.map { mixStates($0, tensors["loop_msg_query"]!) }
     let mixed = tensors["attn_res_query"].map { mixDepth(blocks, x, $0) }
-    let inputs = (0..<3).map { i in
-      let raw = mixed?[0..., local ? 0 : i, 0...] ?? x
-      return normalized(
-        control(raw, messages, i),
-        tensors[
-          local ? "attn_norm" : ["attn_q_inp_norm", "attn_k_inp_norm", "attn_v_inp_norm"][i]]!)
+    let inputs: [MLXArray]
+    if let messages, x.dim(0) == 1 {
+      inputs = controlledInputs(mixed ?? x, messages)
+    } else {
+      inputs = (0..<3).map { i in
+        let raw = mixed?[0..., local ? 0 : i, 0...] ?? x
+        return normalized(
+          control(raw, messages, i),
+          tensors[
+            local ? "attn_norm" : ["attn_q_inp_norm", "attn_k_inp_norm", "attn_v_inp_norm"][i]]!)
+      }
     }
     var y = attention(inputs, visit)
     if index % 6 == 0 { blocks.append(x) } else { y = y + x }

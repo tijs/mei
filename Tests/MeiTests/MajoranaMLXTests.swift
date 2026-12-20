@@ -12,6 +12,32 @@ final class MajoranaMLXTests: XCTestCase {
                           200000, 200004, 1775, 149884, 220, 68107, 196986, 220, 68105, 30, 164896,
                           149899, 149876, 150107, 150130, 13, 200010]
 
+    func testSingleTokenRoutingPreservesOrderAndUnbiasedWeights() {
+        for seed in 0..<32 {
+            let values = (0..<128).map { Float(sin(Double($0 * 17 + seed * 37))) * 7 }
+            let zero = [Float](repeating: 0, count: 128)
+            let repeated = (0..<128).map { Float(($0 + seed) % 9) }
+            let cases: [([Float], [Float])] = [
+                (values, values.map { $0 / 131 }), (zero, zero), (repeated, zero),
+                (values.map { $0 * 100 }, zero), (values.map { $0 / 10_000_000 }, zero),
+                (values, Array(values.reversed())),
+            ]
+            for (input, offsets) in cases {
+                let x = MLXArray(input).reshaped(1, 128)
+                let bias = MLXArray(offsets)
+                let scores = sigmoid(x)
+                let ids = argPartition(-(scores + bias), kth: 7, axis: -1)[0..., 0..<8]
+                    .asType(.uint32)
+                let selected = takeAlong(scores, ids, axis: -1)
+                let weights = selected * (8 / sum(selected, axis: -1, keepDims: true))
+                let (actualIDs, actualWeights) = MajoranaRouting.singleToken(x, bias: bias)
+                XCTAssertEqual(actualIDs.asArray(UInt32.self), ids.asArray(UInt32.self))
+                XCTAssertEqual(actualWeights.asArray(Float.self).map { $0.bitPattern },
+                               weights.asArray(Float.self).map { $0.bitPattern })
+            }
+        }
+    }
+
     func testDecodeAttentionClipMatchesMLXBitForBit() {
         let cases: [([Int], Float)] = [
             ([1, 24, 128], 22.627417), ([1, 8, 1, 128], 22.627417), ([1, 24, 16], 8),
