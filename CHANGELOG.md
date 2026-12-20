@@ -2,6 +2,10 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.10] - 2026-12-20
+
+- Gemma 4 streaming reuses safely decoded text prefixes, reducing repeated tokenizer work during long replies. The change is automatic. [vMLX #890](https://github.com/osaurus-ai/vmlx-swift/pull/890)
+
 ## [1.2.9] - 2026-12-20
 
 - Majorana 1 generates replies about 7% faster on a 32 GB M1 Max. For a 512-token reply after a 93-token prompt, generation rose from 22.0 to 23.7 tokens/s. After a 7,683-token prompt, it rose from 20.9 to 22.4 tokens/s. Long-prompt processing stayed near 165 tokens/s and peak MLX memory stayed at 8.05 GiB.

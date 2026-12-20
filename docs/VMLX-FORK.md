@@ -15,6 +15,10 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Mei 1.2.10 dependency provenance
+
+Mei 1.2.10 pins [vMLX `766170d135334391a30e739e700c6d9b45a98142`](https://github.com/tijs/vmlx-swift/commit/766170d135334391a30e739e700c6d9b45a98142), a backport of [the ByteFallback streaming fix](https://github.com/osaurus-ai/vmlx-swift/pull/890) onto the 1.2.9 pin `802f7395`. The transitive package selections and MLX and mlx-c submodule revisions are unchanged.
+
 ## Mei 1.2.3 dependency provenance
 
 Mei 1.2.3 pins [vMLX `e38d381e30a6e01943ed915c69638788fb5b317a`](https://github.com/tijs/vmlx-swift/commit/e38d381e30a6e01943ed915c69638788fb5b317a).
