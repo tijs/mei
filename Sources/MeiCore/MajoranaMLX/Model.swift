@@ -179,6 +179,44 @@ private func mixStates(_ states: MLXArray, _ query: MLXArray) -> MLXArray {
   return matmul(softmax(scores, axis: -1), states)
 }
 
+enum MajoranaAttentionClip {
+  // Match MLX's FP32 sum order for one token. A SIMD group reduces a
+  // 128-wide head, while one thread reduces a 16-wide relative head.
+  // Round each square separately and use the same precise sqrt as MLX.
+  private static let stepClip = MLXFast.metalKernel(
+    name: "mei_majorana_step_clip", inputNames: ["x"], outputNames: ["result"],
+    source: """
+      uint i=thread_position_in_grid.x;
+      if(Wide) {
+        float4 v=reinterpret_cast<const device float4 *>(x)[i];
+        volatile float4 sq=v*v;
+        float total=simd_sum(((sq.x+sq.y)+sq.z)+sq.w);
+        float factor=22.627417f/max(metal::precise::sqrt(total),22.627417f);
+        reinterpret_cast<device float4 *>(result)[i]=v*factor;
+      } else {
+        float total=0;
+        for(uint j=0;j<16;j++) {
+          float v=x[i*16+j];
+          volatile float sq=v*v;
+          total+=sq;
+        }
+        float factor=8.0f/max(metal::precise::sqrt(total),8.0f);
+        for(uint j=0;j<16;j++) result[i*16+j]=x[i*16+j]*factor;
+      }
+      """)
+
+  static func apply(_ x: MLXArray, _ limit: Float) -> MLXArray {
+    let wide = x.shape == [1, 24, 128] || x.shape == [1, 8, 1, 128]
+    let relative = x.shape == [1, 24, 16]
+    if x.dtype == .float32 && ((wide && limit == 22.627417) || (relative && limit == 8)) {
+      return Self.stepClip([x], template: [("Wide", wide)],
+        grid: (x.size / (wide ? 4 : 16), 1, 1), threadGroup: (128, 1, 1),
+        outputShapes: [x.shape], outputDTypes: [.float32])[0]
+    }
+    return x * (limit / maximum(sqrt(sum(x * x, axis: -1, keepDims: true)), limit))
+  }
+}
+
 private struct MajoranaLayer {
   let local: Bool
   let index: Int
@@ -250,10 +288,6 @@ private struct MajoranaLayer {
       outputShapes: [x.shape], outputDTypes: [.float32])[0]
   }
 
-  private func clipped(_ x: MLXArray, _ limit: Float) -> MLXArray {
-    x * (limit / maximum(sqrt(sum(x * x, axis: -1, keepDims: true)), limit))
-  }
-
   private func attention(_ inputs: [MLXArray], _ visit: MajoranaVisit) -> MLXArray {
     let n = inputs[0].dim(0)
     func kv(_ key: String, _ i: Int) -> MLXArray {
@@ -263,12 +297,12 @@ private struct MajoranaLayer {
         dynamic: projections[key + "_conv_proj"]?(x))
       return y.reshaped(1, n, 8, 128).transposed(0, 2, 1, 3)
     }
-    let k = clipped(kv("attn_k", 0), 22.627417)
+    let k = MajoranaAttentionClip.apply(kv("attn_k", 0), 22.627417)
     let v = normalized(kv("attn_v", 1))
     let x = inputs[0]
-    let q = clipped(
+    let q = MajoranaAttentionClip.apply(
       projections["attn_q"]!(x).reshaped(n, 24, 128) * tensors["attn_q_clip"]!, 22.627417)
-    let rel = clipped(
+    let rel = MajoranaAttentionClip.apply(
       projections["attn_rel"]!(x).reshaped(n, 24, 16) * tensors["attn_rel_clip"]!, 8)
     func attend(_ k: MLXArray, _ v: MLXArray, _ q: MLXArray, _ rel: MLXArray, _ x: MLXArray) -> MLXArray {
       let (keys, values) = visit.append(k, v, local: local)

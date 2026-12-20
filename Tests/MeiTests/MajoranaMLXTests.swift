@@ -12,6 +12,32 @@ final class MajoranaMLXTests: XCTestCase {
                           200000, 200004, 1775, 149884, 220, 68107, 196986, 220, 68105, 30, 164896,
                           149899, 149876, 150107, 150130, 13, 200010]
 
+    func testDecodeAttentionClipMatchesMLXBitForBit() {
+        let cases: [([Int], Float)] = [
+            ([1, 24, 128], 22.627417), ([1, 8, 1, 128], 22.627417), ([1, 24, 16], 8),
+            ([2, 24, 128], 22.627417), ([1, 24, 16], 5),
+        ]
+        for (shape, limit) in cases {
+            let width = shape.last!
+            for seed in 0..<8 {
+                var values = [Float]()
+                for i in 0..<shape.reduce(1, *) {
+                    let scale: Float = [0, 0.125, 2, 8][(i / width) % 4]
+                    let phase = Double(i * 193 + seed * 31)
+                    values.append(Float(sin(phase)) * scale)
+                }
+                let x = MLXArray(values).reshaped(shape)
+                let norm = sqrt(sum(x * x, axis: -1, keepDims: true))
+                let expected = x * (limit / maximum(norm, limit))
+                let actual = MajoranaAttentionClip.apply(x, limit)
+                XCTAssertEqual(actual.shape, shape)
+                let lhs = actual.asArray(Float.self).map { $0.bitPattern }
+                let rhs = expected.asArray(Float.self).map { $0.bitPattern }
+                XCTAssertTrue(lhs == rhs, "Shape \(shape), limit \(limit), seed \(seed)")
+            }
+        }
+    }
+
     // A one-row invocation uses the decode loop. Cross-check every column
     // against the grouped prefill loop, including each packed tile's wrap.
     private func checkSingleRowProducts(_ weights: MajoranaWeights) throws {
