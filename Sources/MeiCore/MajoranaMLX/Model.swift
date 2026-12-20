@@ -426,8 +426,8 @@ private struct MajoranaLayer {
 
   private func dispatch(_ x: MLXArray, _ ids: MLXArray, _ weights: MLXArray, visitIndex: Int) -> MLXArray {
     let runs = MajoranaProjection.expertRuns(ids, visitIndex: visitIndex)
-    let pair = projections["ffn_gate_up_exps"]!(x, ids, runs: runs)
-    let down = projections["ffn_down_exps"]!(pair, ids, runs: runs, activatePair: true)
+    let down = projections["ffn_gate_up_exps"]!.expertPair(
+      x, ids: ids, runs: runs, down: projections["ffn_down_exps"]!)
     return sum(down * weights.expandedDimensions(axis: 2), axis: 1)
   }
 

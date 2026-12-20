@@ -97,6 +97,8 @@ final class MajoranaMLXTests: XCTestCase {
             let u = pair[0..., 0..., 1152...]
             let act = (4 * tanh(g / 4) * sigmoid(g)) * (25 * tanh(u / 25))
             let fused = down(pair, ids, activatePair: true)
+            let combined = gate.expertPair(row, ids: ids, runs: nil, down: down)
+            XCTAssertEqual(abs(combined - fused).max().item(Float.self), 0)
             XCTAssertEqual(abs(fused - down(act, ids)).max().item(Float.self), 0)
             let actual = down(pair[0..., 0..., 0..<1152], ids)
             XCTAssertEqual(abs(actual - reference[0..<1]).max().item(Float.self), 0, "\(choices)")
@@ -205,6 +207,8 @@ final class MajoranaMLXTests: XCTestCase {
             let up = pair[0..., 0..., 1152...]
             let act = (4 * tanh(hidden / 4) * sigmoid(hidden)) * (25 * tanh(up / 25))
             let fused = down(packed, ids, runs: runs, activatePair: true)
+            let combined = gate.expertPair(x, ids: ids, runs: runs, down: down)
+            XCTAssertEqual(abs(combined - fused).max().item(Float.self), 0)
             XCTAssertEqual(abs(fused - down(act, ids)).max().item(Float.self), 0)
             let output = down(hidden, ids, runs: runs)
             XCTAssertEqual(abs(reference - output).max().item(Float.self), 0)

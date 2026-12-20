@@ -38,7 +38,7 @@ struct MajoranaWeights {
 struct MajoranaProjection {
   private let rotationInputs, matrix: [MLXArray]
   private let n, m, parts, used, inputBlock, outputBlock: Int
-  private let indexed, hasRaw: Bool
+  private let indexed, hasRaw, canBridge: Bool
   private let headBits: Int
   private let shareInput: Bool
 
@@ -92,6 +92,7 @@ struct MajoranaProjection {
     let scales = try read("scale")
     let scale = scales.size == 1 ? concatenated([scales, scales]) : scales
     let io = try weights.directory.tensors[component("io_scale")].map { _ in try read("io_scale") }
+    canBridge = kind.hasSuffix("_exps") && io == nil && !containsRaw
     shareInput = kind == "ffn_gate_up_exps" && io == nil
       && !containsRaw
       && Self.commonGateInput(signs.asArray(UInt8.self), width: width, height: height)
@@ -135,6 +136,13 @@ struct MajoranaProjection {
   func callAsFunction(
     _ x: MLXArray, _ ids: MLXArray? = nil, runs: MLXArray? = nil, activatePair: Bool = false
   ) -> MLXArray {
+    project(x, ids, runs: runs, activatePair: activatePair, skipPre: false, skipPost: false)
+  }
+
+  private func project(
+    _ x: MLXArray, _ ids: MLXArray?, runs: MLXArray?, activatePair: Bool,
+    skipPre: Bool, skipPost: Bool
+  ) -> MLXArray {
     if activatePair {
       precondition(used == 8 && parts == 1 && x.shape == [x.dim(0), used, 2 * n])
     }
@@ -156,7 +164,7 @@ struct MajoranaProjection {
         grid: (groups * size, rotations, 1),
         threadGroup: (size, 1, 1), outputShapes: [[rotations, width]], outputDTypes: [.float32])[0]
     }
-    let xr = rotate(x.asType(.float32), post: false)
+    let xr = skipPre ? x : rotate(x.asType(.float32), post: false)
     // Group equal expert IDs only during prefill. Each SIMD group decodes
     // weights once for multiple inputs and writes the original slot order.
     let grouped = x.dim(0) >= 8
@@ -193,6 +201,7 @@ struct MajoranaProjection {
                  ("RunWidth", (runs?.dim(1) ?? 2) - 1)],
       grid: (m / rowTile * 32, rows, 1),
       threadGroup: (128, 1, 1), outputShapes: [[count, m]], outputDTypes: [.float32])[0]
+    if skipPost { return z }
     return rotate(z, post: true).reshaped(used == 1 ? [-1, m] : [-1, used, parts * m])
   }
 
@@ -249,6 +258,80 @@ struct MajoranaProjection {
   // Down projection consumes the adjacent gate and up vectors. Apply
   // the activation before input scaling, including on raw experts.
   // Match MLX sigmoid's two branches and the original FP32 operations.
+  // Fuse the two matching 384-element transforms and the gate activation.
+  // Leave raw experts, extra scaling and unknown layouts on the original path.
+  func expertPair(
+    _ x: MLXArray, ids: MLXArray, runs: MLXArray?, down: MajoranaProjection
+  ) -> MLXArray {
+    guard canBridge, down.canBridge, parts == 2, down.parts == 1,
+          n == 2304, m == 1152, down.n == 1152, down.m == 2304,
+          outputBlock == 384, down.inputBlock == 384, ids.size == x.dim(0) * 8 else {
+      let pair = self(x, ids, runs: runs)
+      return down(pair, ids, runs: runs, activatePair: true)
+    }
+    let raw = project(x, ids, runs: runs, activatePair: false, skipPre: false, skipPost: true)
+    let rotated = bridge(raw, ids, down: down)
+    return down.project(rotated, ids, runs: runs, activatePair: false, skipPre: true, skipPost: false)
+  }
+
+  private func bridge(_ x: MLXArray, _ ids: MLXArray, down: MajoranaProjection) -> MLXArray {
+    Self.expertBridge(
+      [rotationInputs[1], rotationInputs[2], down.rotationInputs[1], ids, x],
+      grid: (1152, ids.size, 1), threadGroup: (384, 1, 1),
+      outputShapes: [[ids.size / 8, 8, 1152]], outputDTypes: [.float32])[0]
+  }
+
+  // Each group handles one of three 384-wide blocks for the same expert.
+  // Keep the 32-way butterfly and the 12-term sum in the original order.
+  private static let expertBridge = MLXFast.metalKernel(
+    name: "mei_majorana_expert_bridge",
+    inputNames: ["gs", "sc", "ds", "ids", "x"], outputNames: ["result"],
+    source: """
+      uint slot=threadgroup_position_in_grid.y, expert=ids[slot];
+      uint j=thread_position_in_threadgroup.x, i=thread_position_in_grid.x;
+      uint p=slot*2304+i;
+      float2 v=float2(x[p],x[p+1152]);
+      threadgroup float2 tile[384];
+      threadgroup float tmp[384];
+      const uint H[12]={0xffd,0x554,0xc37,0x691,0x0df,0xa45,0x373,0x919,0xdc3,0x469,0x70f,0x1a5};
+      uint mask=H[j/32], lane=j%32, bit=128u>>(i%8);
+      for(uint h=1;h<32;h*=2) {
+        float2 peer=simd_shuffle_xor(v,ushort(h));
+        v=(j&h) ? peer-v : v+peer;
+      }
+      tile[j]=v;
+      threadgroup_barrier(mem_flags::mem_threadgroup);
+      v=0;
+      for(uint k=0;k<12;k++) {
+        float2 a=tile[k*32+lane];
+        v+=((mask>>k)&1) ? a : -a;
+      }
+      v*=rsqrt(float(384));
+      // Each sign row packs (2304 + 1152) bits into 432 bytes.
+      // Gate and up each skip 288 bytes of input signs.
+      uint sb=expert*864+288+i/8;
+      if(!(gs[sb]&bit)) v.x=-v.x;
+      if(!(gs[sb+432]&bit)) v.y=-v.y;
+      float g=v.x*sc[2*expert], u=v.y*sc[2*expert+1];
+      float y=1.0f/(1.0f+metal::precise::exp(metal::abs(g)));
+      float a=4.0f*metal::precise::tanh(g/4.0f);
+      float b=25.0f*metal::precise::tanh(u/25.0f);
+      float z=(a*(g<0 ? y : 1.0f-y))*b;
+      if(!(ds[expert*432+i/8]&bit)) z=-z;
+      for(uint h=1;h<32;h*=2) {
+        float peer=simd_shuffle_xor(z,ushort(h));
+        z=(j&h) ? peer-z : z+peer;
+      }
+      tmp[j]=z;
+      threadgroup_barrier(mem_flags::mem_threadgroup);
+      z=0;
+      for(uint k=0;k<12;k++) {
+        float t=tmp[k*32+lane];
+        z+=((mask>>k)&1) ? t : -t;
+      }
+      result[slot*1152+i]=z*rsqrt(float(384));
+      """)
+
   private static let rotationLoad = """
     float v;
     if(Activate) {

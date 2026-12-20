@@ -2,6 +2,14 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.11] - 2026-12-20
+
+- Majorana combines adjacent expert transforms and activation in one Metal
+  kernel. On a 32 GB M1 Max, median generation throughput increased by
+  0.7–0.8% over 1.2.10 across 93, 2,053 and 7,683-token prompts. Processing
+  the longest prompt improved by 1%. Two runs per version produced identical
+  greedy responses. Model files, memory limits and defaults are unchanged.
+
 ## [1.2.10] - 2026-12-20
 
 - Gemma 4 streaming reuses safely decoded text prefixes, reducing repeated tokenizer work during long replies. The change is automatic. [vMLX #890](https://github.com/osaurus-ai/vmlx-swift/pull/890)
