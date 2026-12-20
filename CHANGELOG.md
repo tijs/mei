@@ -2,6 +2,11 @@
 
 All notable changes to Mei are documented here.
 
+## [1.2.9] - 2026-12-20
+
+- Majorana 1 generates replies about 7% faster on a 32 GB M1 Max. For a 512-token reply after a 93-token prompt, generation rose from 22.0 to 23.7 tokens/s. After a 7,683-token prompt, it rose from 20.9 to 22.4 tokens/s. Long-prompt processing stayed near 165 tokens/s and peak MLX memory stayed at 8.05 GiB.
+- Majorana now selects the eight experts it needs directly and batches three attention calculations. The same model files work without another download.
+
 ## [1.2.8] - 2026-12-20
 
 - [Faster Majorana 1 inference](docs/RELEASE-1.2.8.md). On a 32 GB M1 Max, a 7,683-token prompt with a 128-token reply took 53 seconds instead of 200. Peak process memory across the runs fell from 10.9 to 8.2 GiB.
