@@ -1307,3 +1307,68 @@ pre code {
     margin-top: 44px;
   }
 }
+
+.project-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  border-bottom: 2px solid var(--blue);
+}
+.project-tabs a {
+  padding: 9px 36px;
+  font-size: 17px;
+  font-weight: 800;
+  text-decoration: none;
+  border-radius: 5px 5px 0 0;
+  background: var(--soft);
+}
+.project-tabs a[aria-current] {
+  background: var(--blue);
+  color: var(--paper);
+}
+.project-tabs a:hover {
+  text-decoration: underline;
+}
+.juni {
+  --paper: #fff7df;
+  --blue: #005149;
+  --pink: #b83413;
+  --soft: #ffda84;
+  --muted: #356459;
+}
+.juni .brand-seal {
+  border-radius: 22%;
+}
+.juni .button:hover {
+  background: #932a10;
+}
+.juni .hero-copy {
+  padding-top: clamp(12px, 2vw, 32px);
+}
+.juni .hero-detail {
+  max-width: 620px;
+}
+.juni .work {
+  margin-top: clamp(56px, 8vw, 110px);
+  border-top: 2px solid;
+  padding-block: clamp(40px, 5vw, 70px) 0;
+}
+.juni .work > :last-child {
+  margin-top: 0;
+}
+.juni .work p a {
+  font-weight: 700;
+}
+.juni .site-footer {
+  margin-top: 80px;
+  border-top: 2px solid;
+}
+@media (max-width: 640px) {
+  .project-tabs a {
+    flex: 1;
+    text-align: center;
+  }
+  .juni .work > :last-child {
+    margin-top: 28px;
+  }
+}

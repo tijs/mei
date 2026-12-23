@@ -1,3 +1,4 @@
+import { JuniPage } from "./juni.js";
 import { Hono } from "hono";
 import { modelFamilies, models, modelCommands, latestReleaseUrl, starterModel } from "./data.js";
 import { Code, SiteFooter, SiteHead, SiteHeader } from "./components.js";
@@ -348,6 +349,7 @@ function Page({ base }: { base: string }) {
 export function createSite(base = basePath()) {
   const app = new Hono();
   app.get("/", (c) => c.html(<Page base={base} />));
+  app.get("/juni/", (c) => c.html(<JuniPage base={base} />));
   app.get("/how-mei-fits/", (c) => c.html(<ExplainerPage base={base} />));
   app.get("/how-mei-fits/llama-server.html", (c) =>
     c.html(<ExplainerPage base={base} system="llama" />),
@@ -383,6 +385,7 @@ export function createSite(base = basePath()) {
 
 export const outputRoutes = [
   "/",
+  "/juni/",
   "/how-mei-fits/",
   "/how-mei-fits/llama-server.html",
   "/fragments/system-mei.html",

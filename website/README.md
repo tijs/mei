@@ -9,6 +9,10 @@ template loads Simple Analytics asynchronously from its CDN, with
 The shared footer uses Simple Analytics' Text link badge preset, labelled
 “100% privacy-first analytics”, for the Free plan attribution.
 
+The project tabs are ordinary links. Mei lives at the site root and Juni
+at `/juni/`. Keep the introduction to Juni focused on its goals and link
+to its release notes for capabilities that change between versions.
+
 `/how-mei-fits/` explains the system diagram, compares Mei with llama-server,
 and shows generic-client and CoCore connection examples. Full-page comparison
 links work without JavaScript; htmx swaps only the diagram when available.

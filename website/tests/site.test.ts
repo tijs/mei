@@ -207,3 +207,30 @@ test("site model pins match the current lineup", () => {
     assert.equal(pin?.hf_revision, model.revision);
   }
 });
+
+test("project tabs link the two static pages and identify the current project", async () => {
+  for (const base of ["/", "/mei/"]) {
+    const site = createSite(base);
+    for (const route of ["/", "/juni/", "/how-mei-fits/"]) {
+      const html = await (await site.request(route)).text();
+      const tabs = html.match(/<\/header><nav class="project-tabs wrap"[^>]*>(.*?)<\/nav>/)?.[1];
+      assert.ok(tabs);
+      assert.ok(tabs.includes(`href="${base}"`));
+      assert.ok(tabs.includes(`href="${base}juni/"`));
+      assert.equal(tabs.match(/aria-current/g)?.length, 1);
+      if (route === "/juni/") {
+        assert.match(tabs, /aria-current="page">Juni/);
+        assert.doesNotMatch(html, /class="hero-art"|mei-logo.png|mei-coast.jpg/);
+        assert.ok(html.includes(`rel="icon" href="${base}assets/juni-logo.png"`));
+        assert.equal(html.split(`src="${base}assets/juni-logo.png"`).length - 1, 2);
+        assert.ok(html.includes('class="button" href="https://github.com/tijs/juni/releases/latest"'));
+        assert.ok(html.includes("https://github.com/tijs/juni/blob/main/docs/DOCUMENTS.md"));
+        assert.match(html, /github.com\/tijs\/juni\/blob\/main\/docs\/USAGE.md/);
+        assert.match(html, /tangled.org\/tijs.org\/juni/);
+      } else {
+        assert.match(tabs, /aria-current="(page|true)">Mei/);
+        assert.doesNotMatch(html, /juni-logo.png/);
+      }
+    }
+  }
+});

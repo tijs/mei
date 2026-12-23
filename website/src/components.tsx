@@ -1,5 +1,7 @@
 import { latestReleaseUrl } from "./data.js";
 
+export const juniRepo = "https://github.com/tijs/juni";
+export const juniRelease = `${juniRepo}/releases/latest`;
 const github = "https://github.com/tijs/mei";
 
 export function SiteHead({
@@ -7,11 +9,17 @@ export function SiteHead({
   path = "",
   title,
   description,
+  theme = "#fbf4e9",
+  image = "mei-coast.jpg",
+  icon = "mei-logo.png",
 }: {
   base: string;
   path?: string;
   title: string;
   description: string;
+  theme?: string;
+  image?: string | null;
+  icon?: string;
 }) {
   const siteURL = new URL(
     process.env.SITE_URL ?? `https://tijs.github.io${base}`,
@@ -23,17 +31,14 @@ export function SiteHead({
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title}</title>
       <meta name="description" content={description} />
-      <meta name="theme-color" content="#fbf4e9" />
+      <meta name="theme-color" content={theme} />
       <link rel="canonical" href={url} />
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content="website" />
       <meta property="og:url" content={url} />
-      <meta
-        property="og:image"
-        content={`${siteURL.href}assets/mei-coast.jpg`}
-      />
-      <link rel="icon" href={`${base}assets/mei-logo.png`} type="image/png" />
+      {image && <meta property="og:image" content={`${siteURL.href}assets/${image}`} />}
+      <link rel="icon" href={`${base}assets/${icon}`} type="image/png" />
       <link
         rel="preload"
         href={`${base}assets/Anton-Regular.ttf`}
@@ -57,7 +62,15 @@ export function SiteHead({
   );
 }
 
-export function Brand({ base }: { base: string }) {
+type ProjectProps = { base: string; juni?: boolean };
+
+export function Brand({ base, juni = false }: ProjectProps) {
+  if (juni) return (
+    <a class="brand" href={`${base}juni/#top`} aria-label="Juni home">
+      <img class="brand-seal" src={`${base}assets/juni-logo.png`} alt="" width="49" height="49" />
+      <span>juni</span>
+    </a>
+  );
   return (
     <a class="brand" href={`${base}#top`} aria-label="Mei home">
       <svg class="brand-seal" viewBox="238 134 758 745" aria-hidden="true">
@@ -71,11 +84,21 @@ export function Brand({ base }: { base: string }) {
 export function SiteHeader({
   base,
   explainer = false,
+  juni = false,
 }: {
   base: string;
   explainer?: boolean;
+  juni?: boolean;
 }) {
-  const Links = () => (
+  const Links = () => juni ? (
+    <>
+      <a href="#idea">The idea</a>
+      <a href="#research">Research</a>
+      <a href={juniRelease}>Latest release ↗</a>
+      <a href={`${juniRepo}/blob/main/docs/USAGE.md`}>Get started ↗</a>
+      <a href={juniRepo}>GitHub ↗</a>
+    </>
+  ) : (
     <>
       <a
         href={`${base}how-mei-fits/`}
@@ -90,34 +113,52 @@ export function SiteHeader({
     </>
   );
   return (
-    <header class="site-header wrap">
-      <Brand base={base} />
-      <nav class="desktop-nav" aria-label="Main navigation">
-        <Links />
-      </nav>
-      <details class="mobile-menu">
-        <summary>
-          Menu <span aria-hidden="true">☰</span>
-        </summary>
-        <nav aria-label="Mobile navigation">
+    <>
+      <header class="site-header wrap">
+        <Brand base={base} juni={juni} />
+        <nav class="desktop-nav" aria-label="Main navigation">
           <Links />
         </nav>
-      </details>
-    </header>
+        <details class="mobile-menu">
+          <summary>
+            Menu <span aria-hidden="true">☰</span>
+          </summary>
+          <nav aria-label="Mobile navigation">
+            <Links />
+          </nav>
+        </details>
+      </header>
+      <nav class="project-tabs wrap" aria-label="Projects">
+        <a href={base} aria-current={juni ? undefined : explainer ? "true" : "page"}>Mei</a>
+        <a href={`${base}juni/`} aria-current={juni ? "page" : undefined}>Juni</a>
+      </nav>
+    </>
   );
 }
 
-export function SiteFooter({ base }: { base: string }) {
+export function SiteFooter({ base, juni = false }: ProjectProps) {
   return (
     <footer class="site-footer wrap">
-      <Brand base={base} />
-      <p>A Swift/MLX model server for Apple Silicon.</p>
+      <Brand base={base} juni={juni} />
+      <p>{juni ? "A local agent harness for the Mac." : "A Swift/MLX model server for Apple Silicon."}</p>
       <nav aria-label="Footer">
-        <a href={`${base}how-mei-fits/`}>How Mei fits</a>
-        <a href={github}>GitHub ↗</a>
-        <a href={`${github}#readme`}>Documentation ↗</a>
-        <a href="https://github.com/ml-explore/mlx">MLX ↗</a>
-        <a href="https://github.com/tijs/vmlx-swift">vMLX ↗</a>
+        {juni ? (
+          <>
+            <a href={base}>Mei</a>
+            <a href={juniRelease}>Latest release ↗</a>
+            <a href={`${juniRepo}/blob/main/docs/USAGE.md`}>Documentation ↗</a>
+            <a href={juniRepo}>GitHub ↗</a>
+            <a href="https://tangled.org/tijs.org/juni">Tangled ↗</a>
+          </>
+        ) : (
+          <>
+            <a href={`${base}how-mei-fits/`}>How Mei fits</a>
+            <a href={github}>GitHub ↗</a>
+            <a href={`${github}#readme`}>Documentation ↗</a>
+            <a href="https://github.com/ml-explore/mlx">MLX ↗</a>
+            <a href="https://github.com/tijs/vmlx-swift">vMLX ↗</a>
+          </>
+        )}
       </nav>
       <small>Open source · MIT · Model weights have their own licenses.</small>
       <a
