@@ -43,23 +43,34 @@ def check_file(repo, revision, name, size):
 def check_model(binary, model):
     name = model["id"]
     result = subprocess.check_output([binary, "pull", name, "--dry-run"], text=True)
-    (command,) = [
-        line.removeprefix("mei: $ ")
+    commands = [
+        shlex.split(line.removeprefix("mei: $ "))
         for line in result.splitlines()
         if line.startswith("mei: $ ")
     ]
-    args = shlex.split(command)
-    repo, revision = model["hf_repository"], model["hf_revision"]
-    index = args.index("--revision")
-    if args[:3] != ["hf", "download", repo] or args[index + 1] != revision:
-        raise ValueError("CLI repository or revision differs from model-lineup.json")
+    artifacts = [model, *model.get("companion_downloads", [])]
+    if len(commands) != len(artifacts):
+        raise ValueError("CLI download count differs from model-lineup.json")
+    for args, artifact in zip(commands, artifacts, strict=True):
+        repo, revision = artifact["hf_repository"], artifact["hf_revision"]
+        index = args.index("--revision")
+        if args[:3] != ["hf", "download", repo] or args[index + 1] != revision:
+            raise ValueError("CLI repository or revision differs from model-lineup.json")
+        if "hf_files" in artifact and args[3:index] != artifact["hf_files"]:
+            raise ValueError("CLI file selection differs from model-lineup.json")
+    for args, artifact in zip(commands, artifacts, strict=True):
+        check_download(name, artifact, args[3:args.index("--revision")])
+
+
+def check_download(name, artifact, selected):
+    repo, revision = artifact["hf_repository"], artifact["hf_revision"]
     url = f"https://huggingface.co/api/models/{repo}/revision/{revision}?blobs=true"
     with urllib.request.urlopen(url, timeout=60) as response:
         metadata = json.load(response)
     if metadata["sha"] != revision:
         raise ValueError("unexpected resolved revision")
     files = {item["rfilename"]: item["size"] for item in metadata["siblings"]}
-    selected = args[3:index] or list(files)
+    selected = selected or list(files)
     missing = set(selected) - files.keys()
     if missing:
         raise ValueError(f"missing pinned files: {', '.join(sorted(missing))}")

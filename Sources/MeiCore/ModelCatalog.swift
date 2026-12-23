@@ -40,6 +40,10 @@ struct SetupProfile {
              memoryTier: 16 << 30, context: ContextProfile.majorana.autoLimit, measuredFootprint: 10 << 30,
              shorter: .init(context: ContextProfile.majorana.fallback, footprint: 9 << 30),
              recommendedMemory: 32 << 30),
+        Self(name: GlimmerProfile.name,
+             description: "Text only. For coding and tools. Uses llama-server with the matching DFlash2 drafter.",
+             memoryTier: GlimmerProfile.memory, context: GlimmerProfile.context,
+             measuredFootprint: GlimmerProfile.footprint, recommendedMemory: GlimmerProfile.memory),
     ]
 
     static func named(_ name: String) -> Self? {
@@ -64,6 +68,7 @@ struct SetupProfile {
     }
 
     func recognizes(_ directory: URL) -> Bool {
+        if name == GlimmerProfile.name { return GlimmerProfile.recognizes(directory) }
         if name == Majorana.name { return Majorana.recognizes(directory) }
         if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.isComplete(directory: directory) }
         if name == GemmaProfile.name { return GemmaProfile.isComplete(directory: directory) }

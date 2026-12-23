@@ -7,7 +7,7 @@ final class SavedServerConfigTests: XCTestCase {
         let standard = SetupProfile.all.map(\.name)
         XCTAssertEqual(standard, [
             "groot-19b-a3b-text", "gemma-4-e4b-4bit", "inkling-2-mini-mei-q4",
-            "qwen4-35b-a3b-text", "majorana-1",
+            "qwen4-35b-a3b-text", "majorana-1", "muse-glimmer-1.5-iq3",
         ])
         XCTAssertEqual(ModelPull.names, standard)
         for name in standard { XCTAssertNotNil(ModelPull.Artifact.named(name)) }

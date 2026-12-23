@@ -26,7 +26,9 @@ struct MeiMain {
     }
 
     static func main() async {
-        if CommandLine.arguments.dropFirst().contains("--version") {
+        let args = Array(CommandLine.arguments.dropFirst())
+        if args.first == "gguf" { GGUFCommand.run(Array(args.dropFirst())) }
+        if args.contains("--version") {
             print("mei \(ServerConfig.version)")
             return
         }
@@ -34,7 +36,6 @@ struct MeiMain {
         // `mei pull <profile> [--dest DIR]` — fetch the exact artifact this
         // profile's settings were measured on, then verify it. Handled before
         // ServerConfig.parse because it is a subcommand, not a server run.
-        let args = Array(CommandLine.arguments.dropFirst())
         if args.first == "setup" {
             do {
                 try MeiSetup.run(arguments: Array(args.dropFirst()))
@@ -60,6 +61,9 @@ struct MeiMain {
         }
         let parsed: ResolvedServingPlan
         do {
+            if let glimmer = try GlimmerProfile.launchArguments(args) {
+                GGUFCommand.launch(glimmer)
+            }
             parsed = try ResolvedServingPlan.parse(arguments: args)
         } catch {
             FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n\n\(ServerConfig.usage)\n".utf8))

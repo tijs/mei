@@ -469,6 +469,9 @@ public extension ServerConfig {
             guard let artifact = ModelPull.Artifact.named(selectedModel) else {
                 throw ConfigError.invalidValue("unknown model '\(selectedModel)'; run mei setup or choose from \(ModelPull.names.joined(separator: ", "))")
             }
+            guard artifact.name != GlimmerProfile.name else {
+                throw ConfigError.invalidValue("Use the Mei CLI to serve Glimmer with llama-server.")
+            }
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
             let marker = artifact.name == Majorana.name ? Majorana.marker(in: URL(fileURLWithPath: directory)) : "config.json"
             let configPath = URL(fileURLWithPath: directory).appendingPathComponent(marker).path
@@ -707,6 +710,7 @@ public extension ServerConfig {
     mei — native Swift/MLX OpenAI-compatible inference server
 
     Usage: mei [--model NAME | --model-dir DIR] [--config FILE] [options]
+           mei gguf MODEL.gguf [llama-server options]
 
     Model selection:
       --model NAME           Use a named model downloaded with mei pull

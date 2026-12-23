@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Admission and serving defaults for the pinned Majorana 1 bundles.
@@ -78,19 +77,7 @@ enum Majorana {
               info.isRegularFile == true, info.fileSize == length,
               let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
-        return (try? checksum(handle)) == digest
-    }
-
-    static func checksum(_ handle: FileHandle) throws -> String {
-        var hash = SHA256()
-        // Foundation can retain autoreleased chunks until the whole file has
-        // been read. Drain each chunk before asking for the next one.
-        while try autoreleasepool(invoking: { () throws -> Bool in
-            guard let data = try handle.read(upToCount: 4 << 20), !data.isEmpty else { return false }
-            hash.update(data: data)
-            return true
-        }) {}
-        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+        return (try? ModelArtifactCheck.checksum(handle)) == digest
     }
 
     static func configure(_ config: inout ServerConfig, arguments: [String],

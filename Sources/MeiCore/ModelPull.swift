@@ -20,6 +20,7 @@ public enum ModelPull {
         var includedFiles: [String] = []
 
         static func named(_ name: String) -> Self? {
+            if name == GlimmerProfile.name { return GlimmerProfile.artifact }
             if name == Majorana.name { return Majorana.artifact }
             if name == GemmaProfile.name { return GemmaProfile.artifact }
             if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.artifact }
@@ -43,6 +44,8 @@ public enum ModelPull {
             let required: [String: Int]
             let shards: [String: Int]
             switch name {
+            case GlimmerProfile.name:
+                return GlimmerProfile.checkpoint(in: directory) != nil
             case ModelPull.inklingQ4Name:
                 required = ["tokenizer.json": 26_178_678, "tokenizer_config.json": 2_923,
                             "chat_template.jinja": 6_868, "generation_config.json": 98,
@@ -135,16 +138,20 @@ public enum ModelPull {
         }
         let plan = Plan(artifact: artifact,
                         destination: destination ?? artifact.destination(in: modelCache))
+        var downloads = [plan]
+        if artifact.name == GlimmerProfile.name {
+            downloads.append(Plan(artifact: GlimmerProfile.draftArtifact, destination: plan.destination))
+        }
         print("mei: \(artifact.name)")
         print("mei: repo \(artifact.repo) @ \(artifact.revision)")
         print("mei: destination \(plan.destination)")
-        print("mei: $ \(downloadCommand(plan))")
+        for download in downloads { print("mei: $ \(downloadCommand(download))") }
 
         if dryRun {
             // Inspecting the plan must not cost a 19 GB download. Found by
             // running `mei pull` to check its output and watching it start one.
             print("mei: dry run — nothing downloaded")
-            if artifact.name == Majorana.name { return 0 }
+            if artifact.name == Majorana.name || artifact.name == GlimmerProfile.name { return 0 }
             switch ModelArtifactCheck.alignment(ofModelDirectory: plan.destination) {
             case .aligned: print("mei: destination already holds aligned weights")
             case .unaligned(let bad, let total):
@@ -166,11 +173,13 @@ public enum ModelPull {
             return 3
         }
 
-        let status = spawn(hf, plan.arguments)
-        guard status == 0 else {
-            FileHandle.standardError.write(Data(
-                "mei: download failed (hf exited \(status))\n".utf8))
-            return status
+        for download in downloads {
+            let status = spawn(hf, download.arguments)
+            guard status == 0 else {
+                FileHandle.standardError.write(Data(
+                    "mei: download failed (hf exited \(status))\n".utf8))
+                return status
+            }
         }
         return verify(plan)
     }
@@ -183,6 +192,10 @@ public enum ModelPull {
             FileHandle.standardError.write(Data(
                 "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
             return 4
+        }
+        if plan.artifact.name == GlimmerProfile.name {
+            print("mei: verified Glimmer and DFlash2 GGUF SHA-256")
+            return 0
         }
         if plan.artifact.name == Majorana.name {
             print("mei: verified Majorana GGUF SHA-256")
@@ -202,7 +215,7 @@ public enum ModelPull {
         }
     }
 
-    private static func which(_ tool: String) -> String? {
+    static func which(_ tool: String) -> String? {
         let path = ProcessInfo.processInfo.environment["PATH"] ?? ""
         for dir in path.split(separator: ":") {
             let candidate = (String(dir) as NSString).appendingPathComponent(tool)
@@ -326,6 +339,18 @@ enum Qwen4JANGHTProfile {
 }
 
 extension ModelArtifactCheck {
+    static func checksum(_ handle: FileHandle) throws -> String {
+        var hash = SHA256()
+        // Foundation can retain autoreleased chunks until the whole file has
+        // been read. Drain each chunk before asking for the next one.
+        while try autoreleasepool(invoking: { () throws -> Bool in
+            guard let data = try handle.read(upToCount: 4 << 20), !data.isEmpty else { return false }
+            hash.update(data: data)
+            return true
+        }) {}
+        return hash.finalize().map { String(format: "%02x", $0) }.joined()
+    }
+
     static func digest(_ url: URL) -> String? {
         guard let file = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? file.close() }

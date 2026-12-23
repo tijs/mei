@@ -124,7 +124,7 @@ make its own network requests or execute tools locally.
 
 ## Choose a model
 
-Run `mei setup` to see which models fit your Mac. All five take text input. If you're upgrading from a retired model, run setup again to choose a replacement. Mei leaves your previous downloads on disk.
+Run `mei setup` to see which models fit your Mac. All profiles take text input. If you're upgrading from a retired model, run setup again to choose a replacement. Mei leaves your previous downloads on disk.
 
 | Model | Memory | Good for | Profile |
 |---|---|---|---|
@@ -133,10 +133,18 @@ Run `mei setup` to see which models fit your Mac. All five take text input. If y
 | Groot 19B-A3B | 32 GB | Local assistants and tool workflows | `groot-19b-a3b-text` |
 | Inkling 2 Mini vocabulary Q4 | 32 GB | Writing and tool calls | `inkling-2-mini-mei-q4` |
 | Qwen4 35B-A3B JANGHT3.0 | 32 GB | Reasoning and code | `qwen4-35b-a3b-text` |
+| Muse Glimmer 1.5 IQ3 | 32 GB | Coding and tool workflows with DFlash2 | `muse-glimmer-1.5-iq3` |
 
 Use the same profile with `mei pull <profile>` and `mei setup --model <profile>`.
 Setup shows the model ID, context window and reply allowance for your client.
 To run a downloaded model directly, use `mei --model <profile>`.
+
+For Glimmer, put a Metal build of `llama-server` on your PATH. Mei tested
+[llama.cpp b13660](https://github.com/ggml-org/llama.cpp/releases/tag/b13660).
+`mei pull muse-glimmer-1.5-iq3` fetches and verifies both the model and the
+drafter. Pick **Coding and tools** in `mei setup` for the tested 16K context
+and 4,096-token reply budget. DFlash2 is enabled when you start the profile.
+Use `/health` and `/v1/models` to check this backend.
 
 For a 16 GB Mac, start with Gemma. Majorana is a compressed Inkling 2 Mini
 alternative for reasoning. Mei needs 9 GiB of available memory to start

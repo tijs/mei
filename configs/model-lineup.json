@@ -30,6 +30,25 @@
       "hf_repository": "OsaurusAI/Qwen4-35B-A3B-JANGHT3.0",
       "hf_revision": "1a8f8703c3521f279381a54e679d8980d7b04d27",
       "local_staged_path": "~/.cache/mei/models/qwen4-35b-a3b-text"
+    },
+    {
+      "id": "muse-glimmer-1.5-iq3",
+      "hf_repository": "magnitudedev/Muse-Glimmer-1.5-30B-GGUF",
+      "hf_revision": "a0b873f58bfa56735dbf948ca50f84178e1c7754",
+      "hf_files": [
+        "IQ3_XXS/Muse-Glimmer-1.5-30B-IQ3_XXS.gguf"
+      ],
+      "local_staged_path": "~/.cache/mei/models/muse-glimmer-1.5-iq3",
+      "website": false,
+      "companion_downloads": [
+        {
+          "hf_repository": "meta-models/Muse-Glimmer-1.5-30B-GGUF",
+          "hf_revision": "916bf4e6737f6e99751310a7d4c569f21da516aa",
+          "hf_files": [
+            "dflash-Muse-Glimmer-1.5-30B-INT4-Q4_K.gguf"
+          ]
+        }
+      ]
     }
   ]
 }

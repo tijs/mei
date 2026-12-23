@@ -200,9 +200,10 @@ test("explainer comparison has full-page fallbacks and separate client/CoCore se
 
 test("site model pins match the current lineup", () => {
   const manifest = JSON.parse(readFileSync(new URL("../../configs/model-lineup.json", import.meta.url), "utf8"));
-  assert.equal(manifest.models.length, models.length);
+  const advertised = manifest.models.filter((pin: { website?: boolean }) => pin.website !== false);
+  assert.equal(advertised.length, models.length);
   for (const model of models) {
-    const pin = manifest.models.find((m: { id: string }) => m.id === model.profile);
+    const pin = advertised.find((m: { id: string }) => m.id === model.profile);
     assert.equal(pin?.hf_repository, model.repo);
     assert.equal(pin?.hf_revision, model.revision);
   }

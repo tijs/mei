@@ -31,7 +31,7 @@ enum MajoranaBundle {
       try require(info.isRegularFile == true && info.fileSize == length, "Invalid Majorana \(name)")
       let handle = try FileHandle(forReadingFrom: url)
       defer { try? handle.close() }
-      try require(try Majorana.checksum(handle) == digest, "Majorana checksum mismatch for \(name)")
+      try require(try ModelArtifactCheck.checksum(handle) == digest, "Majorana checksum mismatch for \(name)")
     }
     return try mapped(directory.appendingPathComponent(file).path, length: length, digest: digest)
   }

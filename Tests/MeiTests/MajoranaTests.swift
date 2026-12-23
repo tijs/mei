@@ -11,9 +11,9 @@ final class MajoranaTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: url) }
         let input = try FileHandle(forReadingFrom: url)
         let expected = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-        XCTAssertEqual(try Majorana.checksum(input), expected)
+        XCTAssertEqual(try ModelArtifactCheck.checksum(input), expected)
         try input.close()
-        XCTAssertThrowsError(try Majorana.checksum(input))
+        XCTAssertThrowsError(try ModelArtifactCheck.checksum(input))
     }
 
     func testPinnedDownloadAndMemoryAdmission() throws {

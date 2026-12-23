@@ -29,6 +29,9 @@ enum SetupUsage: String, CaseIterable, Codable {
     }
 
     func requested(for profile: SetupProfile) -> SetupLimits {
+        if profile.name == GlimmerProfile.name, self == .coding {
+            return SetupLimits(context: GlimmerProfile.context, reply: 4096)
+        }
         guard profile.name == Qwen4JANGHTProfile.name || profile.name == Majorana.name else { return requested }
         switch self {
         case .chat: return SetupLimits(context: 8192, reply: 2048)
@@ -94,7 +97,8 @@ public enum MeiSetup {
     }
 
     static func run(preselection: String?, hardware: SetupHardware, configURL: URL, modelCache: URL,
-                    read: () -> String?, write: (String) -> Void) throws {
+                    read: () -> String?, write: (String) -> Void,
+                    glimmerBackendAvailable: () -> Bool = { ModelPull.which("llama-server") != nil }) throws {
         guard hardware.chip.hasPrefix("Apple ") else {
             write("Mei setup needs a Mac with Apple silicon.")
             return
@@ -113,7 +117,8 @@ public enum MeiSetup {
         let belowTier = preselection.flatMap { SetupProfile.named($0)?.recommendedMemory }
             .map { hardware.installed < $0 } ?? false
         if belowTier {
-            write("Mei recommends 32 GB or more for Majorana. On a 16 GB Mac, try Gemma.")
+            let model = preselection == GlimmerProfile.name ? "Glimmer" : "Majorana"
+            write("Mei recommends 32 GB or more for \(model). On a 16 GB Mac, try Gemma.")
         }
         guard !choices.isEmpty else {
             write(hardware.installed >= (16 << 30)
@@ -158,28 +163,37 @@ public enum MeiSetup {
             }
             let directory = artifact.destination(in: modelCache)
             let modelURL = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-            let marker = profile.name == Majorana.name ? Majorana.marker(in: modelURL) : "config.json"
+            let isGlimmer = profile.name == GlimmerProfile.name
+            let isMajorana = profile.name == Majorana.name
+            let marker = isGlimmer ? GlimmerProfile.target : (isMajorana ? Majorana.marker(in: modelURL) : "config.json")
             guard FileManager.default.isReadableFile(atPath: modelURL.appendingPathComponent(marker).path) else {
                 write("To install this model, run mei pull \(profile.name), then run mei setup again.")
                 return
             }
-            let isMajorana = profile.name == Majorana.name
-            let ready = isMajorana ? Majorana.hasSetupFiles(modelURL) : profile.recognizes(modelURL)
+            let glimmerCheckpoint = isGlimmer ? GlimmerProfile.checkpoint(in: modelURL) : nil
+            let ready = isGlimmer ? glimmerCheckpoint != nil :
+                (isMajorana ? Majorana.hasSetupFiles(modelURL) : profile.recognizes(modelURL))
             guard ready else {
                 write("The files at \(directory) differ from the qualified checkpoint. Install it with mei pull \(profile.name) and run setup again.")
                 return
             }
-            guard let checkpoint = isMajorana ? Majorana.checkpoint(in: modelURL) : (try? PrefixCacheNamespace.fingerprint(modelURL)) else {
+            if isGlimmer, !glimmerBackendAvailable() {
+                write(GlimmerProfile.backendRequirement)
+                return
+            }
+            guard let checkpoint = isGlimmer ? glimmerCheckpoint :
+                (isMajorana ? Majorana.checkpoint(in: modelURL) : (try? PrefixCacheNamespace.fingerprint(modelURL))) else {
                 write("Mei couldn’t verify the installed checkpoint at \(directory). Setup needs a complete, flat bundle on a local APFS volume.")
                 return
             }
-            let baseline = try ServerConfig.parse(arguments: ["--model", profile.name],
-                recommendedWorkingSetBytes: hardware.workingSet, modelCache: modelCache,
-                useSavedConfig: false)
+            let baselineContext = isGlimmer ? GlimmerProfile.context :
+                try ServerConfig.parse(arguments: ["--model", profile.name],
+                    recommendedWorkingSetBytes: hardware.workingSet, modelCache: modelCache,
+                    useSavedConfig: false).contextCap
             // Automatic admission resamples memory for each request. Saving today's
             // smaller window here would prevent recovery when other apps quit.
             let automatic = isMajorana
-            let ceiling = min(automatic ? profile.context : window.context, baseline.contextCap)
+            let ceiling = min(automatic ? profile.context : window.context, baselineContext)
             guard ceiling >= 2 else { throw ConfigError.invalidValue("the model has no usable prompt and reply window") }
 
             write("What will you mostly use Mei for?")
@@ -204,6 +218,7 @@ public enum MeiSetup {
             }
             if !equivalent.isEmpty { write("These settings also match \(equivalent.map(\.title).joined(separator: ", ")).") }
             write("Client model ID: \(profile.name)")
+            if isGlimmer { write("DFlash2 is enabled. Glimmer serves through llama-server.") }
             if automatic {
                 if window.context < limits.context {
                     write("Based on available memory right now, plan for about \(window.context) tokens. Mei will save the larger maximum.")
@@ -216,12 +231,19 @@ public enum MeiSetup {
                 switch answer {
                 case "y", "yes":
                     if isMajorana { write("Checking the Majorana download…") }
+                    if isGlimmer { write("Checking the Glimmer model and DFlash2 drafter…") }
                     try SavedServerConfig.save(model: profile.name,
                         selection: .init(usage: usage, context: limits.context, reply: limits.reply,
                                          checkpoint: checkpoint, automaticContext: automatic ? true : nil),
                         to: configURL) {
                             let current = URL(fileURLWithPath: directory).resolvingSymlinksInPath()
-                            if isMajorana {
+                            if isGlimmer {
+                                guard GlimmerProfile.checkpoint(in: current) == checkpoint,
+                                      GlimmerProfile.recognizes(current),
+                                      GlimmerProfile.checkpoint(in: current) == checkpoint else {
+                                    throw ConfigError.invalidValue("Glimmer verification failed. Run mei pull \(profile.name) and run setup again.")
+                                }
+                            } else if isMajorana {
                                 guard Majorana.checkpoint(in: current) == checkpoint,
                                       Majorana.recognizes(current) else {
                                     throw ConfigError.invalidValue("Majorana verification failed. Check the model files at \(directory) and run mei setup again.")

@@ -17,7 +17,7 @@ func mapped(_ path: String, length: Int = Majorana.length, digest: String = Majo
   let size = try file.seekToEnd()
   try require(size == length, "unexpected Majorana 1 file length")
   try file.seek(toOffset: 0)
-  try require(try Majorana.checksum(file) == digest, "Majorana 1 checksum mismatch")
+  try require(try ModelArtifactCheck.checksum(file) == digest, "Majorana 1 checksum mismatch")
   guard let p = mmap(nil, Int(size), PROT_READ, MAP_PRIVATE, file.fileDescriptor, 0),
     p != MAP_FAILED
   else { throw Invalid("read-only mmap failed") }
