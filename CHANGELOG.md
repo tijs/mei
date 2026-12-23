@@ -2,6 +2,14 @@
 
 All notable changes to Mei are documented here.
 
+## [1.3.0] - 2026-12-23
+
+- [Muse Glimmer 1.5 IQ3 in setup](docs/RELEASE-1.3.0.md). The new text
+  profile enables low reasoning effort and DFlash2 by default through
+  llama.cpp on Metal. On a 32 GiB M1 Max, DFlash2 raised decode throughput
+  from about 13 to 17 tokens per second on two coding prompts. Glimmer
+  passed all four Pi Coding v2 tasks with the tested configuration.
+
 ## [1.2.11] - 2026-12-20
 
 - Majorana combines adjacent expert transforms and activation in one Metal
