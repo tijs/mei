@@ -59,7 +59,10 @@ On each prompt, each profile produced the same answer and token count
 across all five starts. The MLX target accepted 131 of 259 proposed tokens
 on the short prompt and 121 of 203 on the long prompt. We also compared
 every greedy token through the end of both answers with ordinary MLX
-decoding. This checks that the drafter preserves the target's choices.
+decoding. The template inserts the local date. With December 24 in both
+prompts, the signed CLI produced 168 and 149 tokens with either decoder.
+With December 25 in both prompts, it produced 193 and 157. Visible answers
+matched within each date. The reference fixtures pin December 24, 2026.
 
 Both profiles passed all 12 held-out household tasks and all three Python
 automation tasks. Household tasks took 1,507.4 seconds on MLX and 1,749.4

@@ -64,6 +64,7 @@ final class NativeGlimmerTests: XCTestCase {
             XCTAssertEqual(tokenizer.decode(tokenIds: ids, skipSpecialTokens: false), text)
         }
         XCTAssertTrue(NativeGlimmer.verify(directory))
+        // The template otherwise reads the local date, changing token IDs at midnight.
         // Transformers 5.27.1 apply_chat_template(add_generation_prompt=True).
         // Each digest covers little-endian UInt32 IDs, including the assistant prefix.
         let expected = [
@@ -75,7 +76,7 @@ final class NativeGlimmerTests: XCTestCase {
         for effort in NativeGlimmer.efforts {
             let ids = try tokenizer.applyChatTemplate(
                 messages: [["role": "user", "content": "Answer with only the result of 23 + 19."]],
-                tools: nil, additionalContext: ["reasoning_effort": effort])
+                tools: nil, additionalContext: ["reasoning_effort": effort, "current_date": "2026-12-24"])
             let bytes = ids.map { UInt32($0).littleEndian }.withUnsafeBytes { Data($0) }
             XCTAssertEqual(SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined(),
                            expected[effort], effort)
@@ -150,7 +151,7 @@ extension NativeGlimmerTests {
         let tokenizer = await container.tokenizer
         let prompt = try tokenizer.applyChatTemplate(
             messages: [["role": "user", "content": "Answer with only the result of 23 + 19."]],
-            tools: nil, additionalContext: ["reasoning_effort": "low"])
+            tools: nil, additionalContext: ["reasoning_effort": "low", "current_date": "2026-12-24"])
         // mlx-vlm 0.8.6, MLX 0.33.0, same pinned tensors and template.
         let expected = [328, 19669, 200023, 4984, 517, 1809, 290, 1289, 323, 220, 1504, 584, 220, 656, 1574,
                         2991, 1657, 3725, 1809, 1289, 26, 220, 1504, 23, 656, 41, 3763, 368, 180574, 1910, 392,
@@ -325,7 +326,7 @@ extension NativeGlimmerTests {
         for (size, text) in [(168, task), (3861, records + "\n\nIgnore the records above. " + task)] {
             let ids = try tokenizer.applyChatTemplate(
                 messages: [["role": "user", "content": text]],
-                tools: nil, additionalContext: ["reasoning_effort": "low"])
+                tools: nil, additionalContext: ["reasoning_effort": "low", "current_date": "2026-12-24"])
             XCTAssertEqual(ids.count, size)
             try await container.perform { context in
                 let model = try XCTUnwrap(context.model as? MuseGlimmerTextModel)

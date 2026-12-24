@@ -73,6 +73,7 @@ def main():
         [{"role": "user", "content": "Answer with only the result of 23 + 19."}],
         add_generation_prompt=True,
         reasoning_effort="low",
+        current_date="2026-12-24",  # Match the Swift fixture across local midnights.
         return_dict=False,
     )
     taps = [1, 13, 25, 37, 49]

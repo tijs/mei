@@ -2,7 +2,7 @@
 
 All notable changes to Mei are documented here.
 
-## [1.4.0] - 2026-12-24
+## [1.4.0] - 2026-12-25
 
 - [Native Muse Glimmer 1.5](docs/RELEASE-1.4.0.md) runs in Swift and MLX with
   mixed 3.61-bit weights, DFlash2, streaming, tools and optional image input.
