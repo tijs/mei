@@ -167,9 +167,11 @@ extension NativeGlimmerTests {
             let reference = try JSONDecoder().decode([[Float]].self, from: Data(contentsOf: fixture))
             XCTAssertEqual(reference.count, ids.count)
             let split = model.newCache()
-            _ = model(MLXArray(Array(prompt.dropLast())).expandedDimensions(axis: 0), cache: split)
-            MLX.eval(split)
-            let result = model(MLXArray([try XCTUnwrap(prompt.last)]).reshaped(1, 1), cache: split, captureLayerIDs: Set(ids))
+            let result = try MuseGlimmerTextModel.$fastPrompt.withValue(true) {
+                _ = model(MLXArray(Array(prompt.dropLast())).expandedDimensions(axis: 0), cache: split)
+                MLX.eval(split)
+                return model(MLXArray([try XCTUnwrap(prompt.last)]).reshaped(1, 1), cache: split, captureLayerIDs: Set(ids))
+            }
             for (id, values) in zip(ids, reference) {
                 let tap = try XCTUnwrap(result.capturedHiddenStates[id])
                 let channels = tap[0, 0].asType(.float32).asArray(Float.self)
