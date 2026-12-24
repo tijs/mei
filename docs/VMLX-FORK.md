@@ -15,6 +15,20 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Mei 1.4.0 dependency provenance
+
+Mei pins [vMLX d7240760](https://github.com/tijs/vmlx-swift/commit/d72407609f2e59073c9f1ee997eaff2d24ee382d).
+It combines the upstream changes through #901 with native Glimmer 1.5,
+active SSD KV spill, bounded prompt snapshots, serialized paged cache reads,
+processor validation before loading weights and Inkling tool streaming.
+The text-only Inkling target skips the unused vision tower and draft model.
+
+The MLX submodule keeps the released [c1bbd0c7](https://github.com/tijs/mlx/commit/c1bbd0c7d362b566ceb291de061c64918149ca88).
+That revision includes upstream 4394aed0 plus three Mei commits for Metal
+buffer reuse, attention and expert projections. The SwiftPM graph selects
+Swift Crypto 4.5.2 and Swift Syntax 600.0.1 to satisfy the fork's constraints.
+The other package revisions are unchanged from 1.3.0.
+
 ## Mei 1.2.10 dependency provenance
 
 Mei 1.2.10 pins [vMLX `766170d135334391a30e739e700c6d9b45a98142`](https://github.com/tijs/vmlx-swift/commit/766170d135334391a30e739e700c6d9b45a98142), a backport of [the ByteFallback streaming fix](https://github.com/osaurus-ai/vmlx-swift/pull/890) onto the 1.2.9 pin `802f7395`. The transitive package selections and MLX and mlx-c submodule revisions are unchanged.

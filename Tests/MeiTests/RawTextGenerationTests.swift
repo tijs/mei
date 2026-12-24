@@ -22,8 +22,8 @@ struct RawTextGenerationTests {
         var handler = TextToolTokenLoopHandler(
             tokenizer: Pieces(pieces: pieces), format: .json,
             reasoningParser: ReasoningParser.forPrompt(stampName: "qwen3", promptTail: nil),
-            stopStringMatcher: StopStringMatcher(stopStrings: stops), parseChatMarkup: !raw,
-            structuredOutput: structured)
+            stopStringMatcher: StopStringMatcher(stopStrings: stops),
+            structuredOutput: structured, parseChatMarkup: !raw)
         var text = ""
         var reasoning = ""
         let emit: (sending Generation) -> AsyncStream<Generation>.Continuation.YieldResult = { event in

@@ -1,8 +1,22 @@
 import Foundation
+import MLXLLM
 import XCTest
 @testable import MeiCore
 
 final class InklingSupportTests: XCTestCase {
+    func testInklingTextTargetSelectionIsScopedToLoad() throws {
+        let data = Data(#"{"model_type":"inkling2_loop","vision_config":{},"mtp_config":{}}"#.utf8)
+        func decode() throws -> Inkling2LoopConfiguration {
+            try JSONDecoder().decode(Inkling2LoopConfiguration.self, from: data)
+        }
+        let original = try decode().vision != nil
+        try Inkling2LoopConfiguration.$textTargetOnly.withValue(true) {
+            XCTAssertNil(try decode().vision)
+        }
+        XCTAssertEqual(try decode().vision != nil, original)
+        XCTAssertFalse(Inkling2LoopConfiguration.textTargetOnly)
+    }
+
     private func config() throws -> ServerConfig {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)

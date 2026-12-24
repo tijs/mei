@@ -378,14 +378,16 @@ public actor Engine {
                     from: directory, using: loader, configuration: modelConfiguration,
                     loadConfiguration: config.modelLoadConfiguration, factory: VLMModelFactory.shared)
             }
-            return try await NativeGlimmer.$textOnly.withValue(config.isNativeGlimmer) {
-                try await loadModelContainer(
-                    from: directory,
-                    using: loader,
-                    configuration: modelConfiguration,
-                    loadConfiguration: config.modelLoadConfiguration,
-                    factory: profile.name == GemmaProfile.name || config.isNativeGlimmer ? LLMModelFactory.shared : nil
-                )
+            return try await Inkling2LoopConfiguration.$textTargetOnly.withValue(config.isInklingMini) {
+                return try await NativeGlimmer.$textOnly.withValue(config.isNativeGlimmer) {
+                    try await loadModelContainer(
+                        from: directory,
+                        using: loader,
+                        configuration: modelConfiguration,
+                        loadConfiguration: config.modelLoadConfiguration,
+                        factory: profile.name == GemmaProfile.name || config.isNativeGlimmer ? LLMModelFactory.shared : nil
+                    )
+                }
             }
         }
         let environment = ProcessInfo.processInfo.environment

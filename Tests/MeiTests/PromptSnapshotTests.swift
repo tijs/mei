@@ -134,7 +134,7 @@ final class PromptSnapshotTests: XCTestCase {
             diskIndexBusyTimeoutMs: 100,
             promptSnapshotStoreAdmission: { cache in
                 CacheStoreBudget.canStore(cacheBytes: CacheStoreBudget.cacheBytes(cache),
-                    activeBytes: 0, budgetBytes: 1 << 30, hostPressureLevel: pressure)
+                    activeBytes: 0, budgetBytes: 1 << 30, hostVMPressureLevel: Int32(pressure))
             })
     }
     private func input(_ count: Int = 8, prefixes: [Int] = [], stable: [Int] = [],

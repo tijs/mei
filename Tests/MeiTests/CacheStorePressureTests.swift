@@ -7,31 +7,31 @@ final class CacheStorePressureTests: XCTestCase {
     private let gib = 1 << 30
 
     func testWarningAndCriticalVetoDespiteApparentProcessHeadroom() {
-        for level in [2, 4] {
+        for level: Int32 in [2, 4] {
             XCTAssertFalse(CacheStoreBudget.canStore(
                 cacheBytes: gib,
                 activeBytes: 2 * gib,
                 budgetBytes: 32 * gib,
                 policy: .safeAuto,
-                hostPressureLevel: level),
+                hostVMPressureLevel: level),
                 "Optional copies must stop even when process-only accounting reports headroom")
         }
     }
 
     func testNormalOrUnavailablePressurePreservesByteBudget() {
-        for level: Int? in [1, nil] {
+        for level: Int32? in [1, nil] {
             XCTAssertTrue(CacheStoreBudget.canStore(
                 cacheBytes: gib,
                 activeBytes: 2 * gib,
                 budgetBytes: 32 * gib,
                 policy: .safeAuto,
-                hostPressureLevel: level))
+                hostVMPressureLevel: level))
             XCTAssertFalse(CacheStoreBudget.canStore(
                 cacheBytes: gib,
                 activeBytes: 31 * gib,
                 budgetBytes: 32 * gib,
                 policy: .safeAuto,
-                hostPressureLevel: level))
+                hostVMPressureLevel: level))
         }
     }
 
@@ -40,16 +40,16 @@ final class CacheStorePressureTests: XCTestCase {
             cacheBytes: 1,
             activeBytes: 0,
             budgetBytes: nil,
-            hostPressureLevel: 2))
+            hostVMPressureLevel: 2))
     }
 
     func testEmptyCacheNeedsNoMaterializationEvenUnderPressure() {
-        for level in [2, 4] {
+        for level: Int32 in [2, 4] {
             XCTAssertTrue(CacheStoreBudget.canStore(
                 cacheBytes: 0,
                 activeBytes: 33 * gib,
                 budgetBytes: 32 * gib,
-                hostPressureLevel: level))
+                hostVMPressureLevel: level))
         }
     }
 
@@ -66,6 +66,6 @@ final class CacheStorePressureTests: XCTestCase {
             activeBytes: active,
             budgetBytes: 32 * gib,
             policy: .safeAuto,
-            hostPressureLevel: 1))
+            hostVMPressureLevel: 1))
     }
 }
