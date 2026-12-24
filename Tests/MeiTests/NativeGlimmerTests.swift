@@ -299,3 +299,59 @@ extension NativeGlimmerTests {
         XCTAssertEqual(config.servedModelID, NativeGlimmer.name)
     }
 }
+
+extension NativeGlimmerTests {
+    func testRealCodingVerificationMatchesOrdinaryTokens() async throws {
+        guard let path = ProcessInfo.processInfo.environment["MEI_GLIMMER_PARITY"] else {
+            throw XCTSkip("Set MEI_GLIMMER_PARITY only with exclusive inference access")
+        }
+        let directory = URL(fileURLWithPath: path)
+        guard NativeGlimmer.verify(directory) else { return XCTFail("Invalid reference weights") }
+        let config = try ServerConfig.parse(arguments: ["--model-dir", path],
+                                             recommendedWorkingSetBytes: nil, useSavedConfig: false)
+        let container = try await NativeGlimmer.$textOnly.withValue(true) {
+            try await loadModelContainer(from: directory, using: GlimmerTokenizerLoader(base: #huggingFaceTokenizerLoader()),
+                configuration: ModelConfiguration(directory: directory),
+                loadConfiguration: config.modelLoadConfiguration, factory: LLMModelFactory.shared)
+        }
+        let task = "Write only a short Python function named merge_intervals that merges overlapping integer intervals."
+        let records = (0..<295).map { i in
+            let state = i.isMultiple(of: 2) ? "closed" : "open"
+            return String(format: "record %04d (state=%@, batch=%d)", i, state, i % 7)
+        }.joined(separator: "\n")
+        let tokenizer = await container.tokenizer
+        for (size, text) in [(168, task), (3861, records + "\n\nIgnore the records above. " + task)] {
+            let ids = try tokenizer.applyChatTemplate(
+                messages: [["role": "user", "content": text]],
+                tools: nil, additionalContext: ["reasoning_effort": "low"])
+            XCTAssertEqual(ids.count, size)
+            try await container.perform { context in
+                let model = try XCTUnwrap(context.model as? MuseGlimmerTextModel)
+                let draft = try XCTUnwrap(NativeGlimmer.loadDraft(beside: directory))
+                let input = LMInput(tokens: MLXArray(ids), tokenIds: ids)
+                var parameters = GenerateParameters(maxTokens: 384, temperature: 0)
+                parameters.prefillStepSize = 512
+                let cache = try XCTUnwrap(makeSoloTargetCache(target: model, parameters: parameters))
+                var ordinary = try MuseGlimmerTextModel.$fastPrompt.withValue(true) {
+                    try TokenIterator(input: input, model: model, cache: cache, parameters: parameters)
+                }
+                var expected = [Int]()
+                while let token = ordinary.next() {
+                    expected.append(token)
+                    if token == 200008 { break }
+                }
+                XCTAssertEqual(expected.last, 200008)
+                var verified = try MuseGlimmerTextModel.$fastPrompt.withValue(true) {
+                    try XCTUnwrap(makeDFlash2Iterator(input: input, target: model, drafter: draft,
+                                                      blockSize: 8, parameters: parameters))
+                }
+                for (step, want) in expected.enumerated() {
+                    let actual = try XCTUnwrap(verified.next())
+                    guard actual == want else {
+                        return XCTFail("Prompt \(size), step \(step): expected \(want), got \(actual)")
+                    }
+                }
+            }
+        }
+    }
+}

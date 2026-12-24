@@ -934,15 +934,26 @@ public actor Engine {
                }) {
                 iterator = speculative
             } else {
-                iterator = try TokenIterator(
-                    input: routed,
-                    model: model,
-                    cache: cache,
-                    parameters: parameters,
-                    cacheCoordinator: coordinator,
-                    prefillProgressHandler: observe,
-                    additionalProcessor: processor,
-                    activeSpillPrefixCache: spillPrefixCache)
+                // The ordinary text fallback must use the same prompt arithmetic
+                // and sliding-window layout as its speculative counterpart.
+                let solo = config.isNativeGlimmer && !raw && processor == nil
+                    && structuredPlan == nil && coordinator == nil && spilledCache == nil
+                    && model is MuseGlimmerTextModel
+                if solo, let target = model as? MuseGlimmerTextModel,
+                   let aligned = makeSoloTargetCache(target: target, parameters: parameters) {
+                    cache = aligned
+                }
+                iterator = try MuseGlimmerTextModel.$fastPrompt.withValue(solo) {
+                    try TokenIterator(
+                        input: routed,
+                        model: model,
+                        cache: cache,
+                        parameters: parameters,
+                        cacheCoordinator: coordinator,
+                        prefillProgressHandler: observe,
+                        additionalProcessor: processor,
+                        activeSpillPrefixCache: spillPrefixCache)
+                }
             }
         } catch {
             throw spillPreparationError(error, placement: placement)
