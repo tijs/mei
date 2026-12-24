@@ -9,30 +9,40 @@ Run `mei setup` to see which models fit your Mac right now. Mei saves your choic
 | Groot | 32 GB | Local assistants and tool workflows with room for other apps | `groot-19b-a3b-text` |
 | Inkling 2 Mini | 32 GB | Writing and tool calls with the [vocabulary Q4 bundle](INKLING.md) | `inkling-2-mini-mei-q4` |
 | Qwen4 | 32 GB | Reasoning and code with an SSD-backed lookup table | `qwen4-35b-a3b-text` |
-| Muse Glimmer 1.5 IQ3 | 32 GB | Coding and tools with DFlash2 | `muse-glimmer-1.5-iq3` |
+| Muse Glimmer 1.5 MLX | 32 GB | Coding and tools | `muse-glimmer-1.5-mlx` |
 
 For strict JSON schemas, use Gemma, Groot or Qwen4. See [the comparison](https://mei.computer/#benchmarks) for task results and sample animations.
 
 Use `mei pull <profile> --dry-run` to inspect the exact download. The [model manifest](../configs/model-lineup.json) lists pinned revisions. A local `--model-dir` must contain one of the supported bundles. If an earlier saved model is unavailable, run `mei setup` to select a replacement. Existing downloads stay on disk.
 
-## Muse Glimmer 1.5 IQ3
+## Muse Glimmer 1.5 MLX
 
-Glimmer uses the Magnitude IQ3_XXS text GGUF and the matching Meta INT4
-DFlash2 drafter. Together they download about 12.3 GiB. Put a Metal build of
-`llama-server` on PATH. The profile was tested with
-[llama.cpp b13660](https://github.com/ggml-org/llama.cpp/releases/tag/b13660).
+Mei loads [mixed 3.61-bit weights](https://huggingface.co/precisit/Muse-Glimmer-1.5-30B-MLX-Mixed-3.61bpw)
+and a [4-bit DFlash2 drafter](https://huggingface.co/kaisers/Muse-Glimmer-1.5-30B-DFlash2-MLX-4bit)
+with Swift and MLX. Together they need about 15.2 GB of disk space. By default
+Mei skips the vision tower. The target checks every proposed token and can
+run alone if the sibling draft directory is missing or fails verification.
 
 ```sh
-mei pull muse-glimmer-1.5-iq3
-mei setup --model muse-glimmer-1.5-iq3
+mei pull muse-glimmer-1.5-mlx
+mei setup --model muse-glimmer-1.5-mlx
 mei
 ```
 
 Choose **Coding and tools** for a 16,384-token window including a 4,096-token
-reply allowance. The profile uses low reasoning effort and enables DFlash2
-with up to eight draft tokens. It serves one slot on loopback. Use
-`muse-glimmer-1.5-iq3` with Chat Completions, including streaming and tools.
-`/health` and `/v1/models` are available through llama-server.
+reply allowance. The profile defaults to low reasoning effort. You can also
+request medium, high or xhigh. It serves one request at a time.
+
+For images, start the saved profile with `mei --glimmer-vision`. This loads
+the vision tower and uses ordinary decoding. Send up to two PNG or JPEG
+data URLs in user `image_url` parts per request. Remote URLs and local file
+paths are rejected. Each encoded URL must fit within 12 MiB. Images are
+limited to 8,192 pixels per side, 16 megapixels and a 100:1 aspect ratio,
+then resized to fit within 1,024 pixels per side.
+
+The previous IQ3 download cannot supply the MLX weights. Setup preserves it
+and changes the saved default only when you confirm. Update your client to
+use `muse-glimmer-1.5-mlx`, or specify your own ID with `--served-model-id`.
 
 ## Majorana 1
 

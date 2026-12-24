@@ -2,6 +2,17 @@
 
 All notable changes to Mei are documented here.
 
+## [1.4.0] - 2026-12-24
+
+- [Native Muse Glimmer 1.5](docs/RELEASE-1.4.0.md) runs in Swift and MLX with
+  mixed 3.61-bit weights, DFlash2, streaming, tools and optional image input.
+  The external server and `mei gguf` command have been removed.
+- On a 32 GiB M1 Max, median time to a complete coding answer fell from
+  19.87 to 10.65 seconds for 168 input tokens and from 47.69 to 43.37 seconds
+  for 3,861. Both profiles passed all four Pi Coding v2 tasks.
+- To switch from IQ3, run `mei pull muse-glimmer-1.5-mlx` and
+  `mei setup --model muse-glimmer-1.5-mlx`. Your old download stays in place.
+
 ## [1.3.0] - 2026-12-23
 
 - [Muse Glimmer 1.5 IQ3 in setup](docs/RELEASE-1.3.0.md). The new text

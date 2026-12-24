@@ -27,7 +27,6 @@ struct MeiMain {
 
     static func main() async {
         let args = Array(CommandLine.arguments.dropFirst())
-        if args.first == "gguf" { GGUFCommand.run(Array(args.dropFirst())) }
         if args.contains("--version") {
             print("mei \(ServerConfig.version)")
             return
@@ -61,9 +60,6 @@ struct MeiMain {
         }
         let parsed: ResolvedServingPlan
         do {
-            if let glimmer = try GlimmerProfile.launchArguments(args) {
-                GGUFCommand.launch(glimmer)
-            }
             parsed = try ResolvedServingPlan.parse(arguments: args)
         } catch {
             FileHandle.standardError.write(Data("mei: \(error.localizedDescription)\n\n\(ServerConfig.usage)\n".utf8))

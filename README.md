@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.3.0](https://github.com/tijs/mei/releases/tag/v1.3.0) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.4.0](https://github.com/tijs/mei/releases/tag/v1.4.0) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 ## What you need
@@ -29,7 +29,7 @@ See the [changelog](CHANGELOG.md) for recent releases.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.3.0 installer](https://github.com/tijs/mei/releases/download/v1.3.0/mei-1.3.0-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.4.0 installer](https://github.com/tijs/mei/releases/download/v1.4.0/mei-1.4.0-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).
@@ -133,18 +133,16 @@ Run `mei setup` to see which models fit your Mac. All profiles take text input. 
 | Groot 19B-A3B | 32 GB | Local assistants and tool workflows | `groot-19b-a3b-text` |
 | Inkling 2 Mini vocabulary Q4 | 32 GB | Writing and tool calls | `inkling-2-mini-mei-q4` |
 | Qwen4 35B-A3B JANGHT3.0 | 32 GB | Reasoning and code | `qwen4-35b-a3b-text` |
-| Muse Glimmer 1.5 IQ3 | 32 GB | Coding and tool workflows with DFlash2 | `muse-glimmer-1.5-iq3` |
+| Muse Glimmer 1.5 MLX | 32 GB | Coding and tool workflows | `muse-glimmer-1.5-mlx` |
 
 Use the same profile with `mei pull <profile>` and `mei setup --model <profile>`.
 Setup shows the model ID, context window and reply allowance for your client.
 To run a downloaded model directly, use `mei --model <profile>`.
 
-For Glimmer, put a Metal build of `llama-server` on your PATH. Mei tested
-[llama.cpp b13660](https://github.com/ggml-org/llama.cpp/releases/tag/b13660).
-`mei pull muse-glimmer-1.5-iq3` fetches and verifies both the model and the
-drafter. Pick **Coding and tools** in `mei setup` for the tested 16K context
-and 4,096-token reply budget. DFlash2 is enabled when you start the profile.
-Use `/health` and `/v1/models` to check this backend.
+Glimmer runs in Mei using Swift and MLX. If you have the older IQ3 profile,
+install the new weights with `mei pull muse-glimmer-1.5-mlx`, then run
+`mei setup --model muse-glimmer-1.5-mlx`. Your old download stays in place.
+Update the model ID in your client after switching.
 
 For a 16 GB Mac, start with Gemma. Majorana is a compressed Inkling 2 Mini
 alternative for reasoning. Mei needs 9 GiB of available memory to start

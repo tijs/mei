@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/tijs/vmlx-swift.git",
-                 revision: "766170d135334391a30e739e700c6d9b45a98142"),
+                 revision: "a3e0d2d8ee3d8be0a1ffe6b3e5ff55a72d3f0aae"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.65.0"),
     ],
     targets: [
@@ -21,6 +21,7 @@ let package = Package(
             dependencies: [
                 .product(name: "MLXNN", package: "vmlx-swift"),
                 .product(name: "VMLX", package: "vmlx-swift"),
+                .product(name: "MLXVLM", package: "vmlx-swift"),
                 .product(name: "MLX", package: "vmlx-swift"),
                 .product(name: "MLXLMCommon", package: "vmlx-swift"),
                 .product(name: "MLXLLM", package: "vmlx-swift"),
@@ -53,7 +54,7 @@ let package = Package(
                 .product(name: "NIOEmbedded", package: "swift-nio"),
                 .product(name: "NIOHTTP1", package: "swift-nio"),
             ],
-            exclude: ["Fixtures/AutomaticModelSettings"]
+            exclude: ["Fixtures/AutomaticModelSettings", "Fixtures/Glimmer"]
         ),
     ]
 )

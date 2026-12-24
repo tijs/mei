@@ -40,11 +40,12 @@ struct SetupProfile {
              memoryTier: 16 << 30, context: ContextProfile.majorana.autoLimit, measuredFootprint: 10 << 30,
              shorter: .init(context: ContextProfile.majorana.fallback, footprint: 9 << 30),
              recommendedMemory: 32 << 30),
-        Self(name: GlimmerProfile.name,
-             description: "Text only. For coding and tools. Uses llama-server with the matching DFlash2 drafter.",
-             memoryTier: GlimmerProfile.memory, context: GlimmerProfile.context,
-             measuredFootprint: GlimmerProfile.footprint, recommendedMemory: GlimmerProfile.memory),
+        nativeGlimmer,
     ]
+
+    static let nativeGlimmer = Self(name: NativeGlimmer.name,
+        description: "Native MLX Glimmer 1.5 for coding and tools. Images are opt-in.",
+        memoryTier: 32 << 30, context: NativeGlimmer.context, measuredFootprint: 16 << 30)
 
     static func named(_ name: String) -> Self? {
         all.first { $0.name == name }
@@ -68,7 +69,7 @@ struct SetupProfile {
     }
 
     func recognizes(_ directory: URL) -> Bool {
-        if name == GlimmerProfile.name { return GlimmerProfile.recognizes(directory) }
+        if name == NativeGlimmer.name { return NativeGlimmer.verify(directory) }
         if name == Majorana.name { return Majorana.recognizes(directory) }
         if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.isComplete(directory: directory) }
         if name == GemmaProfile.name { return GemmaProfile.isComplete(directory: directory) }

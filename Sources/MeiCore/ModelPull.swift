@@ -20,7 +20,7 @@ public enum ModelPull {
         var includedFiles: [String] = []
 
         static func named(_ name: String) -> Self? {
-            if name == GlimmerProfile.name { return GlimmerProfile.artifact }
+            if name == NativeGlimmer.name { return NativeGlimmer.artifact }
             if name == Majorana.name { return Majorana.artifact }
             if name == GemmaProfile.name { return GemmaProfile.artifact }
             if name == Qwen4JANGHTProfile.name { return Qwen4JANGHTProfile.artifact }
@@ -44,8 +44,8 @@ public enum ModelPull {
             let required: [String: Int]
             let shards: [String: Int]
             switch name {
-            case GlimmerProfile.name:
-                return GlimmerProfile.checkpoint(in: directory) != nil
+            case NativeGlimmer.name:
+                return NativeGlimmer.hasPayload(directory)
             case ModelPull.inklingQ4Name:
                 required = ["tokenizer.json": 26_178_678, "tokenizer_config.json": 2_923,
                             "chat_template.jinja": 6_868, "generation_config.json": 98,
@@ -130,6 +130,10 @@ public enum ModelPull {
 
     public static func run(profileName: String, destination: String?,
                            dryRun: Bool = false) -> Int32 {
+        if profileName == NativeGlimmer.retiredName {
+            FileHandle.standardError.write(Data("mei: \(NativeGlimmer.migration)\n".utf8))
+            return 2
+        }
         guard let artifact = Artifact.named(profileName) else {
             FileHandle.standardError.write(Data((
                 "mei: '\(profileName)' is not a supported model. Known models: "
@@ -139,8 +143,10 @@ public enum ModelPull {
         let plan = Plan(artifact: artifact,
                         destination: destination ?? artifact.destination(in: modelCache))
         var downloads = [plan]
-        if artifact.name == GlimmerProfile.name {
-            downloads.append(Plan(artifact: GlimmerProfile.draftArtifact, destination: plan.destination))
+        if artifact.name == NativeGlimmer.name {
+            let target = URL(fileURLWithPath: plan.destination)
+            downloads.append(Plan(artifact: NativeGlimmer.draftArtifact,
+                                  destination: NativeGlimmer.draftDirectory(beside: target).path))
         }
         print("mei: \(artifact.name)")
         print("mei: repo \(artifact.repo) @ \(artifact.revision)")
@@ -151,7 +157,7 @@ public enum ModelPull {
             // Inspecting the plan must not cost a 19 GB download. Found by
             // running `mei pull` to check its output and watching it start one.
             print("mei: dry run — nothing downloaded")
-            if artifact.name == Majorana.name || artifact.name == GlimmerProfile.name { return 0 }
+            if artifact.name == Majorana.name { return 0 }
             switch ModelArtifactCheck.alignment(ofModelDirectory: plan.destination) {
             case .aligned: print("mei: destination already holds aligned weights")
             case .unaligned(let bad, let total):
@@ -160,7 +166,8 @@ public enum ModelPull {
             }
             return 0
         }
-        if conflictsWithMajorana(profile: artifact.name, directory: URL(fileURLWithPath: plan.destination)) {
+        if (artifact.name == NativeGlimmer.name && !downloads.allSatisfy(NativeGlimmer.canResume))
+            || conflictsWithMajorana(profile: artifact.name, directory: URL(fileURLWithPath: plan.destination)) {
             FileHandle.standardError.write(Data(
                 "mei: destination contains incompatible model files. Use --dest with a clean directory.\n".utf8))
             return 4
@@ -193,8 +200,12 @@ public enum ModelPull {
                 "mei: the download is incomplete or contains files from a different checkpoint; check \(directory.path) or retry with --dest in a clean directory\n".utf8))
             return 4
         }
-        if plan.artifact.name == GlimmerProfile.name {
-            print("mei: verified Glimmer and DFlash2 GGUF SHA-256")
+        if plan.artifact.name == NativeGlimmer.name {
+            guard NativeGlimmer.verifyDrafter(NativeGlimmer.draftDirectory(beside: directory)) else {
+                FileHandle.standardError.write(Data("mei: Glimmer drafter failed verification. Retry mei pull.\n".utf8))
+                return 4
+            }
+            print("mei: verified Glimmer MLX mixed weights and DFlash2 SHA-256")
             return 0
         }
         if plan.artifact.name == Majorana.name {

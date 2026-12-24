@@ -2,6 +2,7 @@ import Foundation
 import MLX
 import MLXLMCommon
 import MLXLLM
+import MLXVLM
 import MLXHuggingFace
 import VMLXTokenizers
 import os
@@ -227,6 +228,7 @@ public actor Engine {
     }
 
     private let container: ModelContainer
+    private let glimmerDrafter: DFlash2DraftModel?
     public nonisolated let config: ServerConfig
     private let usesQwen4Template: Bool
     private let logger = Logger(subsystem: "mei.engine", category: "engine")
@@ -270,8 +272,9 @@ public actor Engine {
     private init(
         container: ModelContainer, config: ServerConfig, loadMemory: Memory.Snapshot?,
         spillGeometry: ActiveKVSpillGeometry?, spillColdPageBudget: Int,
-        usePinnedTokenProbes: Bool
+        glimmerDrafter: DFlash2DraftModel? = nil, usePinnedTokenProbes: Bool
     ) {
+        self.glimmerDrafter = glimmerDrafter
         self.usePinnedTokenProbes = usePinnedTokenProbes
         let profile = config.isMajorana ? ContextProfile.majorana : ContextProfile.resolve(
             directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
@@ -326,18 +329,26 @@ public actor Engine {
         }
         // Majorana verifies the very file descriptor it maps, before any
         // packed offset reaches Metal. Other bundles use catalog recognition.
-        let selected = config.isMajorana ? SetupProfile.named(Majorana.name)
+        let selected = config.isNativeGlimmer ? SetupProfile.nativeGlimmer
+            : config.isMajorana ? SetupProfile.named(Majorana.name)
             : SetupProfile.all.first(where: { $0.recognizes(directory) })
         guard let profile = selected else {
             throw ConfigError.invalidValue("Unsupported or incomplete model bundle. Run mei setup to choose a supported model.")
         }
-        if profile.name == GemmaProfile.name, profile.window(on: .scan()) == nil {
-            throw ConfigError.invalidValue("there is too little available memory to start \(GemmaProfile.name). Close other apps and try again.")
+        if config.isNativeGlimmer && !NativeGlimmer.verify(directory) {
+            throw ConfigError.invalidValue("Glimmer MLX verification failed. Run mei pull \(NativeGlimmer.name).")
+        }
+        if (profile.name == GemmaProfile.name || config.isNativeGlimmer), profile.window(on: .scan()) == nil {
+            throw ConfigError.invalidValue("there is too little available memory to start \(profile.name). Close other apps and try again.")
         }
         var modelConfiguration = ModelConfiguration(directory: directory)
         if config.isInklingMini || config.isMajorana {
             modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .inkling2,
                 reasoningParserName: "inkling2")
+        }
+        if config.isNativeGlimmer {
+            modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .atem,
+                reasoningParserName: "muse_glimmer")
         }
         plan.applyRuntimeEnvironment()
         let verifiedInklingBundle = InklingSpillQualification.verifiedBundle(
@@ -362,13 +373,20 @@ public actor Engine {
                 return try await Majorana.container(directory, format: format, loader: loader,
                                                     configuration: modelConfiguration)
             }
-            return try await loadModelContainer(
-                from: directory,
-                using: loader,
-                configuration: modelConfiguration,
-                loadConfiguration: config.modelLoadConfiguration,
-                factory: profile.name == GemmaProfile.name ? LLMModelFactory.shared : nil
-            )
+            if config.glimmerVision {
+                return try await loadModelContainer(
+                    from: directory, using: loader, configuration: modelConfiguration,
+                    loadConfiguration: config.modelLoadConfiguration, factory: VLMModelFactory.shared)
+            }
+            return try await NativeGlimmer.$textOnly.withValue(config.isNativeGlimmer) {
+                try await loadModelContainer(
+                    from: directory,
+                    using: loader,
+                    configuration: modelConfiguration,
+                    loadConfiguration: config.modelLoadConfiguration,
+                    factory: profile.name == GemmaProfile.name || config.isNativeGlimmer ? LLMModelFactory.shared : nil
+                )
+            }
         }
         let environment = ProcessInfo.processInfo.environment
         if config.selectedQwen4JANGHTPreset, ProcessInfo.processInfo.physicalMemory >= 32 << 30,
@@ -461,10 +479,12 @@ public actor Engine {
         if spillColdPageBudget > 0 {
             print("mei: Inkling SSD decode will consider up to \(spillColdPageBudget) optional cold pages")
         }
+        let draft = config.isNativeGlimmer && !config.glimmerVision
+            ? NativeGlimmer.loadDraft(beside: directory) : nil
         return Engine(
             container: container, config: config, loadMemory: captureLoadMemorySnapshot(),
             spillGeometry: spillGeometry, spillColdPageBudget: spillColdPageBudget,
-            usePinnedTokenProbes: config.isGemma || config.selectedQwen4JANGHTPreset
+            glimmerDrafter: draft, usePinnedTokenProbes: config.isGemma || config.selectedQwen4JANGHTPreset
                 || (config.modelTuningWasDetected &&
                     config.modelTuning?.name == "groot-19b-a3b-text"))
     }
@@ -610,7 +630,7 @@ public actor Engine {
         // constrains the first sampled token to start a JSON value).
         let structuredPlan = try await makeStructuredPlan(for: request)
         let thinking = requestEnableThinking(request)
-        let (template, tokens, context) = try await prepareChatInput(
+        let (template, tokens, context, media) = try await prepareChatInput(
             messages: request.messages, containsUnsupportedContent: request.containsUnsupportedContent,
             tools: request.tools,
             enableThinking: thinking,
@@ -632,7 +652,7 @@ public actor Engine {
             print("mei: chat request tokens \(tokens.count)")
             fflush(stdout)
         }
-        let input = LMInput(
+        let input = media ?? LMInput(
             tokens: MLXArray(tokens).expandedDimensions(axis: 0), tokenIds: tokens,
             cachePrefixTokenCounts: prefixCounts,
             cacheStablePrefixTokenCounts: parameters.ssmAnchorBoundaries,
@@ -734,9 +754,12 @@ public actor Engine {
         toolChoice: MeiJSONValue?,
         structured: Bool = false
     ) async throws -> (template: [[String: any Sendable]], tokens: [Int],
-                       context: [String: any Sendable]?) {
-        guard !containsUnsupportedContent else {
+                       context: [String: any Sendable]?, media: LMInput?) {
+        guard !containsUnsupportedContent || config.glimmerVision else {
             throw RequestFieldError.invalidMessageContent("Mei accepts text content only")
+        }
+        if config.isNativeGlimmer, let reasoningEffort, !NativeGlimmer.efforts.contains(reasoningEffort) {
+            throw RequestFieldError.invalidReasoningEffort
         }
         let history = config.isInklingMini || config.isMajorana
             ? InklingSupport.orderedToolResults(messages) : messages
@@ -748,15 +771,36 @@ public actor Engine {
             // Structured requests force thinking off: no `reasoning_effort`
             // may re-enable a think prefill the JSON grammar cannot start
             // from, including the operator's server-side default.
-            reasoningEffort: MessageMapping.templateReasoningEffort(
+            reasoningEffort: config.isNativeGlimmer ? (reasoningEffort ?? config.reasoningEffort) :
+                MessageMapping.templateReasoningEffort(
                 reasoningEffort ?? config.reasoningEffort, enableThinking: thinking,
                 structured: structured,
                 qwen4: usesQwen4Template),
             toolChoice: toolChoice)
         let tokenizer = await container.tokenizer
+        // The Glimmer template ends at "<|start|>assistant". A JSON grammar
+        // forbids the model from sampling its recipient header, so supply
+        // the final channel before applying the grammar to the first token.
+        let finalHeader = config.isNativeGlimmer && structured
+            ? tokenizer.encode(text: " to=user<|message|>", addSpecialTokens: false) : []
+        if containsUnsupportedContent {
+            let input = try GlimmerImages.input(history, tools: templateTools, context: context)
+            let prepared = try await container.prepare(input: input)
+            guard let ids = prepared.text.tokenIds, prepared.image != nil else {
+                throw RequestFieldError.invalidMessageContent("Glimmer could not prepare the image")
+            }
+            if finalHeader.isEmpty { return (template, ids, context, prepared) }
+            let tokens = ids + finalHeader
+            let array = MLXArray(tokens).expandedDimensions(axis: 0)
+            let media = LMInput(
+                text: .init(tokens: array, mask: ones(like: array).asType(.int8), tokenIds: tokens),
+                image: prepared.image, mediaTokenIds: prepared.mediaTokenIds,
+                cacheScopeSalt: prepared.cacheScopeSalt)
+            return (template, tokens, context, media)
+        }
         let tokens = try tokenizer.applyChatTemplate(
-            messages: template, tools: templateTools, additionalContext: context)
-        return (template, tokens, context)
+            messages: template, tools: templateTools, additionalContext: context) + finalHeader
+        return (template, tokens, context, nil)
     }
 
     private var qwenCachePolicy = QwenCachePolicy()
@@ -841,7 +885,7 @@ public actor Engine {
                 processor = GemmaThinkingLimit(limit: limit)
             }
         }
-        let iterator: TokenIterator
+        let iterator: any TokenIteratorProtocol
         var gemmaRestore: Int?
         var extraPrefill = 0.0
         do {
@@ -865,21 +909,33 @@ public actor Engine {
                 processor = PromptPenaltyWindow.attach(
                     to: &parameters, tokens: tokens, constraint: processor)
             }
-            iterator = try TokenIterator(
-                input: routed,
-                model: model,
-                cache: cache,
-                parameters: parameters,
-                cacheCoordinator: coordinator,
-                prefillProgressHandler: { progress in
-                    if logProgress {
-                        print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
-                        fflush(stdout)
-                    }
-                    restoreBox.observe(progress)
-                },
-                additionalProcessor: processor,
-                activeSpillPrefixCache: spillPrefixCache)
+            let observe: @Sendable (PrefillProgress) -> Void = { progress in
+                if logProgress {
+                    print("mei: pp stage=\(progress.stage.rawValue) completed=\(progress.completedUnitCount) total=\(progress.totalUnitCount)")
+                    fflush(stdout)
+                }
+                restoreBox.observe(progress)
+            }
+            if config.isNativeGlimmer, !raw, processor == nil, structuredPlan == nil,
+               coordinator == nil, spilledCache == nil, let target = model as? MuseGlimmerTextModel,
+               let draft = glimmerDrafter,
+               let speculative = try MuseGlimmerTextModel.$fastPrompt.withValue(true, operation: {
+                   try makeDFlash2Iterator(
+                       input: routed, target: target, drafter: draft, blockSize: 8,
+                       parameters: parameters, prefillProgressHandler: observe)
+               }) {
+                iterator = speculative
+            } else {
+                iterator = try TokenIterator(
+                    input: routed,
+                    model: model,
+                    cache: cache,
+                    parameters: parameters,
+                    cacheCoordinator: coordinator,
+                    prefillProgressHandler: observe,
+                    additionalProcessor: processor,
+                    activeSpillPrefixCache: spillPrefixCache)
+            }
         } catch {
             throw spillPreparationError(error, placement: placement)
         }
@@ -890,7 +946,7 @@ public actor Engine {
             iterator: iterator,
             extraStopStrings: parameters.extraStopStrings,
             toolSchemas: MessageMapping.templateTools(tools),
-            parseChatMarkup: !raw)
+            parseChatMarkup: !raw && !(config.isNativeGlimmer && structuredPlan != nil))
 
         var run = GenerationRun()
         run.priority = grant.priority.rawValue
@@ -931,6 +987,10 @@ public actor Engine {
                     case .prefillProgress(let progress):
                         try emit?(.prefill(completed: progress.completedUnitCount, total: progress.totalUnitCount))
                     case .info(let terminal):
+                        if let draft = terminal.dflash2Stats {
+                            print("mei: DFlash2 verified=\(draft.verifyCalls) accepted=\(draft.acceptedTokens)/\(draft.draftedTokens) fallback=\(draft.autoregressiveFallbackTokens)")
+                            fflush(stdout)
+                        }
                         info = terminal
                         try Task.checkCancellation()
                         if let error = Self.terminalGenerationError(terminal, structuredPlan: structuredPlan,

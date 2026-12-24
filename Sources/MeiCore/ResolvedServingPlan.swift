@@ -12,6 +12,16 @@ public struct ResolvedServingPlan: Sendable {
 
     public init(requested: ServerConfig) throws {
         var config = requested
+        if NativeGlimmer.matchesConfig(URL(fileURLWithPath: config.modelDirectory)) {
+            if !config.isNativeGlimmer {
+                let defaults = ServerConfig(modelDirectory: config.modelDirectory, servedModelID: config.servedModelID)
+                if config.maxTokensDefault != defaults.maxTokensDefault { config.maxTokensExplicit = true }
+                try NativeGlimmer.configure(&config,
+                    explicitContext: !config.automaticContext || config.contextCap != defaults.contextCap,
+                    explicitStep: config.prefillStepSize != defaults.prefillStepSize)
+            }
+            try NativeGlimmer.validate(&config)
+        }
         if !config.isMajorana, Majorana.isBundle(URL(fileURLWithPath: config.modelDirectory)) {
             let explicit = !config.automaticContext || config.contextCap != ServerConfig.defaultContextCap
             if explicit { config.automaticContext = false }

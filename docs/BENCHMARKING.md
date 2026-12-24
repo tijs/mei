@@ -34,7 +34,6 @@ Standalone drivers live in `tools/` (authoritative copies; the
 | `tools/probe_long_context.py` | chunked-prefill survival at 30K/80K |
 | `tools/bench_mei.py` | full benchmark rows (short, tool, 45K-loaded fresh + reuse, 40K chat) with engine-reported tok/s, TTFT/prefill ms, allocator bytes; artifact-only output under `artifacts/` |
 | `tools/gguf_meta.py` | GGUF header + tensor-name reader (`--check-mtp` reports MTP/Next-N head via `nextn_predict_layers` and `blk.*.nextn.*` tensors; `--tensors [filter]` lists names; handles GGUF v2 vs v3 layout difference) |
-| `tools/llama_ceiling.py` | llama.cpp hardware-ceiling driver on port 8074; `--provenance-only` verifies the binary, GGUF header (arch, context >= 64K, MTP-head presence) and sha256 against the pinned official blob digest WITHOUT launching the server (safe under contention); a digest mismatch is FATAL |
 | `tools/convert_mlx_quant.py` | Mei-owned reproducible source→MLX quant wrapper (`mlx_lm.convert` 0.31.3), enforces a 20 GiB free-disk floor, writes `<name>.provenance.json` (schema v1) only after success, never claims UD/GGUF equivalence, `--dry-run` plans without downloading |
 | `tools/mei_disk_guard.py` | 20 GiB free-space floor before a server/measurement cycle starts; protects weights, artifacts, and recent-model caches from auto-cleanup |
 

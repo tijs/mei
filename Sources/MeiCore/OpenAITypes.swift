@@ -142,6 +142,7 @@ public struct APIMessage: Sendable {
     /// Parsed tool_calls entries: id, name, arguments (JSON object string).
     public var toolCalls: [APIToolCall]?
     public var reasoningContent: String?
+    var contentParts: [APIContentPart] = []
 
     public struct APIToolCall: Sendable {
         public var id: String?
@@ -173,6 +174,7 @@ public struct CompletionRequest: Sendable {
 
 enum APIContentPart: Sendable, Equatable, Decodable {
     case text(String)
+    case imageURL(String)
     case unsupported
 
     init(from decoder: Decoder) throws {
@@ -184,20 +186,27 @@ enum APIContentPart: Sendable, Equatable, Decodable {
         if (!part.contains(.type) || type == "text"),
            let text = try? part.decode(String.self, forKey: .text) {
             self = .text(text)
+        } else if type == "image_url",
+                  let image = try? part.nestedContainer(keyedBy: CodingKeys.self, forKey: .imageURL),
+                  let url = try? image.decode(String.self, forKey: .url) {
+            self = .imageURL(url)
         } else {
             self = .unsupported
         }
     }
 
     private enum CodingKeys: String, CodingKey {
-        case text, type
+        case text, type, url
+        case imageURL = "image_url"
     }
 }
 
 private struct FlexibleString: Decodable {
     let value: String?
     let parts: [APIContentPart]
-    var unsupported: Bool { parts.contains(.unsupported) }
+    var unsupported: Bool {
+        parts.contains { if case .text = $0 { return false }; return true }
+    }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
@@ -259,10 +268,12 @@ public enum RequestFieldError: LocalizedError, Sendable, Equatable {
     /// `mei_priority` was present but not one of the supported classes.
     case invalidPriority(String)
     case invalidMessageContent(String)
+    case invalidReasoningEffort
 
     public var errorDescription: String? {
         switch self {
         case .invalidMessageContent(let message): message
+        case .invalidReasoningEffort: "Glimmer expects low, medium, high or xhigh reasoning effort"
         case .invalidPriority(let raw):
             "invalid value for 'mei_priority': \(raw); expected \"interactive\" or \"background\""
         }
@@ -273,6 +284,7 @@ public enum RequestFieldError: LocalizedError, Sendable, Equatable {
         switch self {
         case .invalidPriority: "mei_priority"
         case .invalidMessageContent: "messages"
+        case .invalidReasoningEffort: "reasoning_effort"
         }
     }
 
@@ -281,6 +293,7 @@ public enum RequestFieldError: LocalizedError, Sendable, Equatable {
         switch self {
         case .invalidPriority: "invalid_priority"
         case .invalidMessageContent: "invalid_message_content"
+        case .invalidReasoningEffort: "invalid_reasoning_effort"
         }
     }
 }
@@ -388,7 +401,7 @@ extension ChatRequest {
                 content: message.content?.value,
                 toolCallID: message.toolCallID,
                 toolCalls: (toolCalls?.isEmpty == false) ? toolCalls : nil,
-                reasoningContent: message.reasoningContent
+                reasoningContent: message.reasoningContent, contentParts: message.content?.parts ?? []
             )
         }
         self.temperature = raw.temperature

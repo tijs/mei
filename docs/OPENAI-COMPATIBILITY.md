@@ -1,9 +1,13 @@
 # OpenAI-compatible Chat Completions
 
 
-Mei serves a single [supported text model](MODELS.md) at `http://127.0.0.1:8024/v1` by default. Change the bind address with `--host` and `--port`. The runtime uses [vmlx-swift at fdbdf166](https://github.com/tijs/vmlx-swift/tree/fdbdf1667469c4974ca7e5d129591eb57e87ddea).
+Mei serves one [supported model](MODELS.md) at `http://127.0.0.1:8024/v1` by default. Change the bind address with `--host` and `--port`. The [package lock](../Package.resolved) identifies the exact vmlx-swift revision.
 
-All four models support chat, streaming and tool calls. Gemma, Groot and Qwen4 also support JSON objects and strict JSON schemas. Inkling rejects structured output. Send text only. Image and audio parts cause an HTTP 400 response, including in mixed messages.
+All profiles support chat, streaming and tool calls. Gemma, Groot, Qwen4 and Glimmer accept JSON objects and strict JSON schemas. Inkling rejects structured output.
+
+Send text by default. When you launch Glimmer with `--glimmer-vision`, you can include up to two inline PNG or JPEG images in user messages. Use `{"type":"image_url","image_url":{"url":"data:image/png;base64,..."}}` alongside text parts. See [Glimmer image limits](MODELS.md#muse-glimmer-15-mlx). Mei rejects remote URLs and audio.
+
+Glimmer accepts `low` (default), `medium`, `high` and `xhigh` for `reasoning_effort`. For structured output Mei starts the reply in the final channel so that the JSON grammar applies from the first output token.
 
 The sections below describe the API contract and its test history. Version-specific evidence and source line numbers refer to the releases in which those checks were introduced.
 
@@ -398,7 +402,7 @@ Absent from the decoder → inert per the §3 unknown-field rule, unless noted:
   `user`, `safety_identifier`, `prompt_cache_key`, `prompt_cache_options`,
   `prompt_cache_retention`, `moderation`, `verbosity`.
 - Deprecated `function_call`/`functions`.
-- Image/audio `content` parts (§3).
+- Audio and remote image URLs. Inline image support requires Glimmer vision mode.
 
 Request-side validation that upstream performs but Mei does not (shipped):
 `temperature` not clamped to 0–2, `top_p` not clamped to 0–1, no stop-sequence

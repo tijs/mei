@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Read GGUF header/tensor metadata (arch, quant, MTP head, tensor names)
-without loading the model — validates llama.cpp compatibility and
-comparator hygiene (MTP/nextn heads) before any GPU use.
+without loading the model or starting an inference server.
 
 Usage:
   python3 tools/gguf_meta.py path.gguf
@@ -22,8 +21,7 @@ DEFAULT_KEYS = (
     "nextn_predict_layers,full_attention_interval,block_count,"
     "attention.head_count,attention.key_length,attention.value_length,"
 )
-SUPPORTED_ARCHS = ("qwen3", "qwen3moe", "qwen3next", "qwen3_hybrid",
-                   "qwen3moe_hybrid", "mamba", "qwen35", "qwen35moe", "gemma4")
+
 
 
 def _open_meta(path: Path):
@@ -154,9 +152,6 @@ def mtp_report(path: Path, meta: dict) -> None:
               f"nextn tensors={len(nextn)}, draft tensors={len(drafter)}", file=sys.stderr)
         for n in sorted(nextn + drafter)[:8]:
             print(f"    {n}", file=sys.stderr)
-        print("NOTE: an MTP/Next-N variant is NOT comparable to a no-MTP baseline "
-              "(e.g. organization/model-name). Run llama.cpp WITHOUT "
-              "--spec-type draft-mtp for a single-token decode path.", file=sys.stderr)
     else:
         print(f"MTP/Next-N head: none found for arch '{arch}' (nextn_predict_layers={npred})", file=sys.stderr)
 
@@ -171,12 +166,8 @@ def main() -> int:
                         help="report MTP/Next-N head presence (metadata + tensor names)")
     args = parser.parse_args()
     keys = [k.strip() for k in args.keys.split(",") if k.strip()]
-    meta = read_gguf_meta(args.path, keys)["metadata"]
-    print(json.dumps(read_gguf_meta(args.path, keys), indent=1))
-    arch = meta.get("general.architecture")
-    if arch and arch not in SUPPORTED_ARCHS:
-        print(f"NOTE: arch '{arch}' may need a recent llama.cpp build (10470+); "
-              "llama-server will fail loudly at load if unsupported.", file=sys.stderr)
+    result = read_gguf_meta(args.path, keys)
+    print(json.dumps(result, indent=1))
     if args.tensors is not None:
         names = read_tensor_names(args.path)
         filt = [n for n in names if args.tensors in n] if args.tensors else names
@@ -184,7 +175,7 @@ def main() -> int:
         for n in filt:
             print("  ", n)
     if args.check_mtp:
-        mtp_report(args.path, meta)
+        mtp_report(args.path, result["metadata"])
     return 0
 
 

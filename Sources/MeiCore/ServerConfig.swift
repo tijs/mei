@@ -5,12 +5,14 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.3.0"
+    public static let version = "1.4.0"
     public var modelDirectory: String
     public var servedModelID: String
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
     internal var majoranaFormat: Majorana.Format?
+    internal var isNativeGlimmer = false
+    internal var glimmerVision = false
     internal var isMajorana: Bool { majoranaFormat != nil }
     internal var isGemma = false
     /// Set when --served-model-id was omitted so startup can report the ID
@@ -349,6 +351,8 @@ public extension ServerConfig {
                 FileHandle.standardError.write(Data("mei: remove --gemma-thinking-limit. Gemma now reserves answer space automatically.\n".utf8))
             case "--enable-thinking":
                 config.enableThinking = try parseBool(flag, value())
+            case "--glimmer-vision":
+                config.glimmerVision = true
             case "--reasoning-effort":
                 config.reasoningEffort = try value()
             case "--max-cache-slot-tokens":
@@ -466,11 +470,11 @@ public extension ServerConfig {
             guard modelDirectory == nil else {
                 throw ConfigError.invalidValue("use either --model or --model-dir")
             }
+            if selectedModel == NativeGlimmer.retiredName {
+                throw ConfigError.invalidValue(NativeGlimmer.migration)
+            }
             guard let artifact = ModelPull.Artifact.named(selectedModel) else {
                 throw ConfigError.invalidValue("unknown model '\(selectedModel)'; run mei setup or choose from \(ModelPull.names.joined(separator: ", "))")
-            }
-            guard artifact.name != GlimmerProfile.name else {
-                throw ConfigError.invalidValue("Use the Mei CLI to serve Glimmer with llama-server.")
             }
             let directory = artifact.destination(in: modelCache ?? ModelPull.modelCache)
             let marker = artifact.name == Majorana.name ? Majorana.marker(in: URL(fileURLWithPath: directory)) : "config.json"
@@ -501,12 +505,20 @@ public extension ServerConfig {
         config.servedModelID = resolvedServedModelID
 
         let modelURL = URL(fileURLWithPath: modelDirectory)
+        if config.glimmerVision && !NativeGlimmer.matchesConfig(modelURL) {
+            throw ConfigError.invalidValue("--glimmer-vision requires the native Glimmer 1.5 bundle")
+        }
         if selectedModel == Majorana.name || (selectedModel == nil && Majorana.isBundle(modelURL)) {
             let selection = selectedModel == Majorana.name && saved?.defaultModel == Majorana.name ? saved?.setup : nil
             try Majorana.configure(&config, arguments: arguments, saved: selection,
                                    explicitContext: contextOptionExplicit)
             try config.resolveRuntimePolicies()
             return config
+        }
+        if selectedModel == NativeGlimmer.name || (selectedModel == nil && NativeGlimmer.matchesConfig(modelURL)) {
+            try NativeGlimmer.configure(&config, explicitContext: contextCapExplicit,
+                                         explicitStep: prefillStepSizeExplicit)
+            prefillStepSizeExplicit = true
         }
         config.isGemma = GemmaProfile.recognized(directory: modelURL)
         if selectedModel == GemmaProfile.name, !GemmaProfile.isComplete(directory: modelURL) {
@@ -677,6 +689,9 @@ public extension ServerConfig {
             config.maxTokensDefault = profileMax
         }
 
+        if config.isNativeGlimmer {
+            try NativeGlimmer.validate(&config)
+        }
         if !mlxPressExplicit,
            let key = ["MLXPRESS", "JANGPRESS"].first(where: { environment[$0] != nil }) {
             config.mlxPressPolicy = try WeightAdvicePolicy(environment[key]!)
@@ -710,7 +725,6 @@ public extension ServerConfig {
     mei — native Swift/MLX OpenAI-compatible inference server
 
     Usage: mei [--model NAME | --model-dir DIR] [--config FILE] [options]
-           mei gguf MODEL.gguf [llama-server options]
 
     Model selection:
       --model NAME           Use a named model downloaded with mei pull
@@ -758,7 +772,9 @@ public extension ServerConfig {
       --enable-thinking BOOL    Force template enable_thinking (nil = template default)
       --reasoning-effort LEVEL  Model-specific level. Qwen4 accepts off (or none), low, high, xhigh.
                                 Majorana accepts none, minimal, low, medium, high (default), xhigh, max.
+                                Glimmer accepts low (default), medium, high and xhigh.
                                 Lower effort may shorten replies but does not disable reasoning.
+      --glimmer-vision          Load Glimmer's image encoder and disable draft decoding.
 
     Caching:
       --cache-reuse BOOL        In-process KV/prefix reuse across turns (default true)
