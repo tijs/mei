@@ -17,11 +17,15 @@ repository cache being pre-populated.
 
 ## Mei 1.4.0 dependency provenance
 
-Mei pins [vMLX 63f461fd](https://github.com/tijs/vmlx-swift/commit/63f461fde415e77d15f009d8d31cdf31f1d306ed).
+Mei pins [vMLX bf27ebe1](https://github.com/tijs/vmlx-swift/commit/bf27ebe1317d1041f214744a6c1c6fc1a7bd2d0b).
 It combines the upstream changes through #901 with native Glimmer 1.5,
 active SSD KV spill, bounded prompt snapshots, serialized paged cache reads,
 processor validation before loading weights and Inkling tool streaming.
 The text-only Inkling target skips the unused vision tower and draft model.
+For 32-token compact Inkling prefill on M1 Max, the fork indexes the original
+token rows and writes the down projection in routing order. The current Q4
+profile uses different expert weights and does not select this optimization.
+The archived compact model remains outside Mei's catalog.
 
 The MLX submodule keeps the released [c1bbd0c7](https://github.com/tijs/mlx/commit/c1bbd0c7d362b566ceb291de061c64918149ca88).
 That revision includes upstream 4394aed0 plus three Mei commits for Metal
