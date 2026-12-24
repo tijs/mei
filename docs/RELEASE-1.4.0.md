@@ -42,44 +42,48 @@ text a client can show after reasoning.
 
 | Prompt | Profile | First token | First visible | Total (range) | Decode tokens/s |
 | --- | --- | ---: | ---: | ---: | ---: |
-| 168 tokens | IQ3 | 2.49 | 16.27 | 19.87 (19.86–19.88) | 14.87 |
-| 168 tokens | MLX | 2.59 | 5.67 | 8.08 (7.93–8.08) | 27.73 |
-| 3,861 tokens | IQ3 | 39.47 | 44.22 | 47.70 (47.64–47.74) | 17.40 |
-| 3,861 tokens | MLX | 35.41 | 37.66 | 41.14 (41.10–41.15) | 24.97 |
+| 168 tokens | IQ3 | 2.49 | 16.27 | 19.87 (19.87–19.89) | 14.87 |
+| 168 tokens | MLX | 2.59 | 6.24 | 8.86 (8.84–8.87) | 26.02 |
+| 3,861 tokens | IQ3 | 39.46 | 44.22 | 47.69 (47.64–47.72) | 17.39 |
+| 3,861 tokens | MLX | 35.42 | 37.49 | 40.69 (40.68–40.73) | 26.94 |
 
-The short MLX run generated 157 tokens versus 264 on IQ3, which accounts
+The short MLX run generated 168 tokens versus 264 on IQ3, which accounts
 for part of the time saved. The long runs generated 149 and 150 respectively.
-Short prefill slowed from 77.06 to 69.97 tokens/s. Long prefill improved from
-98.68 to 109.93 tokens/s. Maximum sampled resident memory was 13.56 GiB
-on MLX and 13.35 GiB on IQ3. Pressure stayed normal. System swap rose
-0.44 MiB during one MLX launch and fell 7.56 MiB over the whole series.
-We repeated all five pairs with the launch order reversed. All 20 additional
-answers passed, swap stayed flat and median totals were 8.08 and 41.15
-seconds on MLX versus 19.87 and 47.70 on IQ3.
+Short prefill slowed from 77.08 to 70.04 tokens/s. Long prefill improved from
+98.70 to 109.85 tokens/s. Maximum sampled resident memory was 13.57 GiB
+on MLX and 13.35 GiB on IQ3. The native process peaked at 14.73 GiB of
+sampled physical footprint. MLX reported a peak allocation of 14.31 GiB.
+Pressure stayed normal and swap stayed flat.
+
+On each prompt, each profile produced the same answer and token count
+across all five starts. The MLX target accepted 131 of 259 proposed tokens
+on the short prompt and 121 of 203 on the long prompt. We also compared
+every greedy token through the end of both answers with ordinary MLX
+decoding. This checks that the drafter preserves the target's choices.
 
 Both profiles passed all 12 held-out household tasks and all three Python
-automation tasks. Household tasks took 1,520.7 seconds on MLX and 1,749.4
-on IQ3. Python tasks took 263.4 and 339.1 seconds respectively. The IQ3
+automation tasks. Household tasks took 1,507.4 seconds on MLX and 1,749.4
+on IQ3. Python tasks took 268.6 and 339.1 seconds respectively. The IQ3
 control used a fresh process for the Python suite after a memory pressure
 stop following the household suite. We also ran the two MLX suites in separate
 processes. Native pressure stayed normal and swap stayed flat.
 
 On Pi Coding v2, both profiles passed four out of four tasks. The frozen
 Pi 1.10.0 protocol allowed 16,384 context tokens, 4,096 output tokens per
-turn and 480 seconds per task. The native run took 612.3 seconds in total,
+turn and 480 seconds per task. The native run took 608.5 seconds in total,
 versus 765.6 for the recorded IQ3 run. We saw no capped turns or timeouts.
 Each task ran once per model, so treat these times as individual observations.
 
 | Task | IQ3 seconds | MLX seconds |
 | --- | ---: | ---: |
-| batch-ledger | 200.9 | 168.9 |
-| build-waves | 219.4 | 180.3 |
-| feed-recovery | 203.4 | 139.7 |
-| temporal-overlay | 142.0 | 123.3 |
+| batch-ledger | 200.9 | 157.3 |
+| build-waves | 219.4 | 176.6 |
+| feed-recovery | 203.4 | 138.7 |
+| temporal-overlay | 142.0 | 135.9 |
 
 ## Other models
 
-The [vMLX revision](https://github.com/tijs/vmlx-swift/commit/bf27ebe1317d1041f214744a6c1c6fc1a7bd2d0b)
+The [vMLX revision](https://github.com/tijs/vmlx-swift/commit/dc86aa248ede6b0ee3ff69c871ddb6d77ed293e3)
 incorporates upstream changes through #901. Text-only Inkling leaves unused
 vision and draft weights unloaded. This reduced active memory at startup from
 19.51 to 17.60 GB and let the 1,506-token request following a short generation
@@ -101,8 +105,15 @@ counts matched throughout.
 
 | Model and switch | Short off | Short default | Loaded off | Loaded default |
 | --- | ---: | ---: | ---: | ---: |
-| Groot, `VMLX_QWEN35_COMPILE_DECODE_REGIONS` | 55.57 | 55.66 | 54.45 | 55.25 |
-| Qwen4, `VMLX_QWEN4_EXP_COMPILE_ROUTED_MOE` | 54.57 | 54.81 | 45.55 | 45.43 |
+| Groot, `VMLX_QWEN35_COMPILE_DECODE_REGIONS` | 55.62 | 55.79 | 55.15 | 54.85 |
+| Qwen4, `VMLX_QWEN4_EXP_COMPILE_ROUTED_MOE` | 53.62 | 51.86 | 45.40 | 44.98 |
+
+Groot disables compiled decode regions by default. In a separate check of
+`VMLX_ENABLE_UNSAFE_COMPILE`, two cold starts at the Groot default and
+one with the flag disabled produced identical output and token counts on
+four 700-token greedy generations and the same tool call. Qwen4 used the
+upstream default. Its measured short decode rate was 3.3% below explicit
+off in this run.
 
 ## Long prompts
 

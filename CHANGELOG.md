@@ -8,7 +8,7 @@ All notable changes to Mei are documented here.
   mixed 3.61-bit weights, DFlash2, streaming, tools and optional image input.
   The external server and `mei gguf` command have been removed.
 - On a 32 GiB M1 Max, median time to a complete coding answer fell from
-  19.87 to 8.08 seconds for 168 input tokens and from 47.70 to 41.14 seconds
+  19.87 to 8.86 seconds for 168 input tokens and from 47.69 to 40.69 seconds
   for 3,861. Both profiles passed all four Pi Coding v2 tasks and all 15
   household and Python tasks.
 - Text-only Inkling uses about 1.9 GB less active memory at startup. This
