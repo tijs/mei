@@ -363,8 +363,14 @@ public actor Engine {
         let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory)
         let textOnly = profile.name == GemmaProfile.name && GemmaTextLoad.canSkipMedia(in: directory)
         let baseLoader = #huggingFaceTokenizerLoader()
-        let loader: any TokenizerLoader = profile.name == GemmaProfile.name
-            ? GemmaHistory(base: baseLoader) : baseLoader
+        let loader: any TokenizerLoader
+        if config.isNativeGlimmer {
+            loader = GlimmerTokenizerLoader(base: baseLoader)
+        } else if profile.name == GemmaProfile.name {
+            loader = GemmaHistory(base: baseLoader)
+        } else {
+            loader = baseLoader
+        }
         let container = try await GemmaTextLoad.$skipMedia.withValue(textOnly) {
             if let format = config.majoranaFormat {
                 guard profile.name == Majorana.name, profile.window(on: .scan()) != nil else {

@@ -57,8 +57,13 @@ final class NativeGlimmerTests: XCTestCase {
         }
         let directory = URL(fileURLWithPath: path)
         XCTAssertTrue(NativeGlimmer.matchesConfig(directory))
-        let loader = #huggingFaceTokenizerLoader()
+        let loader = GlimmerTokenizerLoader(base: #huggingFaceTokenizerLoader())
         let tokenizer = try await loader.load(from: directory)
+        for text in ["value = ' '.join(words)", "a != b", "Keep . , ? !", #"{"code":"x = ' '.join(a)"}"#] {
+            let ids = tokenizer.encode(text: text, addSpecialTokens: false)
+            XCTAssertEqual(tokenizer.decode(tokenIds: ids, skipSpecialTokens: false), text)
+        }
+        XCTAssertTrue(NativeGlimmer.verify(directory))
         // Transformers 5.27.1 apply_chat_template(add_generation_prompt=True).
         // Each digest covers little-endian UInt32 IDs, including the assistant prefix.
         let expected = [
@@ -138,7 +143,7 @@ extension NativeGlimmerTests {
         let config = try ServerConfig.parse(arguments: ["--model-dir", path],
                                              recommendedWorkingSetBytes: nil, useSavedConfig: false)
         let container = try await NativeGlimmer.$textOnly.withValue(true) {
-            try await loadModelContainer(from: directory, using: #huggingFaceTokenizerLoader(),
+            try await loadModelContainer(from: directory, using: GlimmerTokenizerLoader(base: #huggingFaceTokenizerLoader()),
                 configuration: ModelConfiguration(directory: directory),
                 loadConfiguration: config.modelLoadConfiguration, factory: LLMModelFactory.shared)
         }

@@ -169,3 +169,30 @@ extension NativeGlimmer {
             == "5cc2579db6d4b047b6e58df2cc68715a5915dcf0e57646cc1121639c89997297"
     }
 }
+
+/// Glimmer's ByteLevel tokenizer omits the cleanup flag. The Swift loader
+/// otherwise applies English punctuation rules to code and tool arguments,
+/// including removing the space in a quoted single-space separator.
+struct GlimmerTokenizerLoader: TokenizerLoader {
+    let base: any TokenizerLoader
+
+    func load(from directory: URL) async throws -> any Tokenizer {
+        let fm = FileManager.default
+        let config = directory.appendingPathComponent("tokenizer_config.json")
+        guard var settings = try JSONSerialization.jsonObject(with: Data(contentsOf: config)) as? [String: Any] else {
+            throw ConfigError.invalidValue("Invalid Glimmer tokenizer configuration")
+        }
+        settings["clean_up_tokenization_spaces"] = false
+        // Keep the verified on-disk bundle immutable. The loader reads all
+        // tokenizer files eagerly and the temporary view is private to this load.
+        let view = fm.temporaryDirectory.appendingPathComponent("mei-glimmer-" + UUID().uuidString)
+        try fm.createDirectory(at: view, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+        defer { try? fm.removeItem(at: view) }
+        for name in ["config.json", "tokenizer.json", "chat_template.jinja"] {
+            try fm.createSymbolicLink(at: view.appendingPathComponent(name),
+                                      withDestinationURL: directory.appendingPathComponent(name))
+        }
+        try JSONSerialization.data(withJSONObject: settings).write(to: view.appendingPathComponent("tokenizer_config.json"))
+        return try await base.load(from: view)
+    }
+}
