@@ -17,7 +17,7 @@ repository cache being pre-populated.
 
 ## Mei 1.4.0 dependency provenance
 
-Mei pins [vMLX d7240760](https://github.com/tijs/vmlx-swift/commit/d72407609f2e59073c9f1ee997eaff2d24ee382d).
+Mei pins [vMLX 63f461fd](https://github.com/tijs/vmlx-swift/commit/63f461fde415e77d15f009d8d31cdf31f1d306ed).
 It combines the upstream changes through #901 with native Glimmer 1.5,
 active SSD KV spill, bounded prompt snapshots, serialized paged cache reads,
 processor validation before loading weights and Inkling tool streaming.
