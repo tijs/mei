@@ -15,6 +15,22 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Integration candidate after 1.4.0
+
+[vMLX 3fb91db5](https://github.com/tijs/vmlx-swift/commit/3fb91db5fe85cae8e015674c4d47497205c75707)
+merges the released fork with Osaurus through
+[#906](https://github.com/osaurus-ai/vmlx-swift/pull/906) and
+[#907](https://github.com/osaurus-ai/vmlx-swift/pull/907).
+It retains the 1.4.0 MLX and mlx-c gitlinks and every other SwiftPM selection.
+The merge preserves throwing SSD spill, Gemma shared affine attention, Inkling
+tool envelopes and the guard against replay after declining a prompt snapshot.
+Block-backed disk restores validate token counts, allocation sizes and tail
+shapes before copying. This path is separate from active KV spill.
+
+The Qwen 4 text preset explicitly sets a 128-token prefill step. On a 32 GiB
+Mac the dependency now recommends 2,048 when the caller leaves the step
+unspecified. Mei's automatic Qwen disk cache still requires 128.
+
 ## Mei 1.4.0 dependency provenance
 
 Mei pins [vMLX dc86aa24](https://github.com/tijs/vmlx-swift/commit/dc86aa248ede6b0ee3ff69c871ddb6d77ed293e3).
