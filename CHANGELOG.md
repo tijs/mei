@@ -2,6 +2,16 @@
 
 All notable changes to Mei are documented here.
 
+## [1.4.1] - 2026-12-26
+
+- Qwen 4 now processes prompts in 512-token steps. On a 32 GiB M1 Max,
+  the median paired time to first visible token fell 17% across 35 first
+  turns with disk caching, using 0.39–0.52 GiB more peak memory. Cached
+  follow-up latency stayed about the same. Automatic cache reuse and the
+  disk preset's skip-replay behavior support both 512 and the previous 128.
+- Updated vMLX through #907 for direct SSD block restoration with checks
+  on token counts, buffer sizes and shapes.
+
 ## [1.4.0] - 2026-12-25
 
 - [Native Muse Glimmer 1.5](docs/RELEASE-1.4.0.md) runs in Swift and MLX with

@@ -15,7 +15,7 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Integration candidate after 1.4.0
+## Mei 1.4.1 dependency provenance
 
 [vMLX 3fb91db5](https://github.com/tijs/vmlx-swift/commit/3fb91db5fe85cae8e015674c4d47497205c75707)
 merges the released fork with Osaurus through
@@ -27,9 +27,10 @@ tool envelopes and the guard against replay after declining a prompt snapshot.
 Block-backed disk restores validate token counts, allocation sizes and tail
 shapes before copying. This path is separate from active KV spill.
 
-The Qwen 4 text preset explicitly sets a 128-token prefill step. On a 32 GiB
-Mac the dependency now recommends 2,048 when the caller leaves the step
-unspecified. Mei's automatic Qwen disk cache still requires 128.
+The named Qwen 4 text preset uses 512-token prefill steps. Both 512 and
+the previous 128 qualify for automatic disk reuse on supported machines
+and skip SSM re-derivation under the standard disk policy. The upstream
+2,048-token recommendation would exceed our additional memory budget.
 
 ## Mei 1.4.0 dependency provenance
 

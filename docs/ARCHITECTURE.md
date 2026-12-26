@@ -38,7 +38,7 @@ isolated runtime: dedicated port 8024, own logs/build/model staging under
 
 `SetupProfile.all` lists the four [supported models](MODELS.md) and their measured memory envelopes. Setup filters this list against current headroom. The download command uses the same names. `ModelPull` pins each artifact and `Engine.load` checks the local bundle before allocating weights.
 
-`ServerConfig` applies model defaults and explicit overrides before `ResolvedServingPlan` installs process-wide kernel settings. Groot uses the Qwen3.5 MoE architecture. Its measured prefill step is 1,024 tokens with a 256-token fallback on constrained devices. Qwen4 uses 128 and warms its SSD lookup table on eligible Macs. Inkling has a separate greedy completion path. A manual prefill override can change generated tokens.
+`ServerConfig` applies model defaults and explicit overrides before `ResolvedServingPlan` installs process-wide kernel settings. Groot uses the Qwen3.5 MoE architecture. Its measured prefill step is 1,024 tokens with a 256-token fallback on constrained devices. Qwen4 uses 512 and warms its SSD lookup table on eligible Macs. Inkling has a separate greedy completion path. A manual prefill override can change generated tokens.
 
 ## Admission and scheduling
 

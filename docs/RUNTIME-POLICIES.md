@@ -60,8 +60,8 @@ the full prompt, including the tokens reported in `cached_tokens`.
 
 The CLI can turn on temporary reuse for the named or saved Qwen4 JANGHT3.0
 preset after parsing. It requires an M1 Max with at least 32 GiB of memory,
-8 GiB free on the temporary volume, a single generation slot and the default
-128-token prefill step. If the private directory is unavailable, the CLI
+8 GiB free on the temporary volume, a single generation slot and either the default
+512-token step or the previous 128-token step. If the private directory is unavailable, the CLI
 continues without reuse. Embedded callers retain the uncached preset.
 The eligibility rules below apply only to automatic reuse.
 
@@ -79,7 +79,7 @@ over the prompt after generation. A request that shares only part of a
 checkpoint may need to process that part again. Automatic reuse already
 saves the captured state. Neither path requires a new setting.
 
-The explicit disk optimization requires the standard 128-token prefill step,
+The explicit disk optimization requires a prefill step of 512 or 128 tokens,
 a single generation slot, unquantized KV, no sliding window, no active spill
 directory, no SSM anchors and compiled decode off. Explicit cache slot or
 prefix budget tuning and `--ssm-rederive` overrides retain their prior behavior.

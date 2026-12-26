@@ -14,6 +14,9 @@ final class QwenCachePolicyTests: XCTestCase {
             return config.enableSSMReDerive
         }
         XCTAssertFalse(resolved())
+        XCTAssertFalse(resolved { $0.prefillStepSize = 512 })
+        XCTAssertTrue(resolved(explicit: true) { $0.prefillStepSize = 512 })
+        XCTAssertTrue(resolved { $0.prefillStepSize = 1024 })
         XCTAssertTrue(resolved(explicit: true))
         XCTAssertFalse(resolved(explicit: true) { $0.enableSSMReDerive = false })
         XCTAssertTrue(resolved { $0.cacheReuse = false })
@@ -48,6 +51,11 @@ final class QwenCachePolicyTests: XCTestCase {
             QwenCachePolicy.supports(c, cpu: cpu, memory: memory, available: free)
         }
         let floor = 8 << 30
+        XCTAssertTrue(enabled(floor))
+        c.prefillStepSize = 1024
+        XCTAssertFalse(enabled(floor))
+        c.prefillStepSize = QwenCachePolicy.defaultPrefillStepSize
+        XCTAssertEqual(c.prefillStepSize, 512)
         XCTAssertTrue(enabled(floor))
         XCTAssertFalse(enabled(floor - 1))
         XCTAssertFalse(enabled(nil))

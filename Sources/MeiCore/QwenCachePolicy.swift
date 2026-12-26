@@ -1,12 +1,18 @@
 import Foundation
 
 struct QwenCachePolicy {
+    static let defaultPrefillStepSize = 512
+
+    private static func supportsPrefill(_ step: Int) -> Bool {
+        step == defaultPrefillStepSize || step == 128
+    }
+
     // The pinned Qwen4 text preset stores the exact recurrent state with
     // each disk checkpoint. Replaying a whole prompt to populate intermediate
     // paged blocks delays the next turn and consumes the retained cache budget.
     static func applyDiskDefaults(to config: inout ServerConfig, cacheTuningExplicit: Bool) {
         guard config.effectiveCacheMode == .disk, !cacheTuningExplicit,
-              config.ssmAnchorBoundaryCount == 0, config.prefillStepSize == 128,
+              config.ssmAnchorBoundaryCount == 0, supportsPrefill(config.prefillStepSize),
               config.kvBits == nil, config.maxKVWindowSize == 0,
               config.activeKVSpillDirectory == nil, !config.enableCompiledDecode,
               config.maxActiveGenerations == 1 else { return }
@@ -31,7 +37,7 @@ struct QwenCachePolicy {
 
     static func supports(_ config: ServerConfig, cpu: String, memory: UInt64, available: Int?) -> Bool {
         cpu == "Apple M1 Max" && memory >= 32 << 30 && hasSpace(available)
-            && config.prefillStepSize == 128 && config.kvBits == nil && config.maxKVWindowSize == 0
+            && supportsPrefill(config.prefillStepSize) && config.kvBits == nil && config.maxKVWindowSize == 0
             && config.maxActiveGenerations == 1 && config.memoryLimitBytes == 0
             && config.activeKVSpillDirectory == nil
     }
