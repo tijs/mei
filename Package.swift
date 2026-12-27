@@ -12,7 +12,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/tijs/vmlx-swift.git",
-                 revision: "0f45994b680a1d38e7ec650b5b77e47dc225f669"),
+                 revision: "75b239c6fa3cc4290d725be9b2f9860ddbbddab8"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.65.0"),
     ],
     targets: [

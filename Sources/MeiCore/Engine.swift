@@ -228,6 +228,7 @@ public actor Engine {
     }
 
     private let container: ModelContainer
+    private let glimmerPrefix: DFlash2PromptCache?
     private let glimmerDrafter: DFlash2DraftModel?
     public nonisolated let config: ServerConfig
     private let usesQwen4Template: Bool
@@ -275,6 +276,10 @@ public actor Engine {
         glimmerDrafter: DFlash2DraftModel? = nil, usePinnedTokenProbes: Bool
     ) {
         self.glimmerDrafter = glimmerDrafter
+        // 52 layers × 2 KV heads × 128 × K/V × 2 bytes. Reserve room for draft taps.
+        self.glimmerPrefix = glimmerDrafter != nil && config.cacheReuse
+            ? DFlash2PromptCache(byteLimit: config.prefixCacheLimitBytes,
+                                tokenLimit: min(7168, config.prefixCacheLimitBytes / (52 * 1024))) : nil
         self.usePinnedTokenProbes = usePinnedTokenProbes
         let profile = config.isMajorana ? ContextProfile.majorana : ContextProfile.resolve(
             directory: config.modelDirectory, fallback: min(config.contextCap, ServerConfig.defaultContextCap))
@@ -414,7 +419,9 @@ public actor Engine {
         // provide for hybrid models. The resolved cache policy selects the
         // disk tier when required. pagedBlockSize 16 follows upstream hybrid
         // guidance (short system-only prefixes still store blocks).
-        if config.cacheReuse && !config.useGemmaPromptCache {
+        if config.isNativeGlimmer && config.cacheReuse {
+            print("mei: Glimmer prompt reuse requires the verified DFlash2 draft")
+        } else if config.cacheReuse && !config.useGemmaPromptCache {
             let diskEnabled = !config.kvCacheDir.isEmpty
             let diskCacheDir: URL? = diskEnabled
                 ? URL(fileURLWithPath: config.kvCacheDir, isDirectory: true)
@@ -882,6 +889,8 @@ public actor Engine {
             }
         }
         let restoreBox = RestoreBox()
+        var publishPrompt = false
+        defer { glimmerPrefix?.finish(success: publishPrompt) }
         let logProgress = self.config.logRequests
         let iterationStart = Date()
         var processor: (any LogitProcessor)? = structuredPlan?.processor
@@ -930,7 +939,7 @@ public actor Engine {
                let speculative = try MuseGlimmerTextModel.$fastPrompt.withValue(true, operation: {
                    try makeDFlash2Iterator(
                        input: routed, target: target, drafter: draft, blockSize: 8,
-                       parameters: parameters, prefillProgressHandler: observe)
+                       parameters: parameters, soloPrefixCache: glimmerPrefix, prefillProgressHandler: observe)
                }) {
                 iterator = speculative
             } else {
@@ -1053,6 +1062,7 @@ public actor Engine {
         captureRunMemory(&run)
         RequestLog.record(run, kind: raw ? "completion" : (emit == nil ? "chat" : "chat_stream"))
         try Task.checkCancellation()
+        publishPrompt = true
         return run
     }
 

@@ -17,6 +17,22 @@ repository cache being pre-populated.
 
 ## Integration candidate after 1.4.1
 
+[vMLX 75b239c6](https://github.com/tijs/vmlx-swift/commit/75b239c6fa3cc4290d725be9b2f9860ddbbddab8)
+adds a bounded solo DFlash2 checkpoint to the #911 base below. Mei enables
+it for Glimmer text with the verified drafter. Preserve the typed local
+window layers on restore, keep the final token for fresh logits and publish
+only after successful generation. The ordinary coordinator remains separate.
+
+On the 32 GiB M1 Max, a release build replayed 12 consecutive Juni requests
+at an 8,192-token context and low effort. Prefix reuse restored 52,736 of
+63,064 prompt tokens. Prefill fell from 580.7 to 106.5 seconds, with matching
+streamed output after removing generated tool IDs. Including five repeat and
+invalidation probes, peak process footprint rose from 14.97 to 15.41 GiB.
+Live Juni passed copy, amend, compare and revision in both modes. The orders
+CSV task still exhausted its reply allowance.
+
+### Earlier #911 base
+
 [vMLX 0f45994b](https://github.com/tijs/vmlx-swift/commit/0f45994b680a1d38e7ec650b5b77e47dc225f669)
 merges [#911](https://github.com/osaurus-ai/vmlx-swift/pull/911) at
 `ad3fa222`, following #870 and the fork's six-site draft cache ownership

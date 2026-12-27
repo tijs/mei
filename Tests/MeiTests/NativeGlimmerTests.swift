@@ -115,20 +115,26 @@ extension NativeGlimmerTests {
         XCTAssertTrue(plan.config.isNativeGlimmer)
         XCTAssertEqual(plan.config.contextCap, config.contextCap)
         XCTAssertEqual(plan.config.maxTokensDefault, config.maxTokensDefault)
-        XCTAssertEqual(plan.config.effectiveCacheMode, .off)
+        let draft = NativeGlimmer.draftDirectory(beside: URL(fileURLWithPath: path))
+        let expected: CacheMode = FileManager.default.fileExists(
+            atPath: draft.appendingPathComponent("model.safetensors").path) ? .memory : .off
+        XCTAssertEqual(plan.config.effectiveCacheMode, expected)
         requested.maxActiveGenerations = 2
         XCTAssertThrowsError(try ResolvedServingPlan(requested: requested))
         XCTAssertTrue(config.isNativeGlimmer)
         XCTAssertEqual(config.contextCap, 16_384)
         XCTAssertEqual(config.maxTokensDefault, 4096)
         XCTAssertEqual(config.reasoningEffort, "low")
-        XCTAssertEqual(config.effectiveCacheMode, .off)
+        XCTAssertEqual(config.effectiveCacheMode, expected)
+        XCTAssertFalse(try parse(["--cache-mode", "off"]).cacheReuse)
+        XCTAssertFalse(try parse(["--cache-reuse", "false"]).cacheReuse)
+        XCTAssertTrue(try parse(["--cache-mode", "memory"]).cacheReuse)
         for effort in NativeGlimmer.efforts {
             XCTAssertEqual(try parse(["--reasoning-effort", effort]).reasoningEffort, effort)
         }
         for options in [["--reasoning-effort", "off"], ["--context-cap", "16385"],
                         ["--max-tokens", "16384"], ["--max-active-generations", "2"],
-                        ["--cache-mode", "memory"], ["--kv-bits", "4"], ["--prefill-step-size", "2049"]] {
+                        ["--cache-mode", "disk"], ["--kv-bits", "4"], ["--prefill-step-size", "2049"]] {
             XCTAssertThrowsError(try parse(options), options.joined(separator: " "))
         }
     }
@@ -218,6 +224,32 @@ extension NativeGlimmerTests {
                 }
             }
             XCTAssertNil(iterator.next())
+
+            // Exercise the real speculative iterator, including a rejected publication.
+            let slot = DFlash2PromptCache(byteLimit: 512 << 20, tokenLimit: 7168)
+            func replay(_ ids: [Int], success: Bool, restored: Int) throws -> [Int] {
+                let progress = RestoreBox()
+                var parameters = GenerateParameters(maxTokens: 12, temperature: 0)
+                parameters.prefillStepSize = 512
+                var stream = try XCTUnwrap(makeDFlash2Iterator(
+                    input: LMInput(tokens: MLXArray(ids), tokenIds: ids), target: model,
+                    drafter: draft, blockSize: 8, parameters: parameters,
+                    soloPrefixCache: slot, prefillProgressHandler: { progress.observe($0) }))
+                var result = [Int]()
+                while let token = stream.next() { result.append(token) }
+                slot.finish(success: success)
+                XCTAssertEqual(progress.tracker.restoredTokens, restored)
+                return result
+            }
+            let long = Array(repeating: 328, count: 2048) + prompt
+            let cold = try replay(long, success: false, restored: 0)
+            XCTAssertFalse(cold.isEmpty)
+            XCTAssertEqual(try replay(long, success: true, restored: 0), cold)
+            XCTAssertEqual(try replay(long, success: true, restored: 2048), cold)
+            XCTAssertEqual(try replay(long, success: true, restored: 2048), cold)
+            var changed = long
+            changed[0] = 329
+            _ = try replay(changed, success: true, restored: 0)
         }
     }
 }

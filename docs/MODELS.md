@@ -33,6 +33,14 @@ Choose **Coding and tools** for a 16,384-token window including a 4,096-token
 reply allowance. The profile defaults to low reasoning effort. You can also
 request medium, high or xhigh. It serves one request at a time.
 
+For text chat with the verified drafter, Mei keeps one prompt checkpoint in
+memory across requests to the loaded model. A matching token prefix lets the
+next turn skip prefill for up to 7,168 tokens in 512-token steps by default.
+Mei checks the full saved prefix, including any tool definitions in it.
+The checkpoint excludes generated tokens and uses up to 512 MiB by default.
+It is shared across clients of the same server. Use `--cache-mode off` to
+disable reuse. Vision and ordinary decoding skip this checkpoint.
+
 For images, start the saved profile with `mei --glimmer-vision`. This loads
 the vision tower and uses ordinary decoding. Send up to two PNG or JPEG
 data URLs in user `image_url` parts per request. Remote URLs and local file

@@ -55,7 +55,12 @@ enum NativeGlimmer {
         if !explicitContext { config.contextCap = context }
         config.automaticContext = false
         if config.reasoningEffort == nil { config.reasoningEffort = "low" }
-        if config.cacheMode == .auto { config.cacheMode = .off }
+        if config.cacheMode == .auto {
+            let hasDraft = FileManager.default.fileExists(
+                atPath: draftDirectory(beside: directory).appendingPathComponent("model.safetensors").path)
+            config.cacheMode = hasDraft && !config.glimmerVision && config.cacheReuseRequested != false
+                ? .memory : .off
+        }
     }
 
     static func validate(_ config: inout ServerConfig) throws {
@@ -63,9 +68,10 @@ enum NativeGlimmer {
         guard (2...NativeGlimmer.context).contains(config.contextCap),
               (1..<config.contextCap).contains(config.maxTokensDefault),
               NativeGlimmer.efforts.contains(config.reasoningEffort ?? ""),
-              config.cacheMode == .off, config.maxActiveGenerations == 1, config.kvBits == nil,
+              config.cacheMode == .off || (config.cacheMode == .memory && !config.glimmerVision),
+              config.maxActiveGenerations == 1, config.kvBits == nil,
               (1...2048).contains(config.prefillStepSize) else {
-            throw ConfigError.invalidValue("Native Glimmer needs one slot, cache off, unquantized KV, prefill steps of 1–2048, at most 16384 context tokens, a smaller positive reply and low, medium, high or xhigh effort.")
+            throw ConfigError.invalidValue("Native Glimmer needs one slot, cache off or text-only memory reuse, unquantized KV, prefill steps of 1–2048, at most 16384 context tokens, a smaller positive reply and low, medium, high or xhigh effort.")
         }
     }
 
