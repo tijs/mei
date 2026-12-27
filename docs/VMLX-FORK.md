@@ -15,6 +15,27 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Integration candidate after 1.4.1
+
+[vMLX 0f45994b](https://github.com/tijs/vmlx-swift/commit/0f45994b680a1d38e7ec650b5b77e47dc225f669)
+merges [#911](https://github.com/osaurus-ai/vmlx-swift/pull/911) at
+`ad3fa222`, following #870 and the fork's six-site draft cache ownership
+test correction. MLX stays at `c1bbd0c7` and mlx-c at `f7f0454b`.
+The #912 changes are outside this comparison.
+
+On a 32 GiB M1 Max, two Qwen 4 launches per binary in opposite orders
+matched the published 1.4.1 replies, including a bold numeral on one
+digits-only case. Median prefill for 2,354 tokens was 5.283 s on the
+release and 5.287 s on this pin (ten warmed requests each). Both reused
+4,560 tokens on the default chat follow-up. The ten live Swift checks
+and thirteen API probes passed with an 8,192-token context.
+
+With experimental SSM anchors, removing the 1,730-token root from a
+copy of a stopped server's cache still allowed both binaries to restore
+the 4,075-token checkpoint after restart. Warm cache stores still took
+about 27 seconds. Keep anchors off by default. These checks cover Qwen 4
+and do not qualify the new Hunyuan or Ling paths.
+
 ## Mei 1.4.1 dependency provenance
 
 [vMLX 3fb91db5](https://github.com/tijs/vmlx-swift/commit/3fb91db5fe85cae8e015674c4d47497205c75707)
