@@ -2,6 +2,18 @@
 
 All notable changes to Mei are documented here.
 
+## [1.5.0] - 2026-12-27
+
+- Glimmer 1.5 now reuses matching prompt tokens in memory by default with
+  the verified DFlash2 drafter. Repeated tool calls and chat turns can skip
+  processing up to 7,168 tokens. Use `--cache-mode off` to disable reuse.
+- On a 32 GiB M1 Max, a 12-turn Juni replay took 183 seconds instead of
+  655 seconds with matching output. Peak footprint rose by 0.43 GiB.
+  Four live Juni tasks passed in both modes. A longer CSV task still
+  exhausted its reply budget.
+- Updated the vMLX fork to include upstream #911 and refreshed ten Swift
+  dependencies. The underlying MLX and mlx-c revisions are unchanged.
+
 ## [1.4.1] - 2026-12-26
 
 - Qwen 4 now processes prompts in 512-token steps. On a 32 GiB M1 Max,

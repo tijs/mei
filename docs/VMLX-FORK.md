@@ -15,7 +15,7 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Integration candidate after 1.4.1
+## Mei 1.5.0
 
 [vMLX 75b239c6](https://github.com/tijs/vmlx-swift/commit/75b239c6fa3cc4290d725be9b2f9860ddbbddab8)
 adds a bounded solo DFlash2 checkpoint to the #911 base below. Mei enables
