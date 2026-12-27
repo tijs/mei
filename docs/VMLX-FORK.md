@@ -36,6 +36,11 @@ the 4,075-token checkpoint after restart. Warm cache stores still took
 about 27 seconds. Keep anchors off by default. These checks cover Qwen 4
 and do not qualify the new Hunyuan or Ling paths.
 
+A second resolution with the same vMLX pin updates SwiftNIO to 2.106.1
+and nine related Swift packages within their existing version ranges.
+The offline tests and both live Qwen 4 suites also passed with this lock.
+Swift Crypto stays on 4.5.2 and SwiftSyntax on 600.0.1 to satisfy vMLX.
+
 ## Mei 1.4.1 dependency provenance
 
 [vMLX 3fb91db5](https://github.com/tijs/vmlx-swift/commit/3fb91db5fe85cae8e015674c4d47497205c75707)
