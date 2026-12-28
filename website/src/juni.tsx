@@ -7,7 +7,7 @@ export function JuniPage({ base }: { base: string }) {
         base={base}
         path="juni/"
         title="Juni — Pick up where you left off"
-        description="Juni is an experimental agent harness for the Mac. We’re exploring how a local model can work on a project over time, with tools and permissions you control."
+        description="Juni is a pre-alpha agent harness for the Mac. We’re exploring how a local model can work on a project over time, with tools and permissions you control."
         theme="#fff7df"
         icon="juni-logo.png"
         image="juni-logo.png"
@@ -27,6 +27,9 @@ export function JuniPage({ base }: { base: string }) {
                 <a href={base}>Mei</a> runs the
                 model on your Mac. Juni gives it tools and keeps track of what
                 it does. You decide which actions to allow.
+              </p>
+              <p class="hero-detail">
+                <strong>Juni 0.5.0 is pre-alpha.</strong> Try it on a copy of your project.
               </p>
               <a class="button" href={juniRelease}>Get Juni for Mac ↗</a>
             </div>
@@ -100,10 +103,16 @@ export function JuniPage({ base }: { base: string }) {
             <div class="section-intro"><h2>Try Juni on your Mac.</h2></div>
             <div>
               <p>
-                <a href={juniRelease}>Download the latest release</a> for Apple Silicon.
-                You can inspect the lines Juni selects in Terminal before you
-                start Mei. The <a href={`${juniRepo}/blob/main/docs/USAGE.md`}>setup guide</a> also
-                shows how to connect Juni to T3 through the Agent Client Protocol.
+                <a href={`${juniRepo}/releases/tag/v0.5.0`}>Juni 0.5.0</a> starts
+                with four tools. The model can list, read and write files, and
+                look up other tools as it needs them. Use <code>--full-tools</code> to
+                show the whole list from the start.
+              </p>
+              <p>
+                <a href={juniRelease}>Download the pre-alpha for Apple Silicon</a>.
+                Follow the <a href={`${juniRepo}/blob/main/docs/TOOLS.md`}>T3 setup guide</a> to
+                use Juni with Mei and Glimmer, or try the{" "}
+                <a href={`${juniRepo}/blob/main/docs/USAGE.md`}>Terminal examples</a>.
               </p>
               <p><a href={juniRepo}>Juni on GitHub ↗</a> · <a href="https://tangled.org/tijs.org/juni/tags">Releases on Tangled ↗</a></p>
             </div>
