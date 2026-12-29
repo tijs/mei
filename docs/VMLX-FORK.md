@@ -15,6 +15,38 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Unreleased upstream integration through c52ce716
+
+[vMLX d775f68d](https://github.com/tijs/vmlx-swift/commit/d775f68d91fdb3f2e0989410ae564c4d135206d9)
+includes the entire [Osaurus batch](https://github.com/osaurus-ai/vmlx-swift/compare/ad3fa222...c52ce716)
+after the 1.5.0 upstream base. This covers #909, #910, #912 and #915 through
+#921. The rest of the SwiftPM graph is unchanged.
+
+Preserve three fork adjustments when syncing again.
+
+- A declined RAM reservation still returns an independent SSM snapshot to the
+  current caller. The shared cache must not retain it.
+- Solo, batch and MTP prefill use the same stable prompt boundaries. Solo
+  requests without a store and auxiliary requests skip the snapshot copies.
+- Qwen 4 configurations with MTP layers use unfused attention gating throughout.
+  On M1 Max the fused path caused five packed verifier comparisons to differ
+  from plain decoding by 0.00390625. The eight verifier tests pass after the
+  change. This does not enable native MTP in Mei.
+
+The 32 GiB M1 Max passed 596 offline Mei tests (12 more skipped), 56 upstream
+cache tests and 15 focused retention, progress, logits and verifier tests.
+Gemma passed 10 live tests and 13 API probes on each of two launches. With
+the first server stopped and its disk cache copied, the second restored
+1,350 of 1,353 prompt tokens and returned the expected answer.
+Live Qwen 4 and Glimmer/Juni qualification is still required before release.
+Both control and candidate encountered insufficient memory on the test host.
+
+The separate Ling KDA fused decode and rollback tests hit a Metal limit
+(512 threads requested, 448 allowed). Only BailingMoeV3 calls that kernel
+in this revision. None of Mei's supported profiles exercise it.
+The fork's follow-up [ea00aa93](https://github.com/tijs/vmlx-swift/commit/ea00aa9351ae80a788e95f27001177759f1344ee)
+updates source tests only. Mei pins the runtime revision tested above.
+
 ## Mei 1.5.0
 
 [vMLX 75b239c6](https://github.com/tijs/vmlx-swift/commit/75b239c6fa3cc4290d725be9b2f9860ddbbddab8)

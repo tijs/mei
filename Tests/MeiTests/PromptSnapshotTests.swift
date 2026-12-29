@@ -220,7 +220,8 @@ final class PromptSnapshotTests: XCTestCase {
                 model: model, parameters: parameters, cacheCoordinator: coordinator)
             eval(iterator.y.tokens)
             eval(iterator.cache)
-            XCTAssertEqual(model.prepares, [12], "No consumer needs segmented prefill")
+            // Keep the same stable cuts as native MTP and batch decoding, but no snapshots.
+            XCTAssertEqual(model.prepares, [3, 1, 8])
             XCTAssertTrue(iterator.stableBoundarySnapshots.isEmpty)
             XCTAssertNil(iterator.hybridStripSnapshot)
             XCTAssertNil(iterator.diskSeedSnapshot)

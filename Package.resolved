@@ -213,7 +213,7 @@
       "kind": "remoteSourceControl",
       "location": "https://github.com/tijs/vmlx-swift.git",
       "state": {
-        "revision": "75b239c6fa3cc4290d725be9b2f9860ddbbddab8"
+        "revision": "d775f68d91fdb3f2e0989410ae564c4d135206d9"
       }
     },
     {
