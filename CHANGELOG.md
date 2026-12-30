@@ -2,6 +2,15 @@
 
 All notable changes to Mei are documented here.
 
+## [1.6.0] - 2026-12-30
+
+Mei 1.6.0 updates vMLX through [Osaurus c52ce716](https://github.com/osaurus-ai/vmlx-swift/compare/ad3fa222...c52ce716) and keeps existing model defaults.
+
+- Prompt processing now reports progress across segments. Solo and batched requests split the same prompt at consistent boundaries, even when caching is off.
+- A full memory cache no longer prevents a request from using its own recurrent state snapshot.
+- On a 32 GiB M1 Max, all 28 Qwen 4 replies matched Mei 1.5.0. After an SSD cache restart, the first follow-up reused 4,075 of 4,104 prompt tokens.
+- Glimmer matched all 17 replayed Juni responses and passed four live tasks. Native Qwen 4 MTP remains disabled because it was slower and changed some answers.
+
 ## [1.5.0] - 2026-12-27
 
 - Glimmer 1.5 now reuses matching prompt tokens in memory by default with

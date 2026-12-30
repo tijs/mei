@@ -15,7 +15,7 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Unreleased upstream integration through c52ce716
+## Mei 1.6.0
 
 [vMLX d775f68d](https://github.com/tijs/vmlx-swift/commit/d775f68d91fdb3f2e0989410ae564c4d135206d9)
 includes the entire [Osaurus batch](https://github.com/osaurus-ai/vmlx-swift/compare/ad3fa222...c52ce716)
@@ -38,8 +38,24 @@ cache tests and 15 focused retention, progress, logits and verifier tests.
 Gemma passed 10 live tests and 13 API probes on each of two launches. With
 the first server stopped and its disk cache copied, the second restored
 1,350 of 1,353 prompt tokens and returned the expected answer.
-Live Qwen 4 and Glimmer/Juni qualification is still required before release.
-Both control and candidate encountered insufficient memory on the test host.
+
+After memory became available, the release candidate matched all 28 Qwen 4
+responses from 1.5.0, including two with unwanted bold formatting. Median
+decode rates for short and loaded prompts were 34.2 and 29.3 tokens/s
+(1.5.0 measured 20.9 and 23.5). These brief replies are sensitive to timing.
+Each median uses ten warm samples across two launches per build in ABBA
+order. The cache-off native MTP diagnostic took 149.7 seconds for eight
+requests versus 105.6 seconds for plain decoding and changed visible text.
+
+On the versioned 1.6.0 binary, changing only
+`VMLX_QWEN4_EXP_COMPILE_ROUTED_MOE` from its default to zero gave the same
+48 replies across four launches. Ten warm samples per setting and length
+gave median short and loaded rates of 35.1 and 29.2 tokens/s at default,
+and 34.0 and 29.0 with the switch disabled.
+
+Glimmer matched all 17 normalized replay hashes and passed four live Juni
+tasks on both builds. Both reused 52,736 of 63,064 tokens in the first
+12 turns. Candidate prefill took 109.7 seconds versus 108.2 on 1.5.0.
 
 The separate Ling KDA fused decode and rollback tests hit a Metal limit
 (512 threads requested, 448 allowed). Only BailingMoeV3 calls that kernel
