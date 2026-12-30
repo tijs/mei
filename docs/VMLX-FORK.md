@@ -15,7 +15,7 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Unreleased Qwen 4 gate fix
+## Mei 1.6.1
 
 [vMLX 3da2dbb1](https://github.com/tijs/vmlx-swift/commit/3da2dbb1a4905002c738f46081a2f9bd1596076e)
 replaces the 1.6.0 unfused gating workaround with the packed Q8 fix from
@@ -30,6 +30,14 @@ requests took 271.5 and 214.7 seconds with adaptive MTP versus 134.5 and
 127.0 seconds with plain decoding. At temperature zero, the prose and Chinese
 answers differed between modes in both rounds. The production build matched
 plain decoding on visible text and tool calls for all eight requests.
+
+On the 1.6.1 release binary, 24 greedy retrieval responses matched the
+recorded 1.6.0 default responses byte for byte across two cold starts,
+including one unwanted bold number per launch. Disabling fused gating
+produced a second bold number per launch. With ten warm samples per setting
+and prompt length in ABBA order, median short and loaded decode rates were
+32.2 and 26.2 tokens/s with fusion, versus 30.8 and 26.2 without it. This
+comparison covers retrieval only. Longer free-form answers can change.
 
 ## Mei 1.6.0
 

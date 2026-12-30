@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [1.6.1] - 2026-12-30
+
+Mei 1.6.1 restores fused attention gating for Qwen 4. The [packed Q8 fix](https://github.com/osaurus-ai/vmlx-swift/pull/926) rounds the gate before multiplication so the verifier agrees with single-token decoding in the focused tests.
+
+Native multi-token prediction stays off. On a 32 GiB M1 Max it took 86% longer across two eight-request runs and changed some replies. There are no new settings or model downloads.
+
 ## [1.6.0] - 2026-12-30
 
 Mei 1.6.0 updates vMLX through [Osaurus c52ce716](https://github.com/osaurus-ai/vmlx-swift/compare/ad3fa222...c52ce716) and keeps existing model defaults.
