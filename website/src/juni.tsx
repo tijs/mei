@@ -29,7 +29,7 @@ export function JuniPage({ base }: { base: string }) {
                 it does. You decide which actions to allow.
               </p>
               <p class="hero-detail">
-                <strong>Juni 0.5.0 is pre-alpha.</strong> Try it on a copy of your project.
+                <strong>Juni 0.6.0 is pre-alpha.</strong> Try it on a copy of your project.
               </p>
               <a class="button" href={juniRelease}>Get Juni for Mac ↗</a>
             </div>
@@ -103,10 +103,10 @@ export function JuniPage({ base }: { base: string }) {
             <div class="section-intro"><h2>Try Juni on your Mac.</h2></div>
             <div>
               <p>
-                <a href={`${juniRepo}/releases/tag/v0.5.0`}>Juni 0.5.0</a> starts
-                with four tools. The model can list, read and write files, and
-                look up other tools as it needs them. Use <code>--full-tools</code> to
-                show the whole list from the start.
+                <a href={`${juniRepo}/releases/tag/v0.6.0`}>Juni 0.6.0</a> helps
+                you pick up a project where you left off. Send <code>/juni save kitchen</code> before
+                you stop. In a new thread in the same folder, send <code>/juni resume kitchen</code>.
+                Juni brings back a summary. Ask it to read the quotes again to see what changed.
               </p>
               <p>
                 <a href={juniRelease}>Download the pre-alpha for Apple Silicon</a>.

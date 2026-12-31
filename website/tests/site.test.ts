@@ -225,8 +225,10 @@ test("project tabs link the two static pages and identify the current project", 
         assert.ok(html.includes(`rel="icon" href="${base}assets/juni-logo.png"`));
         assert.equal(html.split(`src="${base}assets/juni-logo.png"`).length - 1, 2);
         assert.ok(html.includes('class="button" href="https://github.com/tijs/juni/releases/latest"'));
-        assert.match(html, /<strong>Juni 0\.5\.0 is pre-alpha\.<\/strong>[^<]*<\/p>\s*<a class="button"/);
-        assert.ok(html.includes("https://github.com/tijs/juni/releases/tag/v0.5.0"));
+        assert.match(html, /<strong>Juni 0\.6\.0 is pre-alpha\.<\/strong>[^<]*<\/p>\s*<a class="button"/);
+        assert.ok(html.includes("https://github.com/tijs/juni/releases/tag/v0.6.0"));
+        assert.ok(html.includes("<code>/juni save kitchen</code>"));
+        assert.ok(html.includes("<code>/juni resume kitchen</code>"));
         assert.ok(html.includes("https://github.com/tijs/juni/blob/main/docs/TOOLS.md"));
         assert.ok(html.includes("https://github.com/tijs/juni/blob/main/docs/DOCUMENTS.md"));
         assert.match(html, /github.com\/tijs\/juni\/blob\/main\/docs\/USAGE.md/);
