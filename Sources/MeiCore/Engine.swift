@@ -353,7 +353,7 @@ public actor Engine {
         }
         if config.isNativeGlimmer {
             modelConfiguration = ModelConfiguration(directory: directory, toolCallFormat: .atem,
-                reasoningParserName: "muse_glimmer")
+                reasoningParserName: NativeGlimmer.parserName)
         }
         plan.applyRuntimeEnvironment()
         let verifiedInklingBundle = InklingSpillQualification.verifiedBundle(

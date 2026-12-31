@@ -15,6 +15,27 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Unreleased Q8 cache and Glimmer fixes
+
+[vMLX b02e5578](https://github.com/tijs/vmlx-swift/commit/b02e557812496f29cecc3c1701ad291e84b1e989)
+backports the Q8 append fix from [#960](https://github.com/osaurus-ai/vmlx-swift/pull/960).
+Separate temporary storage keeps a copied key valid when the value also
+needs a contiguous copy. The regression covers BF16 and FP16 at group
+sizes 32 and 64.
+
+From [#959](https://github.com/osaurus-ai/vmlx-swift/pull/959) we took
+Glimmer recipient parsing, ATEM tool isolation and tool schema forwarding.
+Mei selects the fork's `muse_glimmer_mei` parser to keep intermediate
+commentary on the reasoning channel. With the upstream parser, Juni
+concatenated progress and answers, failing two of four tasks. The Mei
+parser passed all four. Keep that distinction when syncing the fork.
+
+On the M1 Max all 17 Glimmer replays matched 1.6.1 for visible text, tool
+names and arguments, and cache reuse. Both runs reused 52,736 of 63,064
+prompt tokens in the first 12 turns. Raw stream hashes changed because
+the parser stripped stray spaces and closing brackets from reasoning.
+MLX, mlx-c and SSD cache accounting are unchanged.
+
 ## Mei 1.6.1
 
 [vMLX 3da2dbb1](https://github.com/tijs/vmlx-swift/commit/3da2dbb1a4905002c738f46081a2f9bd1596076e)

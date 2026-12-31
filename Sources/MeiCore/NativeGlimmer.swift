@@ -3,6 +3,7 @@ import MLXLLM
 import MLXLMCommon
 
 enum NativeGlimmer {
+    static let parserName = "muse_glimmer_mei"
     static let name = "muse-glimmer-1.5-mlx"
     static let retiredName = "muse-glimmer-1.5-iq3"
     static let migration = "Glimmer now runs natively. Run mei pull \(name), then mei setup --model \(name). Your previous files are unchanged."

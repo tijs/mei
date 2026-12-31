@@ -9,6 +9,35 @@ import XCTest
 @testable import MeiCore
 
 final class NativeGlimmerTests: XCTestCase {
+    func testProgressStaysOutOfAnswersAndToolCallsLeaveReasoning() throws {
+        let tool = "<atem:function_calls>payload</atem:function_calls>"
+        let transcript = "<|start|>assistant to=self<|message|>plan<|eom|>"
+            + "<|start|>assistant to=commentary<|message|>Checking.<|eom|>"
+            + "<|start|>assistant to=read_file<|message|>" + tool + "<|eom|>"
+            + "<|start|>assistant to=user<|message|>Oak 310"
+        for size in [1, 7, 1000] {
+            var parser = try XCTUnwrap(ReasoningParser.forPrompt(
+                stampName: NativeGlimmer.parserName, promptTail: "<|start|>assistant"))
+            var reasoning = ""
+            var content = ""
+            var remaining = transcript[...]
+            while !remaining.isEmpty {
+                let piece = remaining.prefix(size)
+                remaining = remaining.dropFirst(piece.count)
+                var segments = parser.feed(String(piece))
+                if remaining.isEmpty { segments += parser.flush() }
+                for segment in segments {
+                    switch segment {
+                    case .reasoning(let text): reasoning += text
+                    case .content(let text): content += text
+                    }
+                }
+            }
+            XCTAssertEqual(reasoning, "planChecking.")
+            XCTAssertEqual(content, tool + "Oak 310")
+        }
+    }
+
     func testPinnedPayloadAndScopedMediaFilter() throws {
         let artifact = try XCTUnwrap(ModelPull.Artifact.named(NativeGlimmer.name))
         XCTAssertEqual(artifact.revision, "5dd25b5192d01fd8bd907af1125ddefa812bd7f2")
