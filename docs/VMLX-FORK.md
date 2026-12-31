@@ -15,7 +15,7 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
-## Unreleased Q8 cache and Glimmer fixes
+## Mei 1.6.2
 
 [vMLX b02e5578](https://github.com/tijs/vmlx-swift/commit/b02e557812496f29cecc3c1701ad291e84b1e989)
 backports the Q8 append fix from [#960](https://github.com/osaurus-ai/vmlx-swift/pull/960).

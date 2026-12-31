@@ -2,6 +2,12 @@
 
 All notable changes to Mei are documented here.
 
+## [1.6.2] - 2026-12-31
+
+Mei 1.6.2 fixes a potential crash when appending noncontiguous keys and values to an 8-bit KV cache. It also keeps Glimmer tool calls separate from reasoning and progress updates out of final answers.
+
+On a 32 GiB M1 Max, all four live Juni tasks passed. Across 17 replays, visible answers, tool calls and cache reuse matched 1.6.1. Glimmer now removes stray header characters from reasoning. Model and cache defaults are unchanged.
+
 ## [1.6.1] - 2026-12-30
 
 Mei 1.6.1 restores fused attention gating for Qwen 4. The [packed Q8 fix](https://github.com/osaurus-ai/vmlx-swift/pull/926) rounds the gate before multiplication so the verifier agrees with single-token decoding in the focused tests.
