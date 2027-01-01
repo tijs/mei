@@ -51,3 +51,18 @@ Model weights and tokenizer files are not included in this repository. Users
 must obtain each checkpoint directly from its publisher and comply with that
 checkpoint's license and usage terms. A repacked aligned checkpoint is a
 separate model artifact, not a Mei source distribution.
+
+### Neutrino-2
+
+Powered by Neutrino, Fermion Research
+
+Mei's independently written checkpoint reader is MIT-licensed. Mei ships
+neither Fermion's model assets nor its runtime. The [Fermion Community
+License 1.1](https://huggingface.co/FermionResearch/Neutrino-2/blob/main/LICENSE.md)
+covers the Neutrino-2 release, including its weights, tokenizer, speculative
+decoding head and derivatives. Check the terms supplied with your download.
+
+[Fermion's NOTICE](https://huggingface.co/FermionResearch/Neutrino-2/blob/main/NOTICE)
+identifies [Inkling-2-Mini](https://huggingface.co/thinkingmachines/Inkling-2-Mini)
+by Thinking Machines Lab as the upstream model. Apache 2.0 continues to apply
+to the original Inkling-2-Mini release.

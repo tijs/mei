@@ -133,9 +133,21 @@ struct MeiMain {
         }
         print("mei: loading model from \(config.modelDirectory) (served id: \(config.servedModelID))...")
         fflush(stdout)
-        let engine: Engine
+        let engine: any InferenceService
+        let contextCap: Int
         do {
-            engine = try await Engine.load(plan: plan)
+            if config.enableNeutrino {
+                guard #available(macOS 26, *) else {
+                    throw ConfigError.invalidValue("Neutrino-2 requires macOS 26 or newer")
+                }
+                print("mei: Powered by Neutrino, Fermion Research. Native Metal 4.")
+                engine = try await NeutrinoService.load(config: config)
+                contextCap = config.contextCap
+            } else {
+                let mlx = try await Engine.load(plan: plan)
+                engine = mlx
+                contextCap = mlx.contextCap
+            }
         } catch {
             FileHandle.standardError.write(Data("mei: model load failed: \(error.localizedDescription)\n".utf8))
             cache?.cleanup()
@@ -143,12 +155,14 @@ struct MeiMain {
         }
         print("mei: model loaded")
         fflush(stdout)
-        let device = GPU.deviceInfo()
-        let loaded = await engine.loadMemory
-        print("mei: device \(device.architecture) memory \(device.memorySize) bytes; recommended working set \(GPU.maxRecommendedWorkingSetBytes() ?? -1) bytes")
-        print("mei: memory after load: active \(loaded?.activeMemory ?? -1) cache \(loaded?.cacheMemory ?? -1) peak \(loaded?.peakMemory ?? -1) bytes; limit \(Memory.memoryLimit) cache-limit \(Memory.cacheLimit)")
-        fflush(stdout)
+        if let engine = engine as? Engine {
+            let device = GPU.deviceInfo()
+            let loaded = await engine.loadMemory
+            print("mei: device \(device.architecture) memory \(device.memorySize) bytes; recommended working set \(GPU.maxRecommendedWorkingSetBytes() ?? -1) bytes")
+            print("mei: memory after load: active \(loaded?.activeMemory ?? -1) cache \(loaded?.cacheMemory ?? -1) peak \(loaded?.peakMemory ?? -1) bytes; limit \(Memory.memoryLimit) cache-limit \(Memory.cacheLimit)")
+            fflush(stdout)
 
+        }
         let router = Router(engine: engine)
         let server: MeiHTTPServer
         do {
@@ -158,7 +172,7 @@ struct MeiMain {
             cache?.cleanup()
             exit(1)
         }
-        print("mei: listening on http://\(config.host):\(config.port) (context cap \(engine.contextCap), prefill step \(config.prefillStepSize), max-tokens \(config.maxTokensDefault), kv-bits \(config.kvBits.map(String.init) ?? "none"))")
+        print("mei: listening on http://\(config.host):\(config.port) (context cap \(contextCap), prefill step \(config.prefillStepSize), max-tokens \(config.maxTokensDefault), kv-bits \(config.kvBits.map(String.init) ?? "none"))")
         let queueWait = config.queueWaitTimeoutMilliseconds == 0
             ? "unlimited"
             : "\(config.queueWaitTimeoutMilliseconds) ms"

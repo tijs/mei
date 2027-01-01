@@ -137,6 +137,8 @@ assert cmp "$REPO/THIRD-PARTY-NOTICES.md" "$B/THIRD-PARTY-NOTICES.md"
 assert cmp "$REPO/Package.resolved" "$B/Package.resolved"
 assert test -f "$B/docs/RUNTIME-POLICIES.md"
 assert test -f "$B/docs/MODELS.md"
+assert test -f "$B/docs/NEUTRINO.md"
+assert grep -Fq "Powered by Neutrino, Fermion Research" "$B/NOTICE.md"
 assert test -f "$B/CHANGELOG.md"
 assert test -f "$B/README.md"
 # feature-contract doc: the release notes link docs/INFERENCE-SCHEDULING.md,
@@ -157,7 +159,7 @@ else
 fi
 
 # no model weights / caches bundled
-if find "$B" -type f \( -name '*.safetensors' -o -name '*.gguf' -o -name '*.bin' \) | grep -q .; then
+if find "$B" -type f \( -name '*.safetensors' -o -name '*.gguf' -o -name '*.bin' -o -name '*.weights' -o -name 'tokenizer.json' -o -name 'chat_template.jinja' \) | grep -q .; then
   bad "bundle contains model-weight blobs"
 else
   ok "no model-weight blobs bundled"

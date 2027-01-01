@@ -2,6 +2,20 @@
 
 All notable changes to Mei are documented here.
 
+## [1.7.0] - 2027-01-01
+
+Mei now serves [Neutrino-2](docs/NEUTRINO.md) on Apple Silicon with macOS 26 or later.
+Use `--enable-neutrino --model-dir DIR` for local chat, streaming and function calls.
+The native Swift and Metal 4 backend runs without a vendor runtime. Existing model defaults are unchanged.
+
+The optional `--neutrino-expand-core` trades memory for faster decoding. Across three
+1,056-step runs on a 32 GB M1 Max, median warm decode reached 41.89 tokens/s
+versus 37.84 for Fermion Research’s Neutrino-2 runtime with the same token IDs,
+FP16 KV and speculation off. The engines agreed on 1,041 top predictions.
+Compact mode reached 36.37 tokens/s. These timings exclude prompt processing and HTTP.
+
+Powered by Neutrino, Fermion Research. Model files are separate and have their own license.
+
 ## [1.6.2] - 2026-12-31
 
 Mei 1.6.2 fixes a potential crash when appending noncontiguous keys and values to an 8-bit KV cache. It also keeps Glimmer tool calls separate from reasoning and progress updates out of final answers.

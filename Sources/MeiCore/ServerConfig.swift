@@ -5,9 +5,11 @@ import MLXLMCommon
 /// Immutable server configuration, resolved from CLI flags with the same
 /// shape the local-model-bench start scripts use for the other engines.
 public struct ServerConfig: Sendable {
-    public static let version = "1.6.2"
+    public static let version = "1.7.0"
     public var modelDirectory: String
     public var servedModelID: String
+    public var enableNeutrino = false
+    public var neutrinoExpandCore = false
     public var enableInklingMini: Bool = false
     public internal(set) var isInklingMini: Bool = false
     internal var majoranaFormat: Majorana.Format?
@@ -303,6 +305,8 @@ public extension ServerConfig {
             }
             switch flag {
             case "--model": selectedModel = try value()
+            case "--enable-neutrino": config.enableNeutrino = true
+            case "--neutrino-expand-core": config.neutrinoExpandCore = true
             case "--model-dir": modelDirectory = try value()
             case "--config": savedConfigURL = URL(fileURLWithPath: try value())
             case "--served-model-id": servedModelID = try value()
@@ -505,6 +509,34 @@ public extension ServerConfig {
         config.servedModelID = resolvedServedModelID
 
         let modelURL = URL(fileURLWithPath: modelDirectory)
+        if config.neutrinoExpandCore && !config.enableNeutrino {
+            throw ConfigError.invalidValue("--neutrino-expand-core requires --enable-neutrino")
+        }
+        if config.enableNeutrino {
+            guard selectedModel == nil, !config.glimmerVision, inklingOptIn == nil,
+                  !modelProfileExplicit, config.maxActiveGenerations == 1, !config.enableCompiledDecode,
+                  config.kvBits == nil, config.maxKVWindowSize == 0, config.ssmAnchorBoundaryCount == 0,
+                  !config.kvCacheDirExplicit, config.cacheReuseRequested != true,
+                  config.cacheMode == .auto || config.cacheMode == .off,
+                  !prefillStepSizeExplicit || config.prefillStepSize == 1,
+                  config.memoryLimitBytes == 0, !config.cacheLimitExplicit,
+                  config.maxQueueDepth >= 0, config.queueWaitTimeoutMilliseconds >= 0 else {
+                throw ConfigError.invalidValue("Neutrino-2 requires --model-dir, one slot, prefill step 1, FP16 KV and no MLX or cache overrides")
+            }
+            if !contextCapExplicit { config.contextCap = 8192 }
+            guard (2...8192).contains(config.contextCap), config.maxTokensDefault > 0 else {
+                throw ConfigError.invalidValue("Neutrino-2 requires 2...8192 context tokens and a positive reply limit")
+            }
+            config.automaticContext = false
+            config.servedModelID = servedModelID ?? "neutrino-2"
+            config.prefillStepSize = 1
+            if !config.maxTokensExplicit { config.maxTokensDefault = min(2048, config.contextCap - 1) }
+            config.cacheMode = .off
+            config.cacheReuse = false
+            if !config.temperatureExplicit { config.temperature = 0 }
+            try config.resolveRuntimePolicies()
+            return config
+        }
         if config.glimmerVision && !NativeGlimmer.matchesConfig(modelURL) {
             throw ConfigError.invalidValue("--glimmer-vision requires the native Glimmer 1.5 bundle")
         }
@@ -737,6 +769,11 @@ public extension ServerConfig {
       mei pull <model> [--dest DIR] [--dry-run]
                              Download the exact repo and revision Mei uses for
                              the named model and verify its files. Uses the `hf` CLI.
+
+    Neutrino-2 (macOS 26+, Apple Silicon):
+      --enable-neutrino      Use a local --model-dir with the Mac weights, tokenizer and chat template.
+      --neutrino-expand-core Use more unified memory for faster decode. See docs/NEUTRINO.md.
+      Powered by Neutrino, Fermion Research
 
     Majorana 1:
       Local text chat only. Runs in Mei’s MLX engine on 127.0.0.1.
