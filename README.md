@@ -12,7 +12,7 @@ inference runs on your Mac; Mei serves one model per process.
 
 [Website](https://mei.computer/) · [Releases](https://github.com/tijs/mei/releases/latest) · [API compatibility](docs/OPENAI-COMPATIBILITY.md)
 
-[Mei 1.7.0](https://github.com/tijs/mei/releases/tag/v1.7.0) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
+[Mei 1.7.1](https://github.com/tijs/mei/releases/tag/v1.7.1) · [Task scores and GiraffeBench videos](https://mei.computer/#benchmarks)
 See the [changelog](CHANGELOG.md) for recent releases.
 
 **New in 1.7.0** · [Run Neutrino-2](docs/NEUTRINO.md) with native Metal 4
@@ -33,7 +33,7 @@ template. Powered by Neutrino, Fermion Research.
 
 ### 1. Install Mei and the model downloader
 
-**Without Homebrew**, [download the signed Mei 1.7.0 installer](https://github.com/tijs/mei/releases/download/v1.7.0/mei-1.7.0-macos-arm64.pkg).
+**Without Homebrew**, [download the signed Mei 1.7.1 installer](https://github.com/tijs/mei/releases/download/v1.7.1/mei-1.7.1-macos-arm64.pkg).
 Open the package, follow the prompts and run `mei --version` in a new Terminal
 window. For model downloads, follow the
 [standalone hf installation guide](https://huggingface.co/docs/huggingface_hub/en/guides/cli).

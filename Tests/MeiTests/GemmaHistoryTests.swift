@@ -1,6 +1,6 @@
 import CryptoKit
 import Foundation
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import MLXLMCommon
 import VMLXTokenizers
 import XCTest
@@ -25,7 +25,7 @@ final class GemmaHistoryTests: XCTestCase {
         XCTAssertEqual(SHA256.hash(data: Data(optimized.utf8)).map { String(format: "%02x", $0) }.joined(),
                        "2f73ed3ac40960dba61e83ad91aebe026ae219c9c30edb803865c6d84c877c2d")
         XCTAssertNil(GemmaHistory.linearized(bytes + Data([10])))
-        let loader = #huggingFaceTokenizerLoader()
+        let loader = huggingFaceTokenizerLoader()
         let original = try await loader.load(from: directory)
         let fast = try await GemmaHistory(base: loader).load(from: directory)
         let a = try XCTUnwrap(original as? any MLXLMCommon.GenerationPromptControllableTokenizer)

@@ -3,7 +3,7 @@ import MLX
 import MLXLMCommon
 import MLXLLM
 import MLXVLM
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import VMLXTokenizers
 import os
 
@@ -367,7 +367,7 @@ public actor Engine {
         applyExplicitMemoryLimits(config)
         let cacheIdentity = PrefixCacheNamespace.persistentKey(for: config, loadingFrom: directory)
         let textOnly = profile.name == GemmaProfile.name && GemmaTextLoad.canSkipMedia(in: directory)
-        let baseLoader = #huggingFaceTokenizerLoader()
+        let baseLoader = huggingFaceTokenizerLoader()
         let loader: any TokenizerLoader
         if config.isNativeGlimmer {
             loader = GlimmerTokenizerLoader(base: baseLoader)

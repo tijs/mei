@@ -1,5 +1,5 @@
 import MLX
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import MLXLMCommon
 import VMLXTokenizers
 import XCTest
@@ -58,7 +58,7 @@ final class StructuredOutputModelMatrixTests: XCTestCase {
     }
 
     private func loadTable(for model: StagedModel) async throws -> TokenizerFragmentTable {
-        let tokenizer = try await #huggingFaceTokenizerLoader().load(
+        let tokenizer = try await huggingFaceTokenizerLoader().load(
             from: URL(fileURLWithPath: model.directory))
         return try TokenizerFragmentTable(
             tokenizer: tokenizer, vocabularySize: model.vocabularySize,

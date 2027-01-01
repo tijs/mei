@@ -2,6 +2,14 @@
 
 All notable changes to Mei are documented here.
 
+## [1.7.1] - 2027-01-01
+
+Mei 1.7.1 updates MLX to 0.34.0 and fixes a SwiftPM build stall. Mei now builds the tokenizer bridge directly, so the Hugging Face macro plugin no longer needs to start during compilation. The compiler sandbox stays enabled.
+
+Restoring recurrent state from SSD now respects the same shared memory budget as storing a new state. Mei releases the memory charge when it evicts a state under pressure. Model defaults and Neutrino-2 support are unchanged.
+
+On a 32 GB M1 Max, Inkling reused 28,416 prompt tokens and released all active spill reservations. Qwen4 restored 4,075 of 4,104 prompt tokens after restart. All 17 Glimmer replay hashes matched the control. Groot and Qwen4 matched Mei 1.7.0 across 44 short and loaded greedy completions.
+
 ## [1.7.0] - 2027-01-01
 
 Mei now serves [Neutrino-2](docs/NEUTRINO.md) on Apple Silicon with macOS 26 or later.

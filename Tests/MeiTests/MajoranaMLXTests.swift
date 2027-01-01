@@ -1,6 +1,6 @@
 import Foundation
 import MLX
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import MLXLMCommon
 import VMLXTokenizers
 import XCTest
@@ -307,7 +307,7 @@ final class MajoranaMLXTests: XCTestCase {
         let dir = URL(fileURLWithPath: path)
         guard Majorana.recognizes(dir) else { return XCTFail("Unexpected Majorana artifact") }
         let (weights, tokenizer) = try await Majorana.load(dir, format: .init(directory: dir),
-                                                          loader: #huggingFaceTokenizerLoader())
+                                                          loader: huggingFaceTokenizerLoader())
         try checkSingleRowProducts(weights)
         try checkMixedDecodeRows(weights)
         try checkDensePrefill(weights)

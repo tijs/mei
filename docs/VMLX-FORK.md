@@ -15,6 +15,39 @@ revision. A fresh Mei build retrieves the fork through SwiftPM. There is no
 normal build-time patch application and no dependency on a local SwiftPM
 repository cache being pre-populated.
 
+## Mei 1.7.1
+
+[vMLX c7d04e31](https://github.com/tijs/vmlx-swift/commit/c7d04e31394b7f20c8d2677300b07a7ac03ffe33)
+incorporates Osaurus through [#961](https://github.com/osaurus-ai/vmlx-swift/pull/961).
+The fork pins [MLX 0.34.0](https://github.com/tijs/mlx/commit/b1c226a58ad29e87ce9f8239d7f48e8adc9bf29a)
+and [mlx-c](https://github.com/osaurus-ai/mlx-c/commit/71f3695ff4ebc6cca6ada09041f1b9b0fc5b0ee4).
+It carries forward Mei's Metal allocator safeguards, M1 Max tuning and Inkling kernels.
+Disk hydration now applies the same headroom check and shared memory budget
+as new recurrent states. Pressure eviction releases the corresponding charges.
+
+Mei and its tests use the fork's pre-expanded VMLXTokenizerBridge. This
+avoids starting the Hugging Face macro plugin during a sandboxed build.
+The upstream macro API remains available to other clients. When updating
+the fork, run `python3 scripts/generate_tokenizer_bridge.py --check` from
+its root. If the templates changed, review their new structure, regenerate
+without `--check`, and retest tokenizer and chat-template parity.
+
+### 1.7.1 M1 Max checks
+
+The 32 GB M1 Max ran two cold launches at the shipping defaults, a 1.7.0
+control and a switch comparison. After one warmup, each median covers ten
+48-token greedy completions per prompt length. All 22 outputs per model
+matched across runs. Rates are decode tokens per second, short / loaded.
+
+| Model | 1.7.0 | 1.7.1 | Repeat | Alternate |
+| --- | --- | --- | --- | --- |
+| Groot | 55.78 / 54.91 | 57.84 / 56.02 | 57.91 / 56.08 | 57.82 / 56.11 |
+| Qwen4 | 53.04 / 52.44 | 54.58 / 54.23 | 54.37 / 53.92 | 54.50 / 54.08 |
+
+The alternate Groot run enabled Qwen35 decode regions with routed compilation
+off. The alternate Qwen4 run disabled both switches. Keep the existing defaults.
+These measurements cover these prompts only.
+
 ## Mei 1.6.2
 
 [vMLX b02e5578](https://github.com/tijs/vmlx-swift/commit/b02e557812496f29cecc3c1701ad291e84b1e989)

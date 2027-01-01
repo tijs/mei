@@ -1,5 +1,5 @@
 import Foundation
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import MLXLMCommon
 import VMLXTokenizers
 import XCTest
@@ -12,7 +12,7 @@ final class InklingTemplateParityTests: XCTestCase {
             throw XCTSkip("Requires independently rendered pinned Inkling tokenizer/template cases")
         }
         let value = try JSONSerialization.jsonObject(with: Data(contentsOf: URL(fileURLWithPath: fixture))) as! [String: Any]
-        let loader = #huggingFaceTokenizerLoader()
+        let loader = huggingFaceTokenizerLoader()
         let tokenizer = try await loader.load(from: URL(fileURLWithPath: model))
         for item in value["cases"] as! [[String: Any]] {
             var messages = item["messages"] as! [[String: Any]]

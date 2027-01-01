@@ -1,6 +1,6 @@
 import Foundation
 import MLX
-import MLXHuggingFace
+import VMLXTokenizerBridge
 import MLXLLM
 import MLXLMCommon
 import VMLXTokenizers
@@ -16,7 +16,7 @@ final class GemmaSamplingHeadTests: XCTestCase {
     let dir = URL(fileURLWithPath: path, isDirectory: true)
     let context = try await GemmaTextLoad.$skipMedia.withValue(true) {
       try await loadModel(
-        from: dir, using: #huggingFaceTokenizerLoader(),
+        from: dir, using: huggingFaceTokenizerLoader(),
         configuration: .init(directory: dir), loadConfiguration: .init(),
         factory: LLMModelFactory.shared)
     }
